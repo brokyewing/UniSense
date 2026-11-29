@@ -534,7 +534,7 @@ function SortableRow({
           className={`p-1 rounded transition ml-1 ${
             hasNote || noteOpen
               ? 'text-amber-300 hover:text-amber-200'
-              : 'text-slate-500 hover:text-amber-300 opacity-0 group-hover:opacity-100'
+              : 'text-slate-500 hover:text-amber-300 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 focus:opacity-100'
           }`}
         >
           <StickyNote size={14} />
@@ -544,7 +544,7 @@ function SortableRow({
         <button
           onClick={() => onRemove(item.id)}
           title="Listeden çıkar"
-          className="text-slate-500 hover:text-rose-400 transition opacity-0 group-hover:opacity-100 ml-1"
+          className="text-slate-500 hover:text-rose-400 transition opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 focus:opacity-100 ml-1"
         >
           <Trash2 size={14} />
         </button>
@@ -560,7 +560,7 @@ function SortableRow({
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="px-3 pb-3 pt-1 ml-12">
+            <div className="px-3 pb-3 pt-1 ml-3 sm:ml-12">
               <div className="flex items-center gap-2 mb-1">
                 <StickyNote size={11} className="text-amber-300" />
                 <span className="text-[10px] text-slate-500 font-medium">KİŞİSEL NOT</span>
@@ -1557,7 +1557,7 @@ export default function TercihList() {
         )}
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl font-display font-bold text-white flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-display font-bold text-white flex items-center gap-2">
               <ListChecks className="text-accent-400" size={26} />
               Tercih Listen
             </h1>

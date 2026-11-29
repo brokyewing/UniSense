@@ -333,86 +333,96 @@ export default function Compare() {
 
         {data && !loading && (
           <>
-            {/* Program başlıkları */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="grid gap-3"
-              style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-            >
-              {items.map((it: any) => (
-                <ProgramHeader key={it.code} item={it} onRemove={() => removeCode(it.code)} />
-              ))}
-            </motion.div>
-
-            {/* Karşılaştırma tablosu */}
-            {found.length >= 2 && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="card"
+            {/* Program başlıkları + Karşılaştırma tablosu — mobilde yatay kaydırmalı */}
+            <div className="overflow-x-auto pb-2 -mx-1 px-1">
+              <div
+                className="space-y-4"
+                style={{ minWidth: items.length >= 2 ? `${Math.max(460, items.length * 175)}px` : undefined }}
               >
-                <h2 className="font-display font-semibold text-white text-lg mb-4 flex items-center gap-2">
-                  <Award size={16} className="text-amber-400" />
-                  Sayısal Karşılaştırma
-                </h2>
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4 }}
+                  className="grid gap-3"
+                  style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+                >
+                  {items.map((it: any) => (
+                    <ProgramHeader key={it.code} item={it} onRemove={() => removeCode(it.code)} />
+                  ))}
+                </motion.div>
 
-                <Row label="Başarı sırası"   items={items} fmt={(it) => fmtRank(it.base_rank)}   diffField="base_rank"   diffs={diffs} Icon={TrendingUp} />
-                <Row label="Taban puan"       items={items} fmt={(it) => fmtScore(it.base_score)} diffField="base_score"  diffs={diffs} Icon={Award} />
-                <Row label="Puan türü"        items={items} fmt={(it) => it.score_type || '—'} />
-                <Row label="Kontenjan"        items={items} fmt={(it) => numberOrDash(it.quota)} diffField="quota" diffs={diffs} />
-                <Row label="Yerleşen"          items={items} fmt={(it) => numberOrDash(it.yerlesen)} diffField="yerlesen" diffs={diffs} />
-                <Row label="Süre"              items={items} fmt={(it) => it.duration_years ? `${it.duration_years} yıl` : '—'} />
-                <Row label="Eğitim dili"       items={items} fmt={(it) => it.education_language || '—'} />
-                <Row label="Burs"               items={items} fmt={(it) => it.scholarship || '—'} />
-                <Row label="Ücret"              items={items} fmt={(it) => fmtFee(it)} diffField="fee_try" diffs={diffs} />
-                {Object.keys(scholarshipData).length > 0 && (
-                  <>
-                    <Row label="Burs oranı"     items={items} fmt={(it) => {
-                      const s = scholarshipData[it.code]
-                      return s ? (s.scholarship_rate != null ? `%${s.scholarship_rate}` : '—') : '—'
-                    }} />
-                    <Row label="Burs türü"      items={items} fmt={(it) => {
-                      const s = scholarshipData[it.code]
-                      return s?.scholarship_type || '—'
-                    }} />
-                  </>
-                )}
-                {Object.keys(employmentData).length > 0 && (
-                  <>
-                    <Row label="İş bulma oranı" items={items} fmt={(it) => {
-                      const e = employmentData[it.code]
-                      return e?.employment_rate != null ? `%${e.employment_rate}` : '—'
-                    }} diffField="employment_rate" diffs={diffs} />
-                    <Row label="Ort. maaş"      items={items} fmt={(it) => {
-                      const e = employmentData[it.code]
-                      return e?.avg_salary_try != null ? `${e.avg_salary_try.toLocaleString('tr-TR')} ₺` : '—'
-                    }} />
-                    <Row label="İstihdam sektörü" items={items} fmt={(it) => {
-                      const e = employmentData[it.code]
-                      return e?.employment_sector || '—'
-                    }} />
-                  </>
-                )}
-                <Row label="Akreditasyon"      items={items} fmt={(it) => it.accreditation || '—'} />
-                <Row label="Min başarı sırası" items={items} fmt={(it) => it.min_basari_sirasi_kosul || '—'} />
-                {/* DGS (dikey geçiş) — kod eşleşen programlarda; DGS'li kullanıcı
-                    da aynı sekmeden karşılaştırabilsin */}
-                {items.some((it: any) => it.dgs_min_puan != null) && (<>
-                  <Row label="DGS taban puanı" items={items}
-                    fmt={(it) => it.dgs_min_puan != null
-                      ? `${it.dgs_min_puan.toFixed(2)} (${it.dgs_puan_turu || '?'})` : '—'} />
-                  <Row label="DGS kontenjan" items={items}
-                    fmt={(it) => numberOrDash(it.dgs_kontenjan)} />
-                </>)}
+                {/* Karşılaştırma tablosu */}
+                {found.length >= 2 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.1 }}
+                    className="card"
+                  >
+                    <h2 className="font-display font-semibold text-white text-lg mb-4 flex items-center gap-2">
+                      <Award size={16} className="text-amber-400" />
+                      Sayısal Karşılaştırma
+                    </h2>
 
-                <div className="h-3" />
+                    <Row label="Başarı sırası"   items={items} fmt={(it) => fmtRank(it.base_rank)}   diffField="base_rank"   diffs={diffs} Icon={TrendingUp} />
+                    <Row label="Taban puan"       items={items} fmt={(it) => fmtScore(it.base_score)} diffField="base_score"  diffs={diffs} Icon={Award} />
+                    <Row label="Puan türü"        items={items} fmt={(it) => it.score_type || '—'} />
+                    <Row label="Kontenjan"        items={items} fmt={(it) => numberOrDash(it.quota)} diffField="quota" diffs={diffs} />
+                    <Row label="Yerleşen"          items={items} fmt={(it) => numberOrDash(it.yerlesen)} diffField="yerlesen" diffs={diffs} />
+                    <Row label="Süre"              items={items} fmt={(it) => it.duration_years ? `${it.duration_years} yıl` : '—'} />
+                    <Row label="Eğitim dili"       items={items} fmt={(it) => it.education_language || '—'} />
+                    <Row label="Burs"               items={items} fmt={(it) => it.scholarship || '—'} />
+                    <Row label="Ücret"              items={items} fmt={(it) => fmtFee(it)} diffField="fee_try" diffs={diffs} />
+                    {(Object.keys(scholarshipData).length > 0 || Object.keys(employmentData).length > 0) && (
+                      <div className="my-2 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/90">
+                        ⓘ Burs oranı ve istihdam/maaş satırları örnek/temsilî sektör verisidir; kesin bilgi için ÖSYM kılavuzunu ve üniversitenin resmî sayfasını kontrol edin.
+                      </div>
+                    )}
+                    {Object.keys(scholarshipData).length > 0 && (
+                      <>
+                        <Row label="Burs oranı"     items={items} fmt={(it) => {
+                          const s = scholarshipData[it.code]
+                          return s ? (s.scholarship_rate != null ? `%${s.scholarship_rate}` : '—') : '—'
+                        }} />
+                        <Row label="Burs türü"      items={items} fmt={(it) => {
+                          const s = scholarshipData[it.code]
+                          return s?.scholarship_type || '—'
+                        }} />
+                      </>
+                    )}
+                    {Object.keys(employmentData).length > 0 && (
+                      <>
+                        <Row label="İş bulma oranı" items={items} fmt={(it) => {
+                          const e = employmentData[it.code]
+                          return e?.employment_rate != null ? `%${e.employment_rate}` : '—'
+                        }} diffField="employment_rate" diffs={diffs} />
+                        <Row label="Ort. maaş"      items={items} fmt={(it) => {
+                          const e = employmentData[it.code]
+                          return e?.avg_salary_try != null ? `${e.avg_salary_try.toLocaleString('tr-TR')} ₺` : '—'
+                        }} />
+                        <Row label="İstihdam sektörü" items={items} fmt={(it) => {
+                          const e = employmentData[it.code]
+                          return e?.employment_sector || '—'
+                        }} />
+                      </>
+                    )}
+                    <Row label="Akreditasyon"      items={items} fmt={(it) => it.accreditation || '—'} />
+                    <Row label="Min başarı sırası" items={items} fmt={(it) => it.min_basari_sirasi_kosul || '—'} />
+                    {/* DGS (dikey geçiş) — kod eşleşen programlarda; DGS'li kullanıcı
+                        da aynı sekmeden karşılaştırabilsin */}
+                    {items.some((it: any) => it.dgs_min_puan != null) && (<>
+                      <Row label="DGS taban puanı" items={items}
+                        fmt={(it) => it.dgs_min_puan != null
+                          ? `${it.dgs_min_puan.toFixed(2)} (${it.dgs_puan_turu || '?'})` : '—'} />
+                      <Row label="DGS kontenjan" items={items}
+                        fmt={(it) => numberOrDash(it.dgs_kontenjan)} />
+                    </>)}
 
-                <h3 className="font-display font-semibold text-white text-sm mb-3 flex items-center gap-2 mt-2 border-t border-white/5 pt-4">
-                  <Building2 size={14} className="text-cyber-cyan" />
-                  Üniversite Bilgileri
+                    <div className="h-3" />
+
+                    <h3 className="font-display font-semibold text-white text-sm mb-3 flex items-center gap-2 mt-2 border-t border-white/5 pt-4">
+                      <Building2 size={14} className="text-cyber-cyan" />
+                      Üniversite Bilgileri
                 </h3>
                 <Row label="Türü"         items={items} fmt={(it) => it.university_type || '—'} />
                 <Row label="Kuruluş yılı" items={items} fmt={(it) => numberOrDash(it.founded_year)} diffField="founded_year" diffs={diffs} Icon={Calendar} />
@@ -448,7 +458,7 @@ export default function Compare() {
                   className="grid gap-2 pt-2"
                   style={{ gridTemplateColumns: `120px repeat(${items.length}, minmax(0, 1fr))` }}
                 >
-                  <div className="text-xs text-slate-400">3 yıllık trend</div>
+                    <div className="text-xs text-slate-400">3 yıllık trend</div>
                   {items.map((it: any) => (
                     <div key={it.code} className="text-accent-300">
                       <MiniTrend trend={it.trend} />
@@ -457,6 +467,8 @@ export default function Compare() {
                 </div>
               </motion.div>
             )}
+              </div>
+            </div>
 
             {/* AI Karşılaştırma Özeti */}
             {found.length >= 2 && (

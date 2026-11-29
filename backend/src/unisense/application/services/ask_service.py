@@ -56,9 +56,9 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# Cevap önbelleği — aynı sorgu (+ history + model) için Gemini'yi tekrar çağırmaktan kaçın.
-# maxsize=512 ~5 MB civarı; ttl=3600 (1 saat) — güncel veri sınırı.
-_response_cache: TTLCache[str, str] = TTLCache(maxsize=512, ttl=3600)
+# Cevap önbelleği — aynı sorgu (+ history + model) için (metin, docs) tutar,
+# cache hit'te retrieval'ı yeniden çağırmaktan kaçınır. maxsize=512; ttl=3600.
+_response_cache: TTLCache[str, tuple[str, list]] = TTLCache(maxsize=512, ttl=3600)
 
 
 def _make_cache_key(query: Query, model_pref: str, user_context: dict | None = None) -> str:
@@ -170,15 +170,19 @@ class AskService:
         rt = routing_text(query)
         has_takvim = bool(TAKVIM_RE.search(rt))
         has_kariyer = bool(KARIYER_RE.search(rt))
-        cached_text = None if (actions or pref_intent or pure_coach or has_takvim or has_kariyer) else _response_cache.get(cache_key)
-        if cached_text is not None:
-            docs = self._retrieval.retrieve(query)
+        cached_entry = None if (actions or pref_intent or pure_coach or has_takvim or has_kariyer) else _response_cache.get(cache_key)
+        if cached_entry is not None:
+            if isinstance(cached_entry, tuple) and len(cached_entry) == 2:
+                cached_text, cached_docs = cached_entry
+            else:
+                cached_text = str(cached_entry)
+                cached_docs = self._retrieval.retrieve(query)
             total_ms = int((time.perf_counter() - start) * 1000)
             logger.info("ask_cache_hit", cache_key=cache_key[:8], total_ms=total_ms)
             return Answer(
                 query=query.text,
                 text=cached_text,
-                docs=docs,
+                docs=cached_docs,
                 total_latency_ms=total_ms,
             )
 
@@ -303,7 +307,7 @@ class AskService:
 
         # 3. Context'i birleştir — PROFİL (en üstte), koç, sınav, recommendation, takvim, kariyer, özet, trend, RAG
         parts = []
-        profile_context = build_profile_context(uc)
+        profile_context = _scrub_pii(build_profile_context(uc))
         if profile_context:
             parts.append(profile_context)
         if coach_context:
@@ -382,7 +386,7 @@ class AskService:
 
         # Cevabı önbelleğe yaz
         if llm_ok and text and not actions and not pref_intent and not pure_coach and not has_takvim and not has_kariyer:
-            _response_cache[cache_key] = text
+            _response_cache[cache_key] = (text, docs)
 
         total_ms = int((time.perf_counter() - start) * 1000)
         logger.info(

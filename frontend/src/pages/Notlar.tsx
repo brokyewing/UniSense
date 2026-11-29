@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { NotebookPen, Plus, Trash2, Check, Loader2, CalendarPlus } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
@@ -23,22 +23,50 @@ export default function Notlar({ embedded = false }) {
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState('')
   const [filtre, setFiltre] = useState('hepsi') // hepsi | yapilacak
+  const migratingRef = useRef(false)
 
   useEffect(() => {
     if (!user) { setNotlar(loadLocal()); return }
+    let cancelled = false
     if (!notlarLoading) {
+      if (migratingRef.current) return
       const items = Array.isArray(allNotlar)
         ? allNotlar
         : (allNotlar && typeof allNotlar === 'object' ? Object.values(allNotlar) : [])
       const local = loadLocal()
       if (tasimaGerekli(LS, items.length === 0, local.length > 0)) {
-        for (const n of local) {
-          import('@/services/firestore-study').then(m => m.addNot(user.uid, { metin: String(n.metin || '').slice(0, 2000), tamamlandi: !!n.tamamlandi })).catch(() => {})
-        }
-        damgala(LS, user.uid); setNotlar(local); return
+        migratingRef.current = true
+        ;(async () => {
+          try {
+            const studyMod = await import('@/services/firestore-study')
+            const results = await Promise.allSettled(
+              local.map((n: any) =>
+                studyMod.addNot(user.uid, {
+                  metin: String(n.metin || '').slice(0, 2000),
+                  tamamlandi: !!n.tamamlandi,
+                }),
+              ),
+            )
+            const failedNotes = local.filter((_: any, i: number) => results[i]?.status === 'rejected')
+            if (failedNotes.length === 0) {
+              damgala(LS, user.uid)
+              if (!cancelled) setNotlar(items.length > 0 ? items : local)
+            } else {
+              saveLocal(failedNotes)
+              if (!cancelled) {
+                setNotlar([...failedNotes, ...items])
+                flash(`⚠️ ${failedNotes.length} not buluta aktarılamadı, bağlantını kontrol et`)
+              }
+            }
+          } finally {
+            migratingRef.current = false
+          }
+        })()
+        return
       }
       setNotlar(items); saveLocal(items); damgala(LS, user.uid)
     }
+    return () => { cancelled = true }
   }, [user, allNotlar, notlarLoading])
 
   function flash(m: any) { setToast(m); setTimeout(() => setToast(''), 2000) }

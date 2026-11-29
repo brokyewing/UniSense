@@ -185,7 +185,7 @@ export default function App() {
 
           {/* Ana Sayfa nav'da yok — logo zaten anasayfaya götürür.
               Konular + Deneme tek "Çalışma" sekmesinde birleşti (nav ferahladı). */}
-          <nav className="flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar">
+          <nav className="hidden lg:flex items-center gap-1 min-w-0 overflow-x-auto no-scrollbar">
             {navItem('/konular', 'Çalışma', GraduationCap, ['/konular', '/deneme', '/planim', '/ozetler', '/notlar', '/pano'])}
             {navItem('/arama', 'Sorgu', Search)}
             {navItem('/oneriler', 'Tercih', ListChecks)}
@@ -220,13 +220,16 @@ export default function App() {
                 </span>
                 <ChevronDown size={14} className="text-slate-400" />
               </button>
+              {menuOpen && (
+                <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+              )}
               <AnimatePresence>
                 {menuOpen && (
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
-                    className="absolute right-0 mt-2 w-56 card p-2"
+                    className="absolute right-0 mt-2 w-56 card p-2 z-50"
                   >
                     <div className="px-3 py-2 border-b border-white/5 mb-2">
                       <div className="text-sm font-medium text-white truncate">
@@ -277,9 +280,39 @@ export default function App() {
           )}
           </div>
         </div>
+        {/* Mobil / tablet etiketli yatay navigasyon — ikonların altında/yanında anlaşılır Türkçe etiket */}
+        <nav aria-label="Mobil gezinti" className="lg:hidden border-t border-white/5 px-3 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {[
+            { to: '/konular', label: 'Çalışma', Icon: GraduationCap, activePaths: ['/konular', '/deneme', '/planim', '/ozetler', '/notlar', '/pano'] },
+            { to: '/arama', label: 'AI Sorgu', Icon: Search },
+            { to: '/oneriler', label: 'Tercih', Icon: ListChecks },
+            { to: '/tercih', label: 'Listem', Icon: ListChecks },
+            { to: '/hesap', label: 'Hesap', Icon: Calculator },
+            { to: '/takvim', label: 'Takvim', Icon: CalendarDays },
+            { to: '/bolum', label: 'Bölümler', Icon: BookOpen },
+            { to: '/pusula', label: 'Pusula', Icon: Compass },
+            { to: '/kariyer', label: 'Kariyer', Icon: Briefcase },
+          ].map((it) => {
+            const on = it.activePaths ? it.activePaths.some((p) => loc.pathname === p) : loc.pathname === it.to
+            return (
+              <Link
+                key={it.to}
+                to={it.to}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                  on
+                    ? 'bg-gradient-to-r from-brand-500/25 to-accent-500/25 border border-accent-500/35 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <it.Icon size={13} />
+                <span>{it.label}</span>
+              </Link>
+            )
+          })}
+        </nav>
       </header>
 
-      <main className="flex-1 w-full px-4 md:px-6 xl:px-8 3xl:px-12 py-8 relative z-10">
+      <main className="flex-1 w-full px-3 sm:px-4 md:px-6 xl:px-8 3xl:px-12 py-4 sm:py-6 md:py-8 relative z-10">
         <Outlet />
       </main>
 

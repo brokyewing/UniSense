@@ -97,7 +97,9 @@ router = APIRouter(prefix="/api/v1", tags=["v1"])
 # === Burs/Ücret Endpoints ===
 
 @router.get("/scholarship/list")
+@limiter.limit(DEFAULT_LIMIT)
 def scholarship_list(
+    request: Request,
     year: int | None = None,
     university: str | None = None,
     department: str | None = None,
@@ -109,7 +111,8 @@ def scholarship_list(
 
 
 @router.get("/scholarship/program/{program_code}")
-def scholarship_by_program(program_code: str):
+@limiter.limit(DEFAULT_LIMIT)
+def scholarship_by_program(request: Request, program_code: str):
     """Belirli bir programın burs/ücret bilgisini döndür."""
     svc = ScholarshipService()
     result = svc.by_program(program_code)
@@ -119,7 +122,8 @@ def scholarship_by_program(program_code: str):
 
 
 @router.get("/scholarship/years")
-def scholarship_years():
+@limiter.limit(DEFAULT_LIMIT)
+def scholarship_years(request: Request):
     """Mevcut veri yıllarını döndür."""
     svc = ScholarshipService()
     return {"years": svc.years()}
@@ -127,14 +131,16 @@ def scholarship_years():
 # === Mezun İstihdam Endpoints ===
 
 @router.get("/employment/list")
-def employment_list(year: int | None = None, department: str | None = None):
+@limiter.limit(DEFAULT_LIMIT)
+def employment_list(request: Request, year: int | None = None, department: str | None = None):
     """Mezun istihdam bilgisi listesini filtrele."""
     svc = EmploymentService()
     return svc.list(year=year, department=department)
 
 
 @router.get("/employment/program/{program_code}")
-def employment_by_program(program_code: str):
+@limiter.limit(DEFAULT_LIMIT)
+def employment_by_program(request: Request, program_code: str):
     """Belirli bir programın istihdam bilgisini döndür."""
     svc = EmploymentService()
     result = svc.by_program(program_code)
@@ -144,7 +150,8 @@ def employment_by_program(program_code: str):
 
 
 @router.get("/employment/years")
-def employment_years():
+@limiter.limit(DEFAULT_LIMIT)
+def employment_years(request: Request):
     """Mevcut veri yıllarını döndür."""
     svc = EmploymentService()
     return {"years": svc.years()}
@@ -544,6 +551,8 @@ def preferences_resolve(
     sinav = body.sinav.upper()
     code_set = {str(c).strip() for c in (body.codes or []) if str(c).strip()}
     qf = fold_tr((body.query or "").strip())
+    if not code_set and len(qf) < 2:
+        return PreferenceResolveResponse(sinav=sinav, items=[])
     items: list[dict] = []
 
     if sinav == "YKS":

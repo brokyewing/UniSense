@@ -755,7 +755,8 @@ def _build_lgs_context(query: str, user_context: dict | None = None) -> str:
         v = float((m.group(1) or m.group(2)).replace(",", "."))
         if 0.01 <= v <= 100:
             yuz = v
-    if yuz is None:
+    is_default_yuz = yuz is None
+    if is_default_yuz:
         yuz = 5.0
     il = _detect_city_in_query(qf)
     turler = []
@@ -776,9 +777,14 @@ def _build_lgs_context(query: str, user_context: dict | None = None) -> str:
         pansiyon=pansiyon,
         limit=6,
     )
+    yuz_label = (
+        f"%{float(yuz):g} (kullanıcı yüzdelik belirtmediği için genel referans eşik — cevabında bunun örnek eşik olduğunu belirt)"
+        if is_default_yuz
+        else f"%{float(yuz):g}"
+    )
     lines = [
         f"=== LGS LİSE TERCİH VERİSİ ({res.get('yil', '')}) ===",
-        f"Filtre: yüzdelik=%{float(yuz):g}, il={il or 'tümü'}, tür={', '.join(turler) or 'tümü'}",
+        f"Filtre: yüzdelik={yuz_label}, il={il or 'tümü'}, tür={', '.join(turler) or 'tümü'}",
         f"Eşleşen okullar: güvenli {res['sayilar']['guvenli']}, tutar {res['sayilar']['tutar']}, riskli {res['sayilar']['riskli']}",
         "",
     ]
@@ -805,12 +811,15 @@ def _build_tus_dus_context(query: str, user_context: dict | None = None) -> str:
     sinav = "DUS" if re.search(r"\bdus\b", qf) or uc.get("exam_track") == "DUS" else "TUS"
     svc = get_tus_service()
     puan = uc.get("dus_puan") if sinav == "DUS" else uc.get("tus_puan")
-    mp = re.search(r"\b(\d{2}(?:[.,]\d{1,2})?)\s*(?:tus|dus)?\s*puan", qf)
+    mp = re.search(r"\b(\d{2}(?:[.,]\d{1,2})?)\s*(?:tus|dus)?\s*(?:puan\w*|ile\b)", qf) or re.search(
+        r"\b(?:tus|dus)\s+(\d{2}(?:[.,]\d{1,2})?)\b", qf
+    )
     if mp:
         v = float(mp.group(1).replace(",", "."))
         if 40 <= v <= 95:
             puan = v
-    if puan is None:
+    is_default_puan = puan is None
+    if is_default_puan:
         puan = 65.0
 
     meta = svc.meta(sinav)
@@ -822,9 +831,14 @@ def _build_tus_dus_context(query: str, user_context: dict | None = None) -> str:
             break
 
     res = svc.oneri(puan=float(puan), sinav=sinav, dal=matched_dal, limit=6)
+    puan_label = (
+        f"{float(puan):g} (kullanıcı puan belirtmediği için genel referans eşik — cevabında bunun örnek eşik olduğunu belirt)"
+        if is_default_puan
+        else f"{float(puan):g}"
+    )
     lines = [
         f"=== {res.get('sinav', sinav)} UZMANLIK VERİSİ ({res.get('donem', '')}) ===",
-        f"Filtre: puan={float(puan):g}, dal={matched_dal or 'tümü'}",
+        f"Filtre: puan={puan_label}, dal={matched_dal or 'tümü'}",
         f"Sayılar: güvenli {res['sayilar']['guvenli']}, tutar {res['sayilar']['tutar']}, riskli {res['sayilar']['riskli']}",
         "",
     ]
@@ -901,6 +915,18 @@ def _build_kariyer_context(query: str, user_context: dict | None = None) -> str:
         if kw in qf:
             q_kw = kw
             break
+    if not q_kw and not bolum:
+        _kariyer_stops = {
+            "ilan", "ilani", "ilanlar", "ilanlari", "ilanim", "personel", "alim", "alimi", "alimlari",
+            "kamu", "kariyer", "kapisi", "acik", "guncel", "memur", "devlet", "ozel", "sektor", "sektoru",
+            "neler", "nelerdir", "hangi", "icin", "olan", "varmi", "bulunur", "stajyer", "bolum", "mezun",
+        }
+        il_folded = fold_tr(il) if il else ""
+        for raw_tok in re.findall(r"[a-z]{4,24}", qf):
+            if raw_tok in _kariyer_stops or (il_folded and raw_tok == il_folded):
+                continue
+            q_kw = raw_tok
+            break
 
     res = svc.ilanlar(q=q_kw or None, il=il, bolum=bolum or None, hat=hat, kpss=kpss_only, limit=8)
     meta = svc.meta()
@@ -921,7 +947,7 @@ def _build_kariyer_context(query: str, user_context: dict | None = None) -> str:
     return "\n".join(lines)
 
 
-_OZET_KARTLAR_CACHE: list[dict] | None = None
+_OZET_KARTLAR_CACHE: tuple[float, list[dict]] | None = None
 
 
 def _build_guide_ozet_context(query: str, user_context: dict | None = None) -> str:
@@ -932,18 +958,23 @@ def _build_guide_ozet_context(query: str, user_context: dict | None = None) -> s
 
     if any(w in qf for w in ("formul", "ozet", "kart")):
         global _OZET_KARTLAR_CACHE
-        if _OZET_KARTLAR_CACHE is None:
-            try:
-                import json
-                from pathlib import Path
+        try:
+            import json
+            from pathlib import Path
 
-                from unisense.core.config import get_settings
-                p = Path(get_settings().project_root) / "data" / "processed" / "ozet_kartlar.json"
-                _OZET_KARTLAR_CACHE = json.load(open(p, encoding="utf-8")).get("kartlar", []) if p.exists() else []
-            except Exception:
-                _OZET_KARTLAR_CACHE = []
+            from unisense.core.config import get_settings
+            p = Path(get_settings().project_root) / "data" / "processed" / "ozet_kartlar.json"
+            if p.exists():
+                mtime = p.stat().st_mtime
+                if _OZET_KARTLAR_CACHE is None or _OZET_KARTLAR_CACHE[0] != mtime:
+                    _OZET_KARTLAR_CACHE = (mtime, json.load(open(p, encoding="utf-8")).get("kartlar", []))
+            else:
+                _OZET_KARTLAR_CACHE = (0.0, [])
+        except Exception:
+            if _OZET_KARTLAR_CACHE is None:
+                _OZET_KARTLAR_CACHE = (0.0, [])
         matched_cards = []
-        for k in _OZET_KARTLAR_CACHE:
+        for k in (_OZET_KARTLAR_CACHE[1] if _OZET_KARTLAR_CACHE else []):
             blob = fold_tr(f"{k.get('ders', '')} {k.get('konu', '')} {k.get('baslik', '')} {k.get('ozet', '')}")
             if any(tok in blob for tok in qf.split() if len(tok) >= 4 and tok not in ("formul", "ozet", "ozeti", "kart", "nedir", "neler")):
                 matched_cards.append(k)

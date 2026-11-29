@@ -167,7 +167,7 @@ export default function Pano({ embedded = false }) {
           <div className="text-sm font-semibold text-white flex items-center gap-2 mb-3">
             <Trophy size={16} className="text-amber-300" /> Rozetler <span className="text-[11px] text-slate-500">({kazanilan.size}/{ROZETLER.length})</span>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {ROZETLER.map((r) => {
               const on = kazanilan.has(r.id)
               return (

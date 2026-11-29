@@ -63,7 +63,7 @@ const FEATURES = [
   {
     icon: Calculator,
     title: 'Puan Hesaplama',
-    desc: 'Netlerini yaz, yaklaşık puanını anında gör: YKS, DGS, KPSS, ALES, LGS, AGS — resmî kılavuz formüllerine göre.',
+    desc: 'Netlerini yaz, tahmini puanını anında gör: YKS, DGS, KPSS, ALES, LGS ve AGS için kılavuz katsayılarıyla yaklaşık hesaplama.',
     accent: 'from-amber-500 to-orange-500',
     to: '/hesap',
   },
@@ -248,13 +248,13 @@ export default function Home() {
               )}
             </div>
 
-            <h1 className="text-5xl md:text-7xl font-display font-bold mb-4 tracking-tight text-white text-balance">
+            <h1 className="text-3xl sm:text-5xl md:text-7xl font-display font-bold mb-4 tracking-tight text-white text-balance">
               Doğru tercihi{' '}
               <span className="gradient-text">veri</span>{' '}
               ile yap
             </h1>
 
-            <p className="text-lg md:text-xl text-slate-300 max-w-2xl mx-auto mb-6 leading-relaxed pretty">
+            <p className="text-base sm:text-lg md:text-xl text-slate-300 max-w-2xl mx-auto mb-6 leading-relaxed pretty">
               Puanını veya sıralamanı gir, yerleşebileceğin yerleri gör. Lise, üniversite, memurluk ve
               uzmanlık tercihlerinin tamamı — <strong className="text-accent-300">tamamen ücretsiz</strong>.
             </p>

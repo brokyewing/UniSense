@@ -323,6 +323,7 @@ export default function Search() {
   const [loading, setLoading] = useState(false)
   const [activeSessionId, setActiveSessionId] = useState<any>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sessionsCount, setSessionsCount] = useState(0)
   const [busyCode, setBusyCode] = useState<any>(null)
   const endRef = useRef<any>(null)
   const lastUrlQueryRef = useRef<string | null>(null)
@@ -628,7 +629,7 @@ export default function Search() {
     <>
       <BackgroundScene />
 
-      {/* Toast'lar — sağ üst */}
+      {/* Toast'lar — mobil güvenli */}
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div
@@ -636,17 +637,17 @@ export default function Search() {
             initial={{ opacity: 0, x: 50, y: -20 }}
             animate={{ opacity: 1, x: 0, y: 0 }}
             exit={{ opacity: 0, x: 50 }}
-            className="fixed top-24 right-6 z-[100] card border-emerald-500/40 bg-emerald-500/10 backdrop-blur-xl text-sm text-emerald-200 max-w-xs"
+            className="fixed top-20 left-3 right-3 sm:left-auto sm:right-6 z-[100] card border-emerald-500/40 bg-emerald-500/10 backdrop-blur-xl text-sm text-emerald-200 sm:max-w-xs pointer-events-none"
           >
             <div className="flex items-center gap-2">
-              <Check size={14} className="text-emerald-300" />
-              {t.message}
+              <Check size={14} className="text-emerald-300 shrink-0" />
+              <span>{t.message}</span>
             </div>
           </motion.div>
         ))}
       </AnimatePresence>
 
-      <div className="flex gap-4 h-[calc(100vh-80px)]">
+      <div className="flex gap-4 h-[calc(100dvh-10.5rem)] md:h-[calc(100dvh-8.5rem)] lg:h-[calc(100vh-7.5rem)]">
         {/* Sidebar — sol */}
         <ChatSidebar
           activeSessionId={activeSessionId}
@@ -654,36 +655,43 @@ export default function Search() {
           onNewChat={newChat}
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
+          onSessionsCountChange={setSessionsCount}
         />
 
         {/* Ana Chat — sağ */}
         <div className="flex-1 flex flex-col h-full min-w-0">
-          {/* Üst bar — mobile menu */}
-          {isAuthed && (
-            <div className="flex items-center justify-between gap-2 mb-3 px-2">
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="lg:hidden btn-ghost inline-flex items-center gap-2 text-sm"
-              >
-                <Menu size={14} />
-                Geçmiş Sohbetler
-              </button>
-              {/* Ücretsiz — premium upsell kaldırıldı */}
-            </div>
-          )}
+          {/* Üst bar — mobilde her kullanıcı (girişli + misafir) geçmiş/yeni sohbete kolayca ulaşır */}
+          <div className="flex lg:hidden items-center justify-between gap-2 mb-2 px-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="btn-ghost inline-flex items-center gap-2 text-xs sm:text-sm py-1.5 px-3"
+            >
+              <Menu size={15} />
+              <span>Geçmiş Sohbetler{isAuthed && sessionsCount > 0 ? ` (${sessionsCount})` : ''}</span>
+            </button>
+            <button
+              type="button"
+              onClick={newChat}
+              className="btn-ghost inline-flex items-center gap-1.5 text-xs sm:text-sm py-1.5 px-3 text-accent-300"
+            >
+              <Plus size={14} />
+              <span>Yeni Sohbet</span>
+            </button>
+          </div>
 
           {/* Sohbet alanı */}
-          <div aria-live="polite" className="flex-1 overflow-y-auto pr-2 space-y-4 pb-6">
+          <div aria-live="polite" className="flex-1 overflow-y-auto pr-1 sm:pr-2 space-y-4 pb-6 min-h-0">
             {messages.length === 0 && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col items-center justify-center h-full text-center py-20"
+                className="flex flex-col items-center justify-center min-h-full text-center py-6 sm:py-16"
               >
-                <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-brand-500 to-accent-600 flex items-center justify-center shadow-2xl shadow-accent-500/40 mb-4 animate-pulse-glow">
-                  <Sparkles size={28} className="text-white" />
+                <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-2xl bg-gradient-to-br from-brand-500 to-accent-600 flex items-center justify-center shadow-2xl shadow-accent-500/40 mb-4 animate-pulse-glow">
+                  <Sparkles size={26} className="text-white" />
                 </div>
-                <h1 className="text-3xl font-display font-bold text-white mb-2">
+                <h1 className="text-2xl sm:text-3xl font-display font-bold text-white mb-2">
                   Ne öğrenmek istersin?
                 </h1>
                 <p className="text-slate-400 max-w-lg mx-auto mb-2 pretty">

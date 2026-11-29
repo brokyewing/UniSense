@@ -5,7 +5,6 @@ import Seo from '../components/Seo'
 import { api } from '@/services/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useKonuIlerleme } from '@/services/hooks'
-import { tasimaGerekli, damgala } from '../lib/bulutTasima'
 
 // Sıra Deneme sayfasıyla AYNI olmalı (YKS·DGS·KPSS·LGS) — tutarlı sekme deneyimi
 const SINAVLAR = [

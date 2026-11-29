@@ -9,7 +9,6 @@ import { useAuth } from '../contexts/AuthContext'
 import {
   usePlanConfig, usePlanGorevler, useKonuIlerleme, useSoruKayit, useIstatistik, usePomodoro,
 } from '@/services/hooks'
-import { tasimaGerekli, damgala } from '../lib/bulutTasima'
 import { konuLocal } from '../lib/konu'
 import {
   isoGun, isoHafta, gunFark, oneriler, haftaPlanla, carryForward,

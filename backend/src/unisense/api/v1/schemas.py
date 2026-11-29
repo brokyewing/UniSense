@@ -1,6 +1,7 @@
 """API v1 — request/response DTOs."""
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -81,7 +82,9 @@ class UserExamContext(BaseModel):
             raise TypeError("Liste alanı dizi olmalıdır")
         out = []
         for item in v:
-            s = str(item or "").strip()
+            s = re.sub(r"</?UNISENSE_ACTIONS[^>]*>", "", str(item or ""), flags=re.IGNORECASE)
+            s = s.replace("===", " ").replace("\r", " ").replace("\n", " ").replace("\t", " ")
+            s = re.sub(r"\s+", " ", s).strip()
             if s:
                 out.append(s[:180])
         return out

@@ -8,7 +8,7 @@ import {
   watchTercihList, watchDgsTercih, watchKpssTercih, watchLgsTercih, watchUzmanlikTercih,
 } from './firestore-prefs'
 import {
-  watchKonuIlerleme, watchDenemeler, watchSoruKayit, watchYanlislar, watchNotlar, watchKartlar,
+  watchKonuIlerleme, setKonuIlerleme, watchDenemeler, addDeneme, watchSoruKayit, addSoruKayit, watchYanlislar, watchNotlar, watchKartlar,
 } from './firestore-study'
 import {
   watchPlanGorevler,
@@ -19,9 +19,25 @@ import {
   setEmailReminders,
 } from './firestore-push'
 import { track } from '../lib/analytics'
+import { tasimaGerekli, damgala } from '../lib/bulutTasima'
 import { getIstatistik, sureEkle as sureEklePlan, recordActivity as recordActivityPlan, guestStats, recordActivity } from './firestore-plan'
 import { watchSubcollection } from './firestore-core'
 import { FIRESTORE_COLLECTIONS, TERCIH_LIMITS } from './constants'
+
+function safeReadLS<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function safeWriteLS(key: string, val: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(val))
+  } catch { /* noop */ }
+}
 
 // === Tercih Listesi Hooks ===
 
@@ -104,25 +120,69 @@ export function useUzmanlikTercih(sinav: any) {
 
 // === Çalışma Takibi Hooks ===
 
+const VALID_KONU_EXAMS = new Set(['YKS', 'KPSS', 'DGS', 'LGS'])
+
+async function migrateArrayToCloud(
+  lsKey: string,
+  uid: string,
+  cloudRows: any[],
+  migratedRef: { current: Record<string, boolean> },
+  limitCount: number,
+  sanitize: (item: any) => Record<string, any>,
+  addFn: (uid: string, docData: any) => Promise<any>,
+): Promise<boolean> {
+  const localArr = safeReadLS<any[]>(lsKey, [])
+  if (!Array.isArray(localArr) || !tasimaGerekli(lsKey, cloudRows.length === 0, localArr.length > 0)) {
+    return false
+  }
+  if (migratedRef.current[lsKey]) return true
+  migratedRef.current[lsKey] = true
+  const slice = localArr.slice(0, limitCount)
+  const results = await Promise.allSettled(slice.map((item) => addFn(uid, sanitize(item))))
+  const failed = slice.filter((_: any, i: number) => results[i]?.status === 'rejected')
+  if (failed.length === 0) {
+    damgala(lsKey, uid)
+  } else {
+    safeWriteLS(lsKey, failed)
+    migratedRef.current[lsKey] = false
+  }
+  return true
+}
+
 export function useKonuIlerleme(sinav: any) {
   const { user } = useAuth()
   const [checked, setChecked] = useState<any>({})
   const [loading, setLoading] = useState(true)
+  const migratedRef = useRef<Record<string, boolean>>({})
 
   useEffect(() => {
+    const lsKey = sinav ? 'unisense_konu_v1_' + sinav : ''
     if (!user) {
-      if (sinav) {
-        try { setChecked(JSON.parse(localStorage.getItem('unisense_konu_v1_' + sinav) || '{}')) } catch { setChecked({}) }
-      } else {
-        setChecked({})
-      }
+      setChecked(lsKey ? safeReadLS<Record<string, boolean>>(lsKey, {}) : {})
       setLoading(false)
       return
     }
     if (!sinav) { setChecked({}); setLoading(false); return }
     setLoading(true)
     return watchKonuIlerleme(user.uid, sinav, (data) => {
-      setChecked(data || {})
+      const cloudObj = data && typeof data === 'object' ? data : {}
+      const localObj = safeReadLS<Record<string, boolean>>(lsKey, {})
+      if (
+        VALID_KONU_EXAMS.has(sinav) &&
+        !migratedRef.current[lsKey] &&
+        tasimaGerekli(lsKey, Object.keys(cloudObj).length === 0, Object.keys(localObj).length > 0)
+      ) {
+        migratedRef.current[lsKey] = true
+        setChecked(localObj)
+        setLoading(false)
+        setKonuIlerleme(user.uid, sinav, localObj)
+          .then(() => damgala(lsKey, user.uid))
+          .catch(() => { migratedRef.current[lsKey] = false })
+        return
+      }
+      setChecked(cloudObj)
+      safeWriteLS(lsKey, cloudObj)
+      damgala(lsKey, user.uid)
       setLoading(false)
     })
   }, [user, sinav])
@@ -134,21 +194,47 @@ export function useDenemeler(sinav: any) {
   const { user } = useAuth()
   const [denemeler, setDenemeler] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const migratedRef = useRef<Record<string, boolean>>({})
 
   useEffect(() => {
+    const lsKey = sinav ? 'unisense_deneme_' + sinav : ''
     if (!user) {
-      if (sinav) {
-        try { setDenemeler(JSON.parse(localStorage.getItem('unisense_deneme_' + sinav) || '[]')) } catch { setDenemeler([]) }
-      } else {
-        setDenemeler([])
-      }
+      setDenemeler(lsKey ? safeReadLS<any[]>(lsKey, []) : [])
       setLoading(false)
       return
     }
     if (!sinav) { setDenemeler([]); setLoading(false); return }
     setLoading(true)
     return watchDenemeler(user.uid, sinav, (data) => {
-      setDenemeler(data || [])
+      const rows = Array.isArray(data) ? data : []
+      if (rows.length === 0 && tasimaGerekli(lsKey, true, safeReadLS<any[]>(lsKey, []).length > 0)) {
+        const localArr = safeReadLS<any[]>(lsKey, [])
+        setDenemeler(localArr)
+        setLoading(false)
+        void migrateArrayToCloud(
+          lsKey,
+          user.uid,
+          rows,
+          migratedRef,
+          50,
+          (d) => {
+            const { id: _id, createdAt: _ca, type: rawType, ...rest } = d || {}
+            const clean: Record<string, any> = {
+              ...rest,
+              sinav: String(d?.sinav || sinav).slice(0, 8),
+              tarih: String(d?.tarih || new Date().toISOString().slice(0, 10)).slice(0, 20),
+            }
+            if (rawType && String(rawType).trim()) clean.type = String(rawType).slice(0, 8)
+            if (clean.ad != null) clean.ad = String(clean.ad).slice(0, 120)
+            return clean
+          },
+          addDeneme,
+        )
+        return
+      }
+      setDenemeler(rows)
+      safeWriteLS(lsKey, rows)
+      damgala(lsKey, user.uid)
       setLoading(false)
     })
   }, [user, sinav])
@@ -160,21 +246,44 @@ export function useSoruKayit(sinav: any) {
   const { user } = useAuth()
   const [kayitlar, setKayitlar] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const migratedRef = useRef<Record<string, boolean>>({})
 
   useEffect(() => {
+    const lsKey = sinav ? 'unisense_soru_' + sinav : ''
     if (!user) {
-      if (sinav) {
-        try { setKayitlar(JSON.parse(localStorage.getItem('unisense_soru_' + sinav) || '[]')) } catch { setKayitlar([]) }
-      } else {
-        setKayitlar([])
-      }
+      setKayitlar(lsKey ? safeReadLS<any[]>(lsKey, []) : [])
       setLoading(false)
       return
     }
     if (!sinav) { setKayitlar([]); setLoading(false); return }
     setLoading(true)
     return watchSoruKayit(user.uid, sinav, (data) => {
-      setKayitlar(data || [])
+      const rows = Array.isArray(data) ? data : []
+      if (rows.length === 0 && tasimaGerekli(lsKey, true, safeReadLS<any[]>(lsKey, []).length > 0)) {
+        const localArr = safeReadLS<any[]>(lsKey, [])
+        setKayitlar(localArr)
+        setLoading(false)
+        void migrateArrayToCloud(
+          lsKey,
+          user.uid,
+          rows,
+          migratedRef,
+          100,
+          (s) => ({
+            sinav: String(s?.sinav || sinav).slice(0, 8),
+            ders: String(s?.ders || 'Genel').slice(0, 60),
+            konu: String(s?.konu || 'Genel').slice(0, 120),
+            cozulen: Number(s?.cozulen) || 0,
+            dogru: Number(s?.dogru) || 0,
+            tarih: String(s?.tarih || new Date().toISOString().slice(0, 10)).slice(0, 20),
+          }),
+          addSoruKayit,
+        )
+        return
+      }
+      setKayitlar(rows)
+      safeWriteLS(lsKey, rows)
+      damgala(lsKey, user.uid)
       setLoading(false)
     })
   }, [user, sinav])
@@ -239,21 +348,39 @@ export function usePlanGorevler(hafta: any) {
   const { user } = useAuth()
   const [gorevler, setGorevler] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const migratedRef = useRef<Record<string, boolean>>({})
 
   useEffect(() => {
+    const lsKey = hafta ? 'unisense_plan_' + hafta : ''
     if (!user) {
-      if (hafta) {
-        try { setGorevler(JSON.parse(localStorage.getItem('unisense_plan_' + hafta) || '[]')) } catch { setGorevler([]) }
-      } else {
-        setGorevler([])
-      }
+      setGorevler(lsKey ? safeReadLS<any[]>(lsKey, []) : [])
       setLoading(false)
       return
     }
     if (!hafta) { setGorevler([]); setLoading(false); return }
     setLoading(true)
     return watchPlanGorevler(user.uid, hafta, (data) => {
-      setGorevler(data || [])
+      if (data === null) {
+        setLoading(false)
+        return
+      }
+      const rows = Array.isArray(data) ? data : []
+      const localTasks = safeReadLS<any[]>(lsKey, [])
+      if (
+        !migratedRef.current[lsKey] &&
+        tasimaGerekli(lsKey, rows.length === 0, Array.isArray(localTasks) && localTasks.length > 0)
+      ) {
+        migratedRef.current[lsKey] = true
+        setGorevler(localTasks)
+        setLoading(false)
+        addPlanGorevler(user.uid, localTasks.slice(0, 100))
+          .then(() => damgala(lsKey, user.uid))
+          .catch(() => { migratedRef.current[lsKey] = false })
+        return
+      }
+      setGorevler(rows)
+      safeWriteLS(lsKey, rows)
+      damgala(lsKey, user.uid)
       setLoading(false)
     })
   }, [user, hafta])
@@ -441,29 +568,59 @@ export function usePlanConfig() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const lsKey = 'unisense_plan_cfg'
     if (!user) {
-      try {
-        const raw = localStorage.getItem('unisense_plan_cfg')
-        setConfig(raw ? JSON.parse(raw) : null)
-      } catch {
-        setConfig(null)
-      }
+      setConfig(safeReadLS<any>(lsKey, null))
       setLoading(false)
       return
     }
+    let cancelled = false
     setLoading(true)
-    getPlanConfig(user.uid).then((c) => { setConfig(c); setLoading(false) }).catch(() => { setConfig(null); setLoading(false) })
+    getPlanConfig(user.uid)
+      .then((c) => {
+        if (cancelled) return
+        if (c) {
+          setConfig(c)
+          safeWriteLS(lsKey, c)
+          damgala(lsKey, user.uid)
+        } else {
+          const localCfg = safeReadLS<any>(lsKey, null)
+          if (localCfg && tasimaGerekli(lsKey, true, Boolean(localCfg?.kuruldu))) {
+            const { updatedAt: _u, ...cleanCfg } = localCfg
+            setConfig(cleanCfg)
+            setPlanConfig(user.uid, cleanCfg)
+              .then(() => damgala(lsKey, user.uid))
+              .catch(() => {})
+          } else {
+            setConfig(null)
+          }
+        }
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setConfig(null)
+          setLoading(false)
+        }
+      })
+    return () => { cancelled = true }
   }, [user])
 
   const updateConfig = useCallback(async (cfg: any) => {
+    const lsKey = 'unisense_plan_cfg'
     if (!user) {
       const next = { ...(config || {}), ...cfg }
-      try { localStorage.setItem('unisense_plan_cfg', JSON.stringify(next)) } catch {}
+      safeWriteLS(lsKey, next)
       setConfig(next)
       return
     }
     await setPlanConfig(user.uid, cfg)
-    setConfig((prev: any) => ({ ...prev, ...cfg }))
+    setConfig((prev: any) => {
+      const next = { ...prev, ...cfg }
+      safeWriteLS(lsKey, next)
+      damgala(lsKey, user.uid)
+      return next
+    })
   }, [user, config])
 
   return { config, loading, updateConfig }

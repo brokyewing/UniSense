@@ -12,7 +12,7 @@ function _watchTercih(uid: string, sub: string, maxLimit: number | null, callbac
   const constraints: any[] = [orderBy('order', 'asc')]
   if (maxLimit) constraints.push(fbLimit(maxLimit))
   const q = query(collection(db, 'users', uid, sub), ...constraints)
-  return onSnapshot(q, (snap: any) => callback(snap.docs.map((d: any) => ({ id: d.id, ...d.data() }))))
+  return onSnapshot(q, (snap: any) => callback(snap.docs.map((d: any) => ({ ...d.data(), id: d.id }))))
 }
 
 async function _addToTercih(uid: string, sub: string, item: any, order: number, codeKey: string, dataMapper: (item: any) => any): Promise<void> {

@@ -20,7 +20,7 @@ export async function setPlanConfig(uid: string, cfg: any): Promise<void> {
 export function watchPlanGorevler(uid: string, hafta: string, callback: (data: any) => void): () => void {
   if (!db) return () => {}
   const q = query(collection(db, 'users', uid, FIRESTORE_COLLECTIONS.PLAN_GOREV), where('hafta', '==', hafta))
-  return onSnapshot(q, (snap: any) => callback(snap.docs.map((d: any) => ({ id: d.id, ...d.data() }))), () => callback(null))
+  return onSnapshot(q, (snap: any) => callback(snap.docs.map((d: any) => ({ ...d.data(), id: d.id }))), () => callback(null))
 }
 
 export async function addPlanGorev(uid: string, task: any): Promise<string | null> {

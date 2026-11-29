@@ -1,5 +1,6 @@
 {
   "year": 2026,
+  "disclaimer": "Örnek/temsili mezun istihdam ve maaş verileridir; resmî kurum taahhüdü değildir.",
   "items": [
     {
       "program_code": "101410163",
@@ -11,7 +12,7 @@
       "salary_range_max": 80000,
       "employment_sector": "Bilişim / Teknoloji",
       "top_employers": ["Türk Telekom", "Garanti BBVA", "Trendyol", "Havelsan"],
-      "notes": "TÜİK 2025 verileri baz alınmıştır"
+      "notes": "Sektörel referans aralıklarına dayalı örnek/temsili veri"
     },
     {
       "program_code": "105610081",
@@ -23,8 +24,8 @@
       "salary_range_max": 120000,
       "employment_sector": "Bilişim / Teknoloji",
       "top_employers": ["Google", "Microsoft", "Trendyol", "Getir"],
-      "notes": "TÜİK 2025 verileri baz alınmıştır"
+      "notes": "Sektörel referans aralıklarına dayalı örnek/temsili veri"
     }
   ],
-  "not": "2026 yılı mezun istihdam bilgileri. Veriler TÜİK/İŞKUR istatistiklerinden derlenmiştir. Maaşlar brüt, yeni mezun seviyesindedir."
+  "not": "2026 yılı örnek/temsili mezun istihdam bilgileri. Maaş ve istihdam oranları genel sektör istatistiklerinden derlenmiş yaklaşık göstergelerdir."
 }

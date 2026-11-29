@@ -856,8 +856,9 @@ async function applyRemovePreference(payload: Record<string, any>, user: any, de
     else unsub = prefsMod.watchTercihList(user.uid, cb)
   })
   const hit = rows.find((it) => {
-    const idVal = String(it.department_code || it.kadro_kodu || it.kod || it.id || '')
-    if (code && idVal === code) return true
+    if (code && [it.id, it.department_code, it.kadro_kodu, it.kod].some((v) => v != null && String(v) === code)) {
+      return true
+    }
     const blob = `${it.department_name || ''} ${it.university_name || ''} ${it.unvan || ''} ${it.kurum || ''} ${it.program_adi || ''} ${it.okul || ''} ${it.dal || ''}`.toLocaleLowerCase(TR_LOCALE)
     return Boolean(qLow && blob.includes(qLow))
   })

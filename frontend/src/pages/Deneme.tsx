@@ -10,7 +10,6 @@ import { useDenemeler, useSoruKayit, useKonuIlerleme } from '@/services/hooks'
 import { recordActivity } from '@/services/firestore-plan'
 import { track } from '../lib/analytics'
 import { konuLocal, eksikKonular, konuBloklari } from '../lib/konu'
-import { tasimaGerekli, damgala } from '../lib/bulutTasima'
 import {
   TYT_FIELDS, AYT_FIELDS, KPSS_FIELDS, LGS_FIELDS, DGS_FIELDS,
   denemeAlanlari, denemeHesaplaSinav, diploma100ToObp, gpa4ToAobp,

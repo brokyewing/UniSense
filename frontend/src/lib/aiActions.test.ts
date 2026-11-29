@@ -34,6 +34,49 @@ vi.mock('@/services/firestore-plan', () => ({
   getSoruList: vi.fn(async () => []),
 }))
 
+const mockPrefRows = vi.hoisted(() => ({ current: [] as any[] }))
+const mockNoteRows = vi.hoisted(() => ({ current: [] as any[] }))
+const mockPrefsFns = vi.hoisted(() => ({
+  removeFromTercih: vi.fn(async () => {}),
+  removeFromKpssTercih: vi.fn(async () => {}),
+  removeFromDgsTercih: vi.fn(async () => {}),
+  removeFromLgsTercih: vi.fn(async () => {}),
+  removeFromUzmanlikTercih: vi.fn(async () => {}),
+  reorderTercihList: vi.fn(async () => {}),
+  reorderKpssTercih: vi.fn(async () => {}),
+  reorderDgsTercih: vi.fn(async () => {}),
+  reorderLgsTercih: vi.fn(async () => {}),
+  reorderUzmanlikTercih: vi.fn(async () => {}),
+}))
+const mockStudyFns = vi.hoisted(() => ({
+  updateNot: vi.fn(async () => {}),
+  removeNot: vi.fn(async () => {}),
+}))
+
+vi.mock('@/services/firestore-prefs', () => ({
+  watchTercihList: vi.fn((_uid: string, cb: (r: any[]) => void) => { cb(mockPrefRows.current); return () => {} }),
+  watchKpssTercih: vi.fn((_uid: string, cb: (r: any[]) => void) => { cb(mockPrefRows.current); return () => {} }),
+  watchDgsTercih: vi.fn((_uid: string, cb: (r: any[]) => void) => { cb(mockPrefRows.current); return () => {} }),
+  watchLgsTercih: vi.fn((_uid: string, cb: (r: any[]) => void) => { cb(mockPrefRows.current); return () => {} }),
+  watchUzmanlikTercih: vi.fn((_uid: string, _s: string, cb: (r: any[]) => void) => { cb(mockPrefRows.current); return () => {} }),
+  addToTercih: vi.fn(async () => {}),
+  addToKpssTercih: vi.fn(async () => {}),
+  addToDgsTercih: vi.fn(async () => {}),
+  addToLgsTercih: vi.fn(async () => {}),
+  addToUzmanlikTercih: vi.fn(async () => {}),
+  ...mockPrefsFns,
+}))
+
+vi.mock('@/services/firestore-study', () => ({
+  watchNotlar: vi.fn((_uid: string, cb: (r: any[]) => void) => { cb(mockNoteRows.current); return () => {} }),
+  addNot: vi.fn(async () => 'n-new'),
+  getKonuIlerleme: vi.fn(async () => ({})),
+  setKonuIlerleme: vi.fn(async () => {}),
+  addSoruKayit: vi.fn(async () => 's-new'),
+  addDeneme: vi.fn(async () => 'd-new'),
+  ...mockStudyFns,
+}))
+
 import { executeCoachActions, getTodayQuestionCount } from './aiActions'
 import { isoGun, isoHafta } from './planlayici'
 
@@ -288,5 +331,70 @@ describe('aiActions (misafir modu)', () => {
 
     const cmp = res.find((r) => r.type === 'open_compare')
     expect(cmp?.navigateTo).toBe('/karsilastir?d=203910363,105510079')
+  })
+})
+
+describe('aiActions (girişli kullanıcı Firestore dalları)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    mockPrefRows.current = []
+    mockNoteRows.current = []
+    vi.clearAllMocks()
+  })
+
+  it('remove_preference resolves docId across KPSS, LGS and TUS schemas', async () => {
+    const authUser = { uid: 'u-1' }
+
+    mockPrefRows.current = [{ id: 'doc-kpss-1', kadro_kodu: '20261234', unvan: 'Mühendis', kurum: 'DSİ' }]
+    const rKpss = await executeCoachActions(
+      [{ type: 'remove_preference', label: 'KPSS sil', auto_apply: true, payload: { sinav: 'KPSS', code: '20261234' } }],
+      { user: authUser, defaultTrack: 'KPSS' },
+    )
+    expect(rKpss[0].ok).toBe(true)
+    expect(mockPrefsFns.removeFromKpssTercih).toHaveBeenCalledWith('u-1', 'doc-kpss-1')
+
+    mockPrefRows.current = [{ id: 'ankara-fen-lisesi-cankaya-ingilizce-0.12', okul: 'Ankara Fen Lisesi', il: 'Ankara' }]
+    const rLgs = await executeCoachActions(
+      [{ type: 'remove_preference', label: 'LGS sil', auto_apply: true, payload: { sinav: 'LGS', code: 'ankara-fen-lisesi-cankaya-ingilizce-0.12' } }],
+      { user: authUser, defaultTrack: 'LGS' },
+    )
+    expect(rLgs[0].ok).toBe(true)
+    expect(mockPrefsFns.removeFromLgsTercih).toHaveBeenCalledWith('u-1', 'ankara-fen-lisesi-cankaya-ingilizce-0.12')
+
+    mockPrefRows.current = [{ id: 'doc-tus-9', kod: '8801', dal: 'Kardiyoloji', kurum: 'Hacettepe' }]
+    const rTus = await executeCoachActions(
+      [{ type: 'remove_preference', label: 'TUS sil', auto_apply: true, payload: { sinav: 'TUS', code: '8801' } }],
+      { user: authUser, defaultTrack: 'TUS' },
+    )
+    expect(rTus[0].ok).toBe(true)
+    expect(mockPrefsFns.removeFromUzmanlikTercih).toHaveBeenCalledWith('u-1', 'TUS', 'doc-tus-9')
+  })
+
+  it('reorder_preferences and complete_note/delete_note call Firestore mutations for authed user', async () => {
+    const authUser = { uid: 'u-1' }
+
+    mockPrefRows.current = [
+      { id: '2039', department_code: '2039', last_year_base_rank: 50000 },
+      { id: '1055', department_code: '1055', last_year_base_rank: 12000 },
+    ]
+    mockNoteRows.current = [
+      { id: 'n-1', metin: 'Türev tekrar notu', tamamlandi: false },
+    ]
+
+    const res = await executeCoachActions(
+      [
+        { type: 'reorder_preferences', label: 'Sırala', auto_apply: true, payload: { sinav: 'YKS', strategy: 'optimal' } },
+        { type: 'complete_note', label: 'Tamamla', auto_apply: true, payload: { metin: 'Türev tekrar' } },
+        { type: 'delete_note', label: 'Sil', auto_apply: true, payload: { metin: 'Türev tekrar' } },
+      ],
+      { user: authUser, defaultTrack: 'YKS' },
+    )
+
+    expect(res.every((r) => r.ok)).toBe(true)
+    expect(mockPrefsFns.reorderTercihList).toHaveBeenCalledTimes(1)
+    const sortedArg = ((mockPrefsFns.reorderTercihList.mock.calls[0] as any[]) || [])[1] as any[]
+    expect(sortedArg.map((x: any) => x.department_code)).toEqual(['1055', '2039'])
+    expect(mockStudyFns.updateNot).toHaveBeenCalledWith('u-1', 'n-1', { tamamlandi: true })
+    expect(mockStudyFns.removeNot).toHaveBeenCalledWith('u-1', 'n-1')
   })
 })
