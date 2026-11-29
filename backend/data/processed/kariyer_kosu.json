@@ -1,5 +1,5 @@
 {
- "tarih": "2026-11-28",
+ "tarih": "2026-11-29",
  "kaynaklar": {
   "ats": {
    "cekilen": 32,
@@ -7,8 +7,8 @@
    "hata": ""
   },
   "jooble": {
-   "cekilen": 893,
-   "yeni": 366,
+   "cekilen": 895,
+   "yeni": 370,
    "hata": ""
   },
   "kamuilan": {
@@ -17,8 +17,8 @@
    "hata": "HTTPError: 403 Client Error: Forbidden for url: https://kamuilan.sbb.gov.tr/"
   },
   "kariyerkapisi": {
-   "cekilen": 28,
-   "yeni": 5,
+   "cekilen": 29,
+   "yeni": 1,
    "hata": ""
   },
   "rg": {
@@ -32,21 +32,8 @@
    "hata": ""
   }
  },
- "toplam_kayit": 7714,
+ "toplam_kayit": 7404,
  "gecmis": [
-  {
-   "tarih": "2026-11-19",
-   "cekilen": {
-    "akademiktr": 40,
-    "ats": 33,
-    "careerjet": 701,
-    "jooble": 883,
-    "kamuilan": 0,
-    "kariyerkapisi": 24,
-    "rg": 1,
-    "savunmakariyer": 15
-   }
-  },
   {
    "tarih": "2026-11-20",
    "cekilen": {
@@ -158,6 +145,17 @@
     "jooble": 893,
     "kamuilan": 0,
     "kariyerkapisi": 28,
+    "rg": 1,
+    "savunmakariyer": 18
+   }
+  },
+  {
+   "tarih": "2026-11-29",
+   "cekilen": {
+    "ats": 32,
+    "jooble": 895,
+    "kamuilan": 0,
+    "kariyerkapisi": 29,
     "rg": 1,
     "savunmakariyer": 18
    }
