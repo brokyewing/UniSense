@@ -134,3 +134,50 @@ def test_live_data_router_regressions():
     city_ctx = ir.build_guide_ozet_context("Ankara'daki üniversiteler hangileri?")
     assert "ANKARA ÜNİVERSİTELERİ REHBERİ" in city_ctx
     assert "/universiteler/ankara" in city_ctx
+
+
+def test_preferences_resolve_all_exams_query_and_order():
+    """POST /preferences/resolve tüm sınavlarda kelime sırasından bağımsız gerçek kayıt döndürmeli."""
+    from unisense.api.v1.routes import preferences_resolve
+    from unisense.api.v1.schemas import PreferenceResolveRequest
+    from unisense.core.di import get_recommendation_service
+
+    rec_svc = get_recommendation_service()
+
+    yks = preferences_resolve(
+        _req("/api/v1/preferences/resolve"),
+        PreferenceResolveRequest(sinav="YKS", query="Boğaziçi Bilgisayar"),
+        rec_svc=rec_svc,
+    )
+    assert len(yks.items) >= 1
+    assert yks.items[0].get("department_code")
+    assert "BOĞAZİÇİ" in yks.items[0].get("university_name", "").upper()
+
+    kpss = preferences_resolve(
+        _req("/api/v1/preferences/resolve"),
+        PreferenceResolveRequest(sinav="KPSS", query="Ankara Mühendis"),
+        rec_svc=rec_svc,
+    )
+    assert len(kpss.items) >= 1
+    assert kpss.items[0].get("kadro_kodu")
+
+    dgs = preferences_resolve(
+        _req("/api/v1/preferences/resolve"),
+        PreferenceResolveRequest(sinav="DGS", query="İstanbul Bilgisayar"),
+        rec_svc=rec_svc,
+    )
+    assert len(dgs.items) >= 1
+
+    tus = preferences_resolve(
+        _req("/api/v1/preferences/resolve"),
+        PreferenceResolveRequest(sinav="TUS", query="Hacettepe Çocuk"),
+        rec_svc=rec_svc,
+    )
+    assert len(tus.items) >= 1
+
+    lgs = preferences_resolve(
+        _req("/api/v1/preferences/resolve"),
+        PreferenceResolveRequest(sinav="LGS", query="Galatasaray İstanbul"),
+        rec_svc=rec_svc,
+    )
+    assert len(lgs.items) >= 1

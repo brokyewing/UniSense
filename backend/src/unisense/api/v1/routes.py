@@ -553,6 +553,13 @@ def preferences_resolve(
     qf = fold_tr((body.query or "").strip())
     if not code_set and len(qf) < 2:
         return PreferenceResolveResponse(sinav=sinav, items=[])
+    q_tokens = [tok for tok in re.findall(r"[a-z0-9]{2,}", qf) if tok not in {"ve", "ile", "icin", "bolumu", "universitesi", "lisesi"}]
+    if not q_tokens and qf:
+        q_tokens = [qf]
+
+    def _matches_tokens(blob: str) -> bool:
+        return bool(q_tokens) and all(tok in blob for tok in q_tokens)
+
     items: list[dict] = []
 
     if sinav == "YKS":
@@ -560,52 +567,84 @@ def preferences_resolve(
             items = [p for p in rec_svc.lookup_programs(list(code_set)) if p.get("found")][:5]
         elif qf:
             from unisense.application.services.recommendation_service import _load_data
-            rankings, _, _ = _load_data()
-            for r in rankings:
-                blob = fold_tr(f"{r.get('department_name', '')} {r.get('university_name', '')}")
-                if qf in blob:
-                    items.append(r)
-                    if len(items) >= 5:
-                        break
+            rankings, departments, uni_lookup = _load_data()
+            rank_by_code = {r["department_code"]: r for r in rankings}
+            scored_codes: list[tuple[float, str]] = []
+            seen_codes: set[str] = set()
+            for d in departments:
+                dc = str(d.get("code", ""))
+                if not dc or dc in seen_codes:
+                    continue
+                uni = uni_lookup.get(d.get("university_code", ""), {})
+                blob = fold_tr(
+                    f"{d.get('name', '')} {d.get('group_name', '')} "
+                    f"{uni.get('name', '')} {uni.get('short_name', '')} {d.get('city', '')}"
+                )
+                if _matches_tokens(blob):
+                    seen_codes.add(dc)
+                    bs = float((rank_by_code.get(dc) or {}).get("base_score") or 0.0)
+                    scored_codes.append((bs, dc))
+            scored_codes.sort(key=lambda x: -x[0])
+            top_codes = [dc for _, dc in scored_codes[:5]]
+            items = [p for p in rec_svc.lookup_programs(top_codes) if p.get("found")][:5]
     elif sinav == "KPSS":
         from unisense.application.services.kpss_service import _load as _load_kpss
-        kadrolar, kurumlar, _ = _load_kpss()
+        kadrolar, _, gecmis = _load_kpss()
+        gecmis_taban_map: dict[str, float] = {}
+        for g in gecmis:
+            gk = str(g.get("kadro_kodu", ""))
+            mp = g.get("min_puan")
+            if gk and mp is not None and (gk not in gecmis_taban_map or mp > gecmis_taban_map[gk]):
+                gecmis_taban_map[gk] = mp
         for k in kadrolar:
             kk = str(k.get("kadro_kodu", ""))
-            kurum_ad = (kurumlar.get(str(k.get("kurum_kodu", ""))) or {}).get("kurum", "") or k.get("kurum", "")
-            matched = (kk in code_set) if code_set else bool(qf and qf in fold_tr(f"{k.get('unvan', '')} {kurum_ad} {k.get('il', '')}"))
+            kurum_ad = k.get("kurum", "")
+            blob = fold_tr(f"{k.get('unvan', '')} {kurum_ad} {k.get('il', '')} {k.get('ilce', '')}")
+            matched = (kk in code_set) if code_set else _matches_tokens(blob)
             if matched:
-                items.append({**k, "kurum": kurum_ad})
+                items.append({**k, "kurum": kurum_ad, "gecmis_taban": k.get("min_puan") or gecmis_taban_map.get(kk)})
                 if len(items) >= 5:
                     break
+        if not items and not code_set:
+            for g in sorted(gecmis, key=lambda x: -(x.get("min_puan") or 0)):
+                blob = fold_tr(f"{g.get('unvan', '')} {g.get('kurum', '')} {g.get('il', '')}")
+                if _matches_tokens(blob):
+                    items.append({**g, "gecmis_taban": g.get("min_puan")})
+                    if len(items) >= 5:
+                        break
     elif sinav == "DGS":
         from unisense.application.services.dgs_service import _load as _load_dgs
+        dgs_matches = []
         for p in _load_dgs():
             dc = str(p.get("department_code", ""))
-            matched = (dc in code_set) if code_set else bool(qf and qf in fold_tr(f"{p.get('program_adi', '')} {p.get('university_name', '')} {p.get('city', '')}"))
+            blob = fold_tr(f"{p.get('program_adi', '')} {p.get('university_name', '')} {p.get('city', '')}")
+            matched = (dc in code_set) if code_set else _matches_tokens(blob)
             if matched:
-                items.append(p)
-                if len(items) >= 5:
-                    break
+                dgs_matches.append(p)
+        dgs_matches.sort(key=lambda x: -(x.get("min_puan") or 0))
+        items = dgs_matches[:5]
     elif sinav in ("TUS", "DUS"):
         from unisense.application.services.tus_service import _load as _load_tus
         progs = (_load_tus(sinav) or {}).get("programlar", [])
+        tus_matches = []
         for p in progs:
             kod = str(p.get("kod", ""))
-            matched = (kod in code_set) if code_set else bool(qf and qf in fold_tr(f"{p.get('dal', '')} {p.get('kurum', '')}"))
+            blob = fold_tr(f"{p.get('dal', '')} {p.get('kurum', '')} {p.get('ad', '')}")
+            matched = (kod in code_set) if code_set else _matches_tokens(blob)
             if matched:
-                items.append(p)
-                if len(items) >= 5:
-                    break
+                tus_matches.append(p)
+        tus_matches.sort(key=lambda x: -(x.get("min_puan") or 0))
+        items = tus_matches[:5]
     elif sinav == "LGS":
         from unisense.application.services.lgs_service import _load as _load_lgs
         liseler = (_load_lgs() or {}).get("liseler", [])
+        lgs_matches = []
         for lise in liseler:
             blob = fold_tr(f"{lise.get('okul', '')} {lise.get('il', '')} {lise.get('ilce', '')}")
-            if qf and qf in blob:
-                items.append(lise)
-                if len(items) >= 5:
-                    break
+            if _matches_tokens(blob):
+                lgs_matches.append(lise)
+        lgs_matches.sort(key=lambda x: (x.get("yuzdelik") is None, x.get("yuzdelik") or 999))
+        items = lgs_matches[:5]
 
     return PreferenceResolveResponse(sinav=sinav, items=items[:5])
 
