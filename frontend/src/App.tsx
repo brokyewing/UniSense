@@ -31,6 +31,8 @@ const ROUTE_SEO = {
   '/notlar': { title: 'Notlarım | UniSense', description: 'Kişisel çalışma notların ve yapılacaklar listen.', noindex: true },
   '/pano': { title: 'Çalışma Panom | UniSense', description: 'Pomodoro sayacı, çalışma istatistiklerin ve rozetlerin.', noindex: true },
   '/bolum': { title: 'Üniversite Bölümleri ve Taban Puanları Rehberi | UniSense', description: '600+ lisans ve önlisans üniversite bölümü ne iş yapar, hangi dersleri okur, mezunları nerede çalışır? Bölüm tanıtımları ve güncel taban puanları.' },
+  '/universiteler': { title: `81 İlde Üniversiteler ve Taban Puanları ${TERCIH_YILI} | UniSense`, description: "Türkiye'deki 81 il ve KKTC üniversiteleri: şehir şehir devlet ve vakıf üniversite sayıları, program rehberi ve YKS taban puanları." },
+  '/bolum-karsilastir': { title: `Bölüm Karşılaştırma ${TERCIH_YILI} — Hangisini Seçmeli? | UniSense`, description: 'En çok kararsız kalınan üniversite bölümlerini yan yana karşılaştır: Bilgisayar mı Yazılım mı, Tıp mı Diş Hekimliği mi, Hukuk mu Psikoloji mi?' },
   '/takvim': { title: `${TERCIH_YILI} ÖSYM Sınav Takvimi & YKS Geri Sayım Sayacı | UniSense`, description: `${TERCIH_YILI} YKS, LGS, DGS, KPSS, ALES, TUS, DUS ve AGS başvuru, sınav, sonuç ve tercih tarihleri. Sınava kaç gün kaldığını canlı geri sayım sayacıyla takip et.` },
   '/lgs': { title: `LGS Tercih Robotu ${TERCIH_YILI} — Lise Taban Puanları & Yüzdelik`, description: 'LGS yüzdelik dilimini gir; 81 il ve ilçedeki Fen, Anadolu, Sosyal Bilimler ve İmam Hatip liselerinin taban puanlarını ve yüzdelik dilimlerini listele.' },
   '/tus': { title: `TUS ve DUS Tercih Robotu ${TERCIH_YILI} — Uzmanlık Taban Puanları`, description: 'TUS ve DUS puanına göre tıp ve diş hekimliği uzmanlık dallarının ÖSYM en küçük taban puanlarını, kontenjanlarını ve kurumlarını güvenli/hedef olarak gör.' },
@@ -65,9 +67,12 @@ export default function App() {
   // Uygulamada geçirilen aktif süre → XP/seviye
   useAppTime(user)
 
-  // /bolum* sayfaları kendi <Seo>'sunu basar (dinamik başlık) — App burada basmaz,
-  // yoksa parent effect child'ı ezip yanlış başlık kalır.
-  const ownsSeo = loc.pathname.startsWith('/bolum') || loc.pathname.startsWith('/ozet/')
+  // Dinamik/SEO alt rotaları kendi <Seo>'sunu basar — App burada ezmesin.
+  const ownsSeo =
+    loc.pathname.startsWith('/bolum') ||
+    loc.pathname.startsWith('/ozet/') ||
+    loc.pathname.startsWith('/universiteler') ||
+    loc.pathname.startsWith('/lgs/')
   const seo = (ROUTE_SEO as any)[loc.pathname] || ROUTE_SEO['/']
   const routePath = loc.pathname === '/' ? '/' : loc.pathname
   const routeJsonLd = seo.noindex || routePath === '/gizlilik' || routePath === '/kullanim-kosullari'
@@ -325,6 +330,10 @@ export default function App() {
           <Link to="/hesap" className="text-slate-400 hover:text-accent-300 transition">TYT-AYT &amp; OBP Hesaplama</Link>
           <span className="text-slate-700">•</span>
           <Link to="/bolum" className="text-slate-400 hover:text-accent-300 transition">Bölüm Taban Puanları</Link>
+          <span className="text-slate-700">•</span>
+          <Link to="/universiteler" className="text-slate-400 hover:text-accent-300 transition">Üniversiteler</Link>
+          <span className="text-slate-700">•</span>
+          <Link to="/bolum-karsilastir" className="text-slate-400 hover:text-accent-300 transition">Bölüm Karşılaştır</Link>
           <span className="text-slate-700">•</span>
           <Link to="/lgs" className="text-slate-400 hover:text-accent-300 transition">LGS Robotu</Link>
           <span className="text-slate-700">•</span>

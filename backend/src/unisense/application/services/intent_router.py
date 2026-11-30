@@ -549,6 +549,7 @@ def _build_listing_context(intent: dict, rec_service: RecommendationService) -> 
     result = rec_service.list_programs(
         cities=intent.get("cities") or None,
         uni_codes=intent.get("universities") or None,
+        uni_types=intent.get("uni_types") or None,
         dept_keywords=intent.get("departments") or None,
         limit=max(30, (list_n or 0) + 6),
     )
@@ -558,6 +559,8 @@ def _build_listing_context(intent: dict, rec_service: RecommendationService) -> 
     scope = []
     if intent.get("cities"):
         scope.append("/".join(intent["cities"]))
+    if intent.get("uni_types"):
+        scope.append("/".join(intent["uni_types"]))
     if intent.get("universities"):
         scope.append(f"{len(intent['universities'])} üniversite")
     scope.append(", ".join(intent.get("departments") or []))
@@ -738,12 +741,19 @@ _KARIYER_RE = re.compile(
 )
 _GUIDE_OZET_RE = re.compile(
     r"(?:formül\w*|formul\w*|konu\s+özet\w*|konu\s+ozet\w*|özet\s+kart\w*|ozet\s+kart\w*|"
-    r"ne\s+iş\s+yapar|ne\s+is\s+yapar|mezun\w*\s+nerede\s+çalış\w*|bölüm\s+rehber\w*|bolum\s+rehber\w*)",
+    r"kural\w*\s+özet\w*|kural\w*\s+ozet\w*|"
+    r"ne\s+iş\s+yapar|ne\s+is\s+yapar|mezun\w*\s+nerede\s+çalış\w*|bölüm\s+rehber\w*|bolum\s+rehber\w*|"
+    r"bölüm\w*\s+nasıldır|bolum\w*\s+nasildir|\bvs\b|\bm[ıiuü]\b.{2,45}\bm[ıiuü]\b|"
+    r"arasındaki\s+fark|arasindaki\s+fark|hangisini\s+seç|hangisi\s+daha\s+iyi|"
+    r"(?:hangi|kaç|kac|tüm|tum|devlet|vakıf|vakif).{0,25}[üu]niversite|"
+    r"[üu]niversiteler\s+(?:hangileri|neler))",
     re.IGNORECASE,
 )
 
 
 def _build_lgs_context(query: str, user_context: dict | None = None) -> str:
+    from unisense.application.services.lgs_service import _degerlendir
+    from unisense.application.services.lgs_service import _load as _load_lgs
     from unisense.core.di import get_lgs_service
     from unisense.core.text import fold_tr
 
@@ -756,19 +766,52 @@ def _build_lgs_context(query: str, user_context: dict | None = None) -> str:
         if 0.01 <= v <= 100:
             yuz = v
     is_default_yuz = yuz is None
-    if is_default_yuz:
-        yuz = 5.0
     il = _detect_city_in_query(qf)
     turler = []
     if "fen" in qf:
-        turler.append("Fen Lisesi")
-    if "anadolu" in qf:
-        turler.append("Anadolu Lisesi")
-    if "sosyal bilimler" in qf:
-        turler.append("Sosyal Bilimler Lisesi")
+        turler.append("fen")
     if "imam hatip" in qf:
-        turler.append("Anadolu İmam Hatip Lisesi")
+        turler.append("imam_hatip")
+    if "anadolu" in qf and ("imam hatip" not in qf or "anadolu lise" in qf):
+        turler.append("anadolu")
+    if "sosyal bilimler" in qf or "sosyal lise" in qf:
+        turler.append("sosyal")
+    if "meslek" in qf:
+        turler.append("meslek")
     pansiyon = "var" if "yatili" in qf or "pansiyon" in qf else None
+
+    if is_default_yuz:
+        # Kullanıcı yüzdelik belirtmedi ("İstanbul'daki en iyi fen liseleri hangileri?" vb.):
+        # En düşük (en prestijli) yüzdelikten başlayarak gerçek okul listesini döndür + örnek 5.0 eşiği not et.
+        d = _load_lgs()
+        liseler = d.get("liseler", [])
+        if il:
+            ilf = fold_tr(il)
+            liseler = [x for x in liseler if fold_tr(x.get("il", "")) == ilf]
+        if turler:
+            ts = set(turler)
+            liseler = [x for x in liseler if x.get("tur") in ts]
+        if pansiyon == "var":
+            liseler = [x for x in liseler if x.get("pansiyon") and fold_tr(str(x.get("pansiyon"))) != "yok"]
+        sirali = sorted(
+            [x for x in liseler if x.get("yuzdelik") is not None and x.get("yuzdelik", 0) > 0],
+            key=lambda x: x["yuzdelik"],
+        )
+        lines = [
+            f"=== LGS LİSE TERCİH VERİSİ ({d.get('yil', '')}) ===",
+            f"Filtre: yüzdelik=belirtilmedi (genel referans eşik / en yüksek tabanlı okullar sıralandı), il={il or 'tümü'}, tür={', '.join(turler) or 'tümü'}",
+            f"Toplam eşleşen sınavlı lise: {len(sirali)}",
+            "",
+            "[En Yüksek Taban Yüzdelikli Liseler]",
+        ]
+        for s in sirali[:12]:
+            ev = _degerlendir(s)
+            lines.append(
+                f"• {ev.get('okul')} ({ev.get('il')}/{ev.get('ilce')}) — {ev.get('tur')}, "
+                f"{ev.get('dil')}, yüzdelik %{ev.get('yuzdelik')}, taban {ev.get('taban_puan')}, kontenjan {ev.get('kontenjan')}"
+            )
+        lines.append("NOT: Geçen yılın MEB LGS yüzdelik dilimlerine dayalı referans verisidir; kullanıcı kendi yüzdeliğini söylerse güvenli/tutar/riskli analizi yapılır.")
+        return "\n".join(lines)
 
     res = get_lgs_service().oneri(
         yuzdelik=float(yuz),
@@ -777,14 +820,9 @@ def _build_lgs_context(query: str, user_context: dict | None = None) -> str:
         pansiyon=pansiyon,
         limit=6,
     )
-    yuz_label = (
-        f"%{float(yuz):g} (kullanıcı yüzdelik belirtmediği için genel referans eşik — cevabında bunun örnek eşik olduğunu belirt)"
-        if is_default_yuz
-        else f"%{float(yuz):g}"
-    )
     lines = [
         f"=== LGS LİSE TERCİH VERİSİ ({res.get('yil', '')}) ===",
-        f"Filtre: yüzdelik={yuz_label}, il={il or 'tümü'}, tür={', '.join(turler) or 'tümü'}",
+        f"Filtre: yüzdelik=%{float(yuz):g}, il={il or 'tümü'}, tür={', '.join(turler) or 'tümü'}",
         f"Eşleşen okullar: güvenli {res['sayilar']['guvenli']}, tutar {res['sayilar']['tutar']}, riskli {res['sayilar']['riskli']}",
         "",
     ]
@@ -897,6 +935,28 @@ def _build_takvim_context(query: str, user_context: dict | None = None) -> str:
     return "\n".join(lines)
 
 
+def _detect_kariyer_bolum(qf: str) -> str | None:
+    """Sorgudan kariyer_service.BOLUM_ETIKETLER anahtarlarından birini çıkarır."""
+    mapping = [
+        (("yapay zeka", "veri bilim", "data science"), "yapay_zeka_veri"),
+        (("elektrik", "elektronik"), "elektrik_elektronik"),
+        (("mekatronik", "robotik", "otomasyon"), "mekatronik"),
+        (("siber guvenlik", "bilgi guvenligi", "pentest"), "siber"),
+        (("devops", "sistem yonet", "bulut", "network"), "ag_sistem"),
+        (("bilgisayar",), "bilgisayar"),
+        (("yazilim", "software", "backend", "frontend", "fullstack"), "yazilim"),
+        (("endustri",), "endustri"),
+        (("makine", "imalat"), "makine"),
+        (("insaat", "santiye"), "insaat"),
+        (("tekniker", "teknisyen", "myo"), "tekniker"),
+        (("isletme", "iktisat", "maliye", "ekonomi", "muhasebe"), "isletme"),
+    ]
+    for keys, tag_id in mapping:
+        if any(k in qf for k in keys):
+            return tag_id
+    return None
+
+
 def _build_kariyer_context(query: str, user_context: dict | None = None) -> str:
     from unisense.core.di import get_kariyer_service
     from unisense.core.text import fold_tr
@@ -904,15 +964,18 @@ def _build_kariyer_context(query: str, user_context: dict | None = None) -> str:
     svc = get_kariyer_service()
     qf = fold_tr(query)
     il = _detect_city_in_query(qf)
-    bolum = _detect_bolum_in_query(query)
+    bolum = _detect_kariyer_bolum(qf)
     hat = "kamu" if any(w in qf for w in ("kamu", "memur", "kpss", "devlet", "resmi gazete", "kariyer kapisi")) else (
         "ozel" if any(w in qf for w in ("ozel sektor", "staj", "teknoloji", "savunma")) else None
     )
     kpss_only = True if "kpss" in qf and ("sartsiz" not in qf and "şartsız" not in query.lower()) else None
 
     q_kw = ""
-    for kw in ("bilgisayar", "yazilim", "muhendis", "hemsire", "ogretmen", "avukat", "hukuk", "mimar", "ik", "finans", "staj", "savunma", "uzman"):
+    for kw in ("staj", "hemsire", "ogretmen", "avukat", "hukuk", "mimar", "finans", "uzman", "muhendis"):
         if kw in qf:
+            # Eğer zaten spesifik mühendislik bolum etiketi seçildiyse genel 'muhendis' aramasına gerek yok
+            if kw == "muhendis" and bolum:
+                continue
             q_kw = kw
             break
     if not q_kw and not bolum:
@@ -920,6 +983,7 @@ def _build_kariyer_context(query: str, user_context: dict | None = None) -> str:
             "ilan", "ilani", "ilanlar", "ilanlari", "ilanim", "personel", "alim", "alimi", "alimlari",
             "kamu", "kariyer", "kapisi", "acik", "guncel", "memur", "devlet", "ozel", "sektor", "sektoru",
             "neler", "nelerdir", "hangi", "icin", "olan", "varmi", "bulunur", "stajyer", "bolum", "mezun",
+            "var", "is", "savunma", "sanayi", "sanayii", "isleri", "pozisyon", "basvuru",
         }
         il_folded = fold_tr(il) if il else ""
         for raw_tok in re.findall(r"[a-z]{4,24}", qf):
@@ -929,10 +993,16 @@ def _build_kariyer_context(query: str, user_context: dict | None = None) -> str:
             break
 
     res = svc.ilanlar(q=q_kw or None, il=il, bolum=bolum or None, hat=hat, kpss=kpss_only, limit=8)
+    # Dar filtre 0 döndürdüyse (örn. hat='ozel' + 'muhendis' başlık uyuşmazlığı veya nadir kombinasyon) esnet
+    if not res.get("toplam") and (q_kw or bolum or hat):
+        res = svc.ilanlar(q=q_kw or None, il=il, bolum=bolum or None, hat=None, kpss=kpss_only, limit=8)
+    if not res.get("toplam") and hat:
+        res = svc.ilanlar(il=il, hat=hat, kpss=kpss_only, limit=8)
+
     meta = svc.meta()
     lines = [
         f"=== GÜNCEL KARİYER & PERSONEL ALIMI İLANLARI (Son tarama: {meta.get('son_tarih', '')}, Toplam havuz: {meta.get('toplam', 0)}) ===",
-        f"Filtre: il={il or 'tümü'}, hat={hat or 'tümü'}, arama={q_kw or bolum or 'tümü'} | Eşleşen: {res.get('toplam', 0)}",
+        f"Filtre: il={il or 'tümü'}, hat={hat or 'tümü'}, bölüm={bolum or 'tümü'}, arama={q_kw or 'tümü'} | Eşleşen: {res.get('toplam', 0)}",
         "",
     ]
     for it in (res.get("ilanlar") or [])[:8]:
@@ -943,7 +1013,7 @@ def _build_kariyer_context(query: str, user_context: dict | None = None) -> str:
             f"• [{it.get('kaynak', '')}] {it.get('baslik', '')} — {it.get('kurum', '')} "
             f"({it.get('il') or 'TR'}{cs}{son}){url}"
         )
-    lines.append("Tüm filtreler ve 1.900+ ilan için /kariyer sayfasına yönlendir.")
+    lines.append("Tüm filtreler ve güncel ilan havuzu için /kariyer sayfasına yönlendir.")
     return "\n".join(lines)
 
 
@@ -951,12 +1021,13 @@ _OZET_KARTLAR_CACHE: tuple[float, list[dict]] | None = None
 
 
 def _build_guide_ozet_context(query: str, user_context: dict | None = None) -> str:
+    from unisense.application.services.guide_service import slugify
     from unisense.core.text import fold_tr
 
     qf = fold_tr(query)
     lines: list[str] = []
 
-    if any(w in qf for w in ("formul", "ozet", "kart")):
+    if any(w in qf for w in ("formul", "ozet", "kart", "kural")):
         global _OZET_KARTLAR_CACHE
         try:
             import json
@@ -967,31 +1038,70 @@ def _build_guide_ozet_context(query: str, user_context: dict | None = None) -> s
             if p.exists():
                 mtime = p.stat().st_mtime
                 if _OZET_KARTLAR_CACHE is None or _OZET_KARTLAR_CACHE[0] != mtime:
-                    _OZET_KARTLAR_CACHE = (mtime, json.load(open(p, encoding="utf-8")).get("kartlar", []))
+                    with open(p, encoding="utf-8") as fh:
+                        _OZET_KARTLAR_CACHE = (mtime, json.load(fh).get("kartlar", []))
             else:
                 _OZET_KARTLAR_CACHE = (0.0, [])
         except Exception:
             if _OZET_KARTLAR_CACHE is None:
                 _OZET_KARTLAR_CACHE = (0.0, [])
         matched_cards = []
+        _card_stops = {"formul", "formulu", "formulleri", "ozet", "ozeti", "kart", "karti", "kural", "kurallari", "nedir", "neler", "verir", "misin"}
         for k in (_OZET_KARTLAR_CACHE[1] if _OZET_KARTLAR_CACHE else []):
             blob = fold_tr(f"{k.get('ders', '')} {k.get('konu', '')} {k.get('baslik', '')} {k.get('ozet', '')}")
-            if any(tok in blob for tok in qf.split() if len(tok) >= 4 and tok not in ("formul", "ozet", "ozeti", "kart", "nedir", "neler")):
+            if any(tok in blob for tok in re.findall(r"[a-z]{4,24}", qf) if tok not in _card_stops):
                 matched_cards.append(k)
         if matched_cards:
             lines.append("=== FORMÜL & KONU ÖZET KARTLARI ===")
             for k in matched_cards[:4]:
                 lines.append(f"• {k.get('baslik')} ({k.get('ders')}): {k.get('ozet')} — Bağlantı: /ozet/{k.get('slug')}")
 
-    if any(w in qf for w in ("ne is yapar", "mezun", "bolum rehber", "bolumu nasildir")):
-        try:
-            from unisense.core.di import get_guide_service
-            guides = get_guide_service().list_guides()
-            matched_guides = []
-            for g in guides:
-                gn = fold_tr(g.get("name", ""))
-                if gn and (gn in qf or any(tok in gn for tok in qf.split() if len(tok) >= 5)):
-                    matched_guides.append(g)
+    try:
+        from unisense.core.di import get_guide_service
+        guide_svc = get_guide_service()
+        guides = guide_svc.list_guides()
+
+        # Tam ad eşleşmesi (uzundan kısaya maskeli arama: 'ic mimarlik' vs 'mimarlik' çakışmasını önler)
+        qf_rem = qf
+        exact_hits: list[tuple[int, dict]] = []
+        for g in sorted(guides, key=lambda x: -len(fold_tr(x.get("name", "")))):
+            gn = fold_tr(g.get("name", ""))
+            if len(gn) < 3:
+                continue
+            m_pos = re.search(rf"\b{re.escape(gn)}\b", qf_rem)
+            if m_pos:
+                orig_pos = qf.find(gn)
+                exact_hits.append((orig_pos if orig_pos >= 0 else m_pos.start(), g))
+                qf_rem = qf_rem[:m_pos.start()] + (" " * (m_pos.end() - m_pos.start())) + qf_rem[m_pos.end():]
+        exact_hits.sort(key=lambda item: item[0])
+        matched_guides = [g for _, g in exact_hits]
+
+        is_vs_query = bool(
+            re.search(r"\bvs\b|\bm[iıuü]\b.{2,45}\bm[iıuü]\b|arasindaki\s+fark|hangisini\s+sec|hangisi\s+daha\s+iyi", qf)
+        )
+        is_guide_query = any(w in qf for w in ("ne is yapar", "mezun", "bolum rehber", "nasildir", "calisma alan"))
+
+        if len(matched_guides) >= 2 and (is_vs_query or is_guide_query):
+            ga, gb = matched_guides[0], matched_guides[1]
+            cmp = guide_svc.compare_guides(f"{ga['slug']}-vs-{gb['slug']}")
+            if cmp:
+                ma, mb = cmp["a"], cmp["b"]
+                lines.append(f"=== BÖLÜM KARŞILAŞTIRMA VERİSİ ({cmp.get('data_yili') or _rankings_year()}) ===")
+                lines.append(
+                    f"• {ma['name']}: {ma['program_count']} program (Devlet {ma['devlet_count']}, Vakıf {ma['vakif_count']}), "
+                    f"toplam kontenjan {ma['total_quota']}, en yüksek sıra {ma['best_rank'] or '—'}, en düşük taban sıra {ma['lowest_rank'] or '—'}. Özet: {ma['summary']}"
+                )
+                lines.append(
+                    f"• {mb['name']}: {mb['program_count']} program (Devlet {mb['devlet_count']}, Vakıf {mb['vakif_count']}), "
+                    f"toplam kontenjan {mb['total_quota']}, en yüksek sıra {mb['best_rank'] or '—'}, en düşük taban sıra {mb['lowest_rank'] or '—'}. Özet: {mb['summary']}"
+                )
+                lines.append(f"Karşılaştırma sayfası: /bolum-karsilastir/{cmp['vs_slug']}")
+        elif is_guide_query:
+            if not matched_guides:
+                for g in guides:
+                    gn = fold_tr(g.get("name", ""))
+                    if gn and any(tok in gn for tok in re.findall(r"[a-z]{5,24}", qf) if tok not in {"bolum", "bolumu", "rehber", "rehberi", "mezun", "mezunlari", "yapar", "nasildir"}):
+                        matched_guides.append(g)
             if matched_guides:
                 lines.append("=== BÖLÜM REHBERİ ÖZETİ ===")
                 for g in matched_guides[:3]:
@@ -999,8 +1109,27 @@ def _build_guide_ozet_context(query: str, user_context: dict | None = None) -> s
                         f"• {g.get('name')} ({g.get('program_count', 0)} program): {g.get('summary', '')} "
                         f"— Detay: /bolum/{g.get('slug')}"
                     )
-        except Exception:
-            pass
+
+        if "universite" in qf:
+            city = _detect_city_in_query(qf)
+            city_slug = slugify(city) if city else ("kibris" if ("kibris" in qf or "kktc" in qf) else None)
+            if city_slug:
+                cdata = guide_svc.get_university_city(city_slug)
+                if cdata:
+                    lines.append(
+                        f"=== {cdata['city']} ÜNİVERSİTELERİ REHBERİ ({cdata.get('data_yili') or _rankings_year()}) ==="
+                    )
+                    lines.append(
+                        f"Toplam {cdata['uni_count']} üniversite (Devlet: {cdata['devlet_count']}, Vakıf: {cdata['vakif_count']}), "
+                        f"toplam {cdata['total_programs']} aktif lisans/önlisans programı."
+                    )
+                    for u in (cdata.get("universities") or [])[:15]:
+                        lines.append(
+                            f"• {u.get('name')} ({u.get('type')}, {u.get('department_count', 0)} program)"
+                        )
+                    lines.append(f"İl üniversite rehberi: /universiteler/{cdata['slug']}")
+    except Exception:
+        pass
 
     return "\n".join(lines)
 

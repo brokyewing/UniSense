@@ -29,7 +29,7 @@ const template = readFileSync(resolve(DIST, 'index.html'), 'utf-8')
 
 const FOLD = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' }
 const slugify = (name) =>
-  name.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()
+  String(name || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()
     .replace(/[çğıöşüâîû]/g, (c) => FOLD[c] || c)
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -38,6 +38,59 @@ const esc = (s = '') => String(s)
 const boldHtml = (t) => esc(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 const stripMd = (s = '') => String(s).replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^[*-]\s*/gm, '').replace(/\s+/g, ' ').trim()
 const clampDesc = (s, max = 158) => (s.length <= max ? s : s.slice(0, max - 3).replace(/\s+\S*$/, '') + '…')
+
+function trTitleCase(raw, shortKibris = false) {
+  const s = String(raw || '').trim()
+  if (!s) return ''
+  const low = s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()
+  if (low === 'kıbrıs' || low === 'kibris') return shortKibris ? 'Kıbrıs' : 'Kıbrıs (KKTC)'
+  return low.split(/\s+/).map((w) => {
+    if (!w) return ''
+    const f = w[0]
+    return (f === 'i' ? 'İ' : f === 'ı' ? 'I' : f.toUpperCase()) + w.slice(1)
+  }).join(' ')
+}
+
+function miEki(word) {
+  const low = String(word || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()
+  const v = low.match(/[aeıioöuü]/g)
+  const last = v?.[v.length - 1]
+  if (last === 'a' || last === 'ı') return 'mı'
+  if (last === 'o' || last === 'u') return 'mu'
+  if (last === 'ö' || last === 'ü') return 'mü'
+  return 'mi'
+}
+
+function fitShortTitle(candidates) {
+  for (const c of candidates) {
+    if (c && c.length <= 60) return c
+  }
+  return String(candidates[candidates.length - 1] || '').slice(0, 60).trim()
+}
+
+function faqBreadcrumbJsonLd({ hubName, hubPath, pageName, pagePath, faqs }) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Ana Sayfa', item: SITE + '/' },
+          { '@type': 'ListItem', position: 2, name: hubName, item: SITE + hubPath },
+          { '@type': 'ListItem', position: 3, name: pageName, item: SITE + pagePath },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      },
+    ],
+  }
+}
 
 function bolumSeoTitle(name, yil) {
   const c1 = `${name} Taban Puanları ve Sıralaması ${yil} | UniSense`
@@ -72,6 +125,8 @@ const NAV_LINKS_HTML = `<nav aria-label="UniSense Araçları"><ul>`
   + `<li><a href="/oneriler">YKS, DGS ve KPSS Tercih Robotu ${TERCIH_YILI}</a></li>`
   + `<li><a href="/hesap">TYT, AYT, OBP, DGS, KPSS ve LGS Puan Hesaplama</a></li>`
   + `<li><a href="/bolum">Üniversite Bölümleri ve Taban Puanları Rehberi</a></li>`
+  + `<li><a href="/universiteler">81 İlde Üniversiteler ve Taban Puanları</a></li>`
+  + `<li><a href="/bolum-karsilastir">Bölüm vs Bölüm Karşılaştırma Rehberi</a></li>`
   + `<li><a href="/arama">Yapay Zekâ Taban Puan ve Başarı Sıralaması Sorgulama</a></li>`
   + `<li><a href="/lgs">LGS Lise Tercih Robotu ve Yüzdelik Dilimleri</a></li>`
   + `<li><a href="/tus">TUS ve DUS Uzmanlık Taban Puanları Robotu</a></li>`
@@ -276,6 +331,18 @@ const STATIC_ROUTES = {
     h1: 'Üniversite Bölümleri Tanıtım ve Taban Puanları Rehberi',
     bullets: ['4 yıllık fakülte ve 2 yıllık meslek yüksekokulu bölümlerinin dersleri ve iş olanakları'],
   },
+  '/universiteler': {
+    title: `81 İlde Üniversiteler ve Taban Puanları ${TERCIH_YILI} | UniSense`,
+    description: "Türkiye'deki 81 il ve KKTC üniversiteleri: şehir şehir devlet ve vakıf üniversite sayıları, program rehberi ve YKS taban puanları.",
+    h1: `81 İlde Üniversiteler ve YKS Taban Puanları`,
+    bullets: ['İstanbul, Ankara, İzmir ve 81 ilde devlet/vakıf üniversiteleri', 'Şehir bazında en yüksek taban puanlı bölümler ve kontenjanlar'],
+  },
+  '/bolum-karsilastir': {
+    title: `Bölüm Karşılaştırma ${TERCIH_YILI} — Hangisini Seçmeli? | UniSense`,
+    description: 'En çok kararsız kalınan üniversite bölümlerini yan yana karşılaştır: Bilgisayar mı Yazılım mı, Tıp mı Diş Hekimliği mi, Hukuk mu Psikoloji mi?',
+    h1: 'Üniversite Bölümü Karşılaştırma Rehberi',
+    bullets: ['Taban sıralama, kontenjan, devlet/vakıf programı ve kariyer alanlarını yan yana kıyaslayın'],
+  },
   '/konular': {
     title: 'TYT AYT Konu Dağılımı & YKS Konu Takip Çizelgesi | UniSense',
     description: `${TERCIH_YILI} TYT, AYT, KPSS, DGS ve LGS güncel müfredat konu listesi. Ders ders konuları işaretle, eksiklerini gör ve online konu takip çizelgesiyle hazırlan.`,
@@ -439,10 +506,235 @@ try {
   console.log(`[prerender] özet verisi okunamadı (${e.message}) — atlanıyor`)
 }
 
+// --- 1. İl Bazlı LGS Sayfaları (/lgs/:ilSlug) ---
+let lgsIlCount = 0
+try {
+  const lgsPath = resolve(__dirname, '../../backend/data/processed/lgs_liseler.json')
+  const lgsData = JSON.parse(readFileSync(lgsPath, 'utf-8'))
+  const bySlug = new Map()
+  for (const x of (lgsData.liseler || [])) {
+    if (!x.il) continue
+    const s = slugify(x.il)
+    if (!bySlug.has(s)) bySlug.set(s, { il: x.il, okullar: [] })
+    bySlug.get(s).okullar.push(x)
+  }
+  const TUR_AD = { fen: 'Fen Lisesi', anadolu: 'Anadolu Lisesi', sosyal: 'Sosyal Bilimler', imam_hatip: 'İmam Hatip', meslek: 'Meslek Lisesi' }
+  for (const [slug, group] of bySlug.entries()) {
+    const okullar = group.okullar.slice().sort((a, b) => (a.yuzdelik ?? 999) - (b.yuzdelik ?? 999))
+    const ilLabel = trTitleCase(group.il)
+    const shortIl = trTitleCase(group.il, true)
+    const minYuz = okullar.find((x) => x.yuzdelik != null && x.yuzdelik > 0)?.yuzdelik
+    const path = `/lgs/${slug}`
+    const title = fitShortTitle([
+      `${shortIl} Lise Taban Puanları & Yüzdelik ${TERCIH_YILI} | UniSense`,
+      `${shortIl} Lise Taban Puanları ${TERCIH_YILI} | UniSense`,
+      `${shortIl} LGS Liseleri ${TERCIH_YILI} | UniSense`,
+      `${shortIl} Lise Puanları | UniSense`,
+    ])
+    const desc = clampDesc(`${ilLabel} ilindeki ${okullar.length} merkezi sınavlı lisenin LGS taban puanları, Türkiye geneli yüzdelik dilimleri ve ilçelere göre lise listesi.`)
+    const listItems = okullar.slice(0, 12).map((o) =>
+      `<li><strong>${esc(o.okul)}</strong> (${esc(trTitleCase(o.ilce || ''))} · ${esc(TUR_AD[o.tur] || 'Lise')}) — Yüzdelik: %${o.yuzdelik ?? '—'} · Taban Puan: ${o.taban_puan != null ? Number(o.taban_puan).toFixed(2) : '—'}</li>`
+    ).join('')
+    const h1 = `${ilLabel} Lise Taban Puanları ve LGS Yüzdelik Dilimleri`
+    const contentHtml = `<main><h1>${esc(h1)}</h1><p>${esc(desc)} Referans veri yılı: ${esc(lgsData.yil || TERCIH_YILI)} (MEB verilerine dayalı referans göstergelerdir).</p><ul>${listItems}</ul><nav aria-label="İlgili sayfalar"><a href="/lgs">Tüm Türkiye LGS Robotu</a> · <a href="/universiteler/${slug}">${esc(ilLabel)} Üniversiteleri</a></nav></main>`
+    const jsonLd = faqBreadcrumbJsonLd({
+      hubName: 'LGS Tercih Robotu',
+      hubPath: '/lgs',
+      pageName: `${ilLabel} Liseleri`,
+      pagePath: path,
+      faqs: [
+        {
+          q: `${ilLabel} sınavlı liselere yerleşmek için kaç yüzdelik dilim gerekir?`,
+          a: minYuz != null
+            ? `${ilLabel} ilinde toplam ${okullar.length} merkezi sınavlı lise yer almaktadır; en yüksek tabanlı okul geçmiş yıl MEB verisine göre %${minYuz} Türkiye geneli yüzdelik dilimle almıştır (referans değerlerdir).`
+            : `${ilLabel} ilindeki ${okullar.length} merkezi sınavlı lisenin geçmiş yıl taban yüzdeliklerini LGS robotunda listeleyebilirsiniz.`,
+        },
+        {
+          q: `${ilLabel} LGS taban puanları nasıl filtrelenir?`,
+          a: `UniSense ${ilLabel} LGS sayfasından ilçe ve okul türü (Fen, Anadolu, Sosyal Bilimler, İmam Hatip) seçerek tüm sınavla öğrenci alan liseleri karşılaştırabilirsiniz.`,
+        },
+      ],
+    })
+    writePage(path, pageHtml({ title, description: desc, path, contentHtml, jsonLd }))
+    sitemapUrls.push({ loc: SITE + path, priority: '0.7', changefreq: 'monthly' })
+    lgsIlCount++
+  }
+} catch (e) {
+  console.log(`[prerender] LGS il verisi okunamadı (${e.message}) — atlanıyor`)
+}
+
+// --- Üniversite & Bölüm O(N) İndeksleme (Üniversite Şehir + VS Sayfaları için) ---
+let uniCityCount = 0
+let vsCount = 0
+try {
+  const procDir = resolve(__dirname, '../../backend/data/processed')
+  const unisRaw = JSON.parse(readFileSync(resolve(procDir, 'universities.json'), 'utf-8'))
+  const rankingsRaw = JSON.parse(readFileSync(resolve(procDir, 'rankings.json'), 'utf-8'))
+  const slimDept = resolve(procDir, 'departments_slim.json')
+  const deptsRaw = JSON.parse(readFileSync(existsSync(slimDept) ? slimDept : resolve(procDir, 'departments.json'), 'utf-8'))
+  const guidesRaw = JSON.parse(readFileSync(resolve(procDir, 'dept_guides.json'), 'utf-8'))
+
+  const guideBySlug = new Map()
+  for (const g of guidesRaw) guideBySlug.set(slugify(g.name), g)
+
+  const uniLookup = new Map()
+  const unisByCity = new Map()
+  for (const u of unisRaw) {
+    uniLookup.set(u.code, u)
+    if (!u.city) continue
+    const s = slugify(u.city)
+    if (!unisByCity.has(s)) unisByCity.set(s, { city: u.city, unis: [] })
+    unisByCity.get(s).unis.push(u)
+  }
+
+  const rankByCode = new Map()
+  for (const r of rankingsRaw) {
+    rankByCode.set(r.department_code, r)
+  }
+
+  const deptsByCity = new Map()
+  const deptsByGroup = new Map()
+  const seenCodes = new Set()
+  for (const d of deptsRaw) {
+    if (!d.code || seenCodes.has(d.code)) continue
+    seenCodes.add(d.code)
+    const u = uniLookup.get(d.university_code)
+    const c = (d.city || u?.city || '').trim()
+    if (c) {
+      const cs = slugify(c)
+      if (!deptsByCity.has(cs)) deptsByCity.set(cs, [])
+      deptsByCity.get(cs).push(d)
+    }
+    if (d.group_name) {
+      const gs = slugify(d.group_name)
+      if (!deptsByGroup.has(gs)) deptsByGroup.set(gs, [])
+      deptsByGroup.get(gs).push(d)
+    }
+  }
+
+  // --- 2. İl Bazlı Üniversite Sayfaları (/universiteler/:ilSlug) ---
+  for (const [slug, group] of unisByCity.entries()) {
+    const cityLabel = trTitleCase(group.city)
+    const shortCity = trTitleCase(group.city, true)
+    const unis = group.unis.slice().sort((a, b) => (b.department_count || 0) - (a.department_count || 0))
+    const devlet = unis.filter((u) => String(u.type || '').toUpperCase().startsWith('DEVLET')).length
+    const vakif = unis.filter((u) => String(u.type || '').toUpperCase().includes('VAKIF')).length
+    const cityDepts = deptsByCity.get(slug) || []
+    const topProgs = cityDepts
+      .map((d) => ({ d, r: rankByCode.get(d.code), u: uniLookup.get(d.university_code) }))
+      .sort((a, b) => (b.r?.base_score ?? -1) - (a.r?.base_score ?? -1))
+      .slice(0, 15)
+
+    const path = `/universiteler/${slug}`
+    const title = fitShortTitle([
+      `${shortCity} Üniversiteleri ve Taban Puanları ${TERCIH_YILI} | UniSense`,
+      `${shortCity} Üniversiteleri & Puanlar ${TERCIH_YILI} | UniSense`,
+      `${shortCity} Üniversiteleri ${TERCIH_YILI} | UniSense`,
+      `${shortCity} Üniversiteleri | UniSense`,
+    ])
+    const desc = clampDesc(`${cityLabel} ilindeki ${unis.length} üniversite (${devlet} devlet, ${vakif} vakıf) ve ${cityDepts.length} lisans/önlisans programının YÖK Atlas referans taban puanları.`)
+    const uniLis = unis.map((u) => `<li><strong>${esc(u.name)}</strong> (${String(u.type || '').toUpperCase().startsWith('DEVLET') ? 'Devlet' : 'Vakıf'}) · ${u.department_count || 0} program</li>`).join('')
+    const progLis = topProgs.map(({ d, r, u }) => `<li>${esc(d.group_name || d.name)} — ${esc(u?.name || '')} (Taban: ${r?.base_score != null ? Number(r.base_score).toFixed(2) : '—'})</li>`).join('')
+    const h1 = `${cityLabel} Üniversiteleri ve YKS Taban Puanları`
+    const contentHtml = `<main><h1>${esc(h1)}</h1><p>${esc(desc)}</p><h2>Üniversiteler</h2><ul>${uniLis}</ul>${progLis ? `<h2>Öne Çıkan Bölümler</h2><ul>${progLis}</ul>` : ''}<nav aria-label="İlgili sayfalar"><a href="/universiteler">Tüm Şehirler</a> · <a href="/oneriler">YKS Tercih Robotu</a>${slug !== 'kibris' ? ` · <a href="/lgs/${slug}">${esc(cityLabel)} LGS Liseleri</a>` : ''}</nav></main>`
+    const jsonLd = faqBreadcrumbJsonLd({
+      hubName: 'Üniversite Şehirleri',
+      hubPath: '/universiteler',
+      pageName: `${cityLabel} Üniversiteleri`,
+      pagePath: path,
+      faqs: [
+        {
+          q: `${cityLabel} ilinde kaç üniversite var?`,
+          a: `${cityLabel} genelinde ${devlet} devlet ve ${vakif} vakıf olmak üzere toplam ${unis.length} üniversite ve ${cityDepts.length} program bulunmaktadır.`,
+        },
+        {
+          q: `${cityLabel} üniversiteleri taban puanları nasıl karşılaştırılır?`,
+          a: `UniSense üzerinden ${cityLabel} içindeki bölümlerin geçmiş yıl YÖK Atlas referans taban puanlarını, kontenjanlarını ve başarı sıralamalarını tek ekranda inceleyebilirsiniz.`,
+        },
+      ],
+    })
+    writePage(path, pageHtml({ title, description: desc, path, contentHtml, jsonLd }))
+    sitemapUrls.push({ loc: SITE + path, priority: '0.7', changefreq: 'monthly' })
+    uniCityCount++
+  }
+
+  // --- 3. Küratörlü İkili Bölüm Karşılaştırma Sayfaları (/bolum-karsilastir/:vsSlug) ---
+  const VS_PAIRS = [
+    ['bilgisayar-muhendisligi', 'yazilim-muhendisligi'],
+    ['bilgisayar-muhendisligi', 'yapay-zeka-muhendisligi'],
+    ['bilgisayar-muhendisligi', 'endustri-muhendisligi'],
+    ['yonetim-bilisim-sistemleri', 'bilgisayar-muhendisligi'],
+    ['yazilim-muhendisligi', 'yapay-zeka-muhendisligi'],
+    ['elektrik-elektronik-muhendisligi', 'bilgisayar-muhendisligi'],
+    ['makine-muhendisligi', 'endustri-muhendisligi'],
+    ['ucak-muhendisligi', 'havacilik-ve-uzay-muhendisligi'],
+    ['tip', 'dis-hekimligi'],
+    ['dis-hekimligi', 'eczacilik'],
+    ['hemsirelik', 'ebelik'],
+    ['beslenme-ve-diyetetik', 'fizyoterapi-ve-rehabilitasyon'],
+    ['hukuk', 'psikoloji'],
+    ['psikoloji', 'rehberlik-ve-psikolojik-danismanlik'],
+    ['isletme', 'iktisat'],
+    ['mimarlik', 'ic-mimarlik'],
+    ['okul-oncesi-ogretmenligi', 'sinif-ogretmenligi'],
+    ['bilgisayar-programciligi', 'web-tasarimi-ve-kodlama'],
+    ['ilk-ve-acil-yardim', 'tibbi-goruntuleme-teknikleri'],
+    ['gastronomi-ve-mutfak-sanatlari', 'ascilik'],
+  ]
+  const sideStats = (slug, guide) => {
+    const progs = deptsByGroup.get(slug) || []
+    let bestRank = null, quota = 0
+    for (const d of progs) {
+      const r = rankByCode.get(d.code)
+      if (r?.base_rank != null && (bestRank === null || r.base_rank < bestRank)) bestRank = r.base_rank
+      if (r?.quota) quota += Number(r.quota)
+    }
+    return { name: guide.name, count: guide.program_count || progs.length, bestRank, quota, summary: stripMd(guide.content).slice(0, 220) }
+  }
+  for (const [slugA, slugB] of VS_PAIRS) {
+    const ga = guideBySlug.get(slugA)
+    const gb = guideBySlug.get(slugB)
+    if (!ga || !gb) continue
+    const sa = sideStats(slugA, ga)
+    const sb = sideStats(slugB, gb)
+    const path = `/bolum-karsilastir/${slugA}-vs-${slugB}`
+    const title = fitShortTitle([
+      `${sa.name} ${miEki(sa.name)} ${sb.name} ${miEki(sb.name)}? ${TERCIH_YILI} | UniSense`,
+      `${sa.name} ${miEki(sa.name)} ${sb.name} ${miEki(sb.name)}? | UniSense`,
+      `${sa.name} vs ${sb.name} (${TERCIH_YILI}) | UniSense`,
+      `${sa.name} vs ${sb.name} | UniSense`,
+    ])
+    const desc = clampDesc(`${sa.name} (${sa.count} program) ve ${sb.name} (${sb.count} program) bölümlerinin taban sıralamaları, kontenjanları ve kariyer alanları karşılaştırması.`)
+    const h1 = `${sa.name} ${miEki(sa.name)} ${sb.name} ${miEki(sb.name)}?`
+    const contentHtml = `<main><h1>${esc(h1)}</h1><p>${esc(desc)}</p><ul><li><strong>${esc(sa.name)}:</strong> ${sa.count} program · En iyi taban sıra: ${sa.bestRank ?? '—'} · Toplam kontenjan: ${sa.quota}</li><li><strong>${esc(sb.name)}:</strong> ${sb.count} program · En iyi taban sıra: ${sb.bestRank ?? '—'} · Toplam kontenjan: ${sb.quota}</li></ul><p>${esc(sa.summary)}</p><p>${esc(sb.summary)}</p><nav aria-label="İlgili sayfalar"><a href="/bolum/${slugA}">${esc(sa.name)} Rehberi</a> · <a href="/bolum/${slugB}">${esc(sb.name)} Rehberi</a> · <a href="/bolum-karsilastir">Tüm Karşılaştırmalar</a></nav></main>`
+    const jsonLd = faqBreadcrumbJsonLd({
+      hubName: 'Bölüm Karşılaştırma',
+      hubPath: '/bolum-karsilastir',
+      pageName: `${sa.name} vs ${sb.name}`,
+      pagePath: path,
+      faqs: [
+        {
+          q: `${sa.name} ${miEki(sa.name)} yoksa ${sb.name} ${miEki(sb.name)} daha fazla kontenjana sahip?`,
+          a: `${sa.name} Türkiye genelinde ${sa.count} programda toplam ${sa.quota} kontenjana sahipken, ${sb.name} ${sb.count} programda ${sb.quota} kontenjan açmaktadır (geçmiş yıl referans verisi).`,
+        },
+        {
+          q: `${sa.name} ile ${sb.name} arasındaki taban sıralama farkı nedir?`,
+          a: `Geçmiş yıl yerleşme verilerine göre ${sa.name} için en yüksek taban sıra ${sa.bestRank ?? '—'}, ${sb.name} için en yüksek taban sıra ise ${sb.bestRank ?? '—'} seviyesindedir.`,
+        },
+      ],
+    })
+    writePage(path, pageHtml({ title, description: desc, path, contentHtml, jsonLd }))
+    sitemapUrls.push({ loc: SITE + path, priority: '0.7', changefreq: 'monthly' })
+    vsCount++
+  }
+} catch (e) {
+  console.log(`[prerender] üniversite/vs verisi okunamadı (${e.message}) — atlanıyor`)
+}
+
 // --- Sitemap ---
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   sitemapUrls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${now}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n') +
   `\n</urlset>\n`
 
 writeFileSync(resolve(DIST, 'sitemap.xml'), sitemap, 'utf-8')
-console.log(`[prerender] ✓ ${Object.keys(STATIC_ROUTES).length} statik rota + ${guideCount} bölüm + ${ozetCount} özet sayfası + sitemap (${sitemapUrls.length} URL)`)
+console.log(`[prerender] ✓ ${Object.keys(STATIC_ROUTES).length} statik rota + ${guideCount} bölüm + ${ozetCount} özet + ${lgsIlCount} LGS il + ${uniCityCount} üni il + ${vsCount} karşılaştırma + sitemap (${sitemapUrls.length} URL)`)

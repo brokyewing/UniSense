@@ -509,6 +509,15 @@ export default function Compare() {
             )}
           </>
         )}
+
+        <div className="card !p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-slate-300">
+            Program kodu yerine iki genel bölümü (ör. Bilgisayar mı Yazılım mı, Tıp mı Diş Hekimliği mi) kıyaslamak ister misin?
+          </div>
+          <Link to="/bolum-karsilastir" className="btn-ghost text-xs shrink-0">
+            Bölüm vs Bölüm Rehberi →
+          </Link>
+        </div>
       </div>
     </>
   )

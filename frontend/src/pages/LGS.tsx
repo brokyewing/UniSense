@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Loader2, School, Info, ExternalLink, MapPin, Users, Search, ShieldCheck, Target, Rocket } from 'lucide-react'
+import { Loader2, School, Info, ExternalLink, MapPin, Users, Search, ShieldCheck, Target, Rocket, ArrowLeft, ArrowRight } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
@@ -9,6 +10,7 @@ import { useUserProfile } from '@/services/hooks'
 import { watchLgsTercih, addToLgsTercih, removeFromLgsTercih, lgsTercihKey } from '@/services/firestore-prefs'
 import { MAX_LGS_TERCIH } from '@/services/constants'
 import { TERCIH_YILI } from '../lib/donem'
+import { trTitleCase } from '../lib/trFormat'
 
 const TUR_STIL = {
   fen:            { label: 'Fen',            cls: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
@@ -116,9 +118,9 @@ function LiseKart({ lise, inList, onToggle }: any) {
 }
 
 // Robot çekirdeği — hem /lgs sayfasında hem Öneriler sekmesinde kullanılır
-export function LgsRobot() {
+export function LgsRobot({ initialIl }: { initialIl?: string } = {}) {
   const [yuzdelik, setYuzdelik] = useState('')
-  const [secliIller, setSecliIller] = useState<any[]>([])  // çoklu il ('__ALL__' = Tüm Türkiye)
+  const [secliIller, setSecliIller] = useState<any[]>(() => (initialIl ? [initialIl] : []))  // çoklu il ('__ALL__' = Tüm Türkiye)
   const [ilce, setIlce] = useState('')
   const [ilceler, setIlceler] = useState<any[]>([])
   const [turler, setTurler] = useState<any[]>([])
@@ -132,7 +134,12 @@ export function LgsRobot() {
   const [tercihDocMap, setTercihDocMap] = useState<Map<string, string>>(new Map())
   const [tercihCount, setTercihCount] = useState(0)
   const [toast, setToast] = useState('')
+  const [autoNot, setAutoNot] = useState('')
   const { profile, loading: profileLoading } = useUserProfile()
+
+  useEffect(() => {
+    if (initialIl) setSecliIller([initialIl])
+  }, [initialIl])
 
 
   useEffect(() => {
@@ -202,22 +209,6 @@ export function LgsRobot() {
       setTercihCount(items.length)
     })
   }, [user])
-
-  const [autoNot, setAutoNot] = useState('')
-
-  // Profildeki LGS yüzdeliğini otomatik doldur
-  useEffect(() => {
-    if (profileLoading || !profile) return
-    let cancelled = false
-    const y = profile?.lgs?.yuzdelik
-    if (cancelled || y == null) return
-    setYuzdelik((prev) => {
-      if (prev) return prev
-      setAutoNot('Yüzdelik dilimin profilinden geldi')
-      return String(y)
-    })
-    return () => { cancelled = true }
-  }, [profile, profileLoading])
 
   function flash(msg: any) { setToast(msg); setTimeout(() => setToast(''), 2500) }
 
@@ -464,28 +455,260 @@ export function LgsRobot() {
   )
 }
 
+function fitLgsIlTitle(cityLabel: string, yil: number): string {
+  const c1 = `${cityLabel} Lise Taban Puanları & Yüzdelik ${yil} | UniSense`
+  if (c1.length <= 60) return c1
+  const c2 = `${cityLabel} Lise Taban Puanları ${yil} | UniSense`
+  if (c2.length <= 60) return c2
+  const c3 = `${cityLabel} LGS Liseleri ${yil} | UniSense`
+  if (c3.length <= 60) return c3
+  return `${cityLabel} Lise Puanları | UniSense`.slice(0, 60)
+}
+
 export default function LGS() {
+  const { ilSlug } = useParams<{ ilSlug?: string }>()
+  const [sehirler, setSehirler] = useState<any[]>([])
+  const [ilData, setIlData] = useState<any>(null)
+  const [ilLoading, setIlLoading] = useState(false)
+  const [ilError, setIlError] = useState('')
+  const [ilceFiltre, setIlceFiltre] = useState('')
+  const [turFiltre, setTurFiltre] = useState('ALL')
+  const { user } = useAuth()
+  const [tercihIds, setTercihIds] = useState<Set<string>>(new Set())
+  const [tercihDocMap, setTercihDocMap] = useState<Map<string, string>>(new Map())
+  const [tercihCount, setTercihCount] = useState(0)
+  const [cityToast, setCityToast] = useState('')
+
+  useEffect(() => {
+    apiFetch('/api/v1/lgs/sehirler').then((d) => setSehirler(d?.items || [])).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!ilSlug) {
+      setIlData(null)
+      setIlError('')
+      return
+    }
+    let cancelled = false
+    setIlLoading(true)
+    setIlError('')
+    setIlceFiltre('')
+    setTurFiltre('ALL')
+    apiFetch(`/api/v1/lgs/il/${encodeURIComponent(ilSlug)}`)
+      .then((d) => { if (!cancelled) setIlData(d) })
+      .catch((e) => { if (!cancelled) setIlError(e?.status === 404 ? 'Bu il için LGS lise verisi bulunamadı.' : (e?.message || 'Veri alınamadı')) })
+      .finally(() => { if (!cancelled) setIlLoading(false) })
+    return () => { cancelled = true }
+  }, [ilSlug])
+
+  useEffect(() => {
+    if (!ilSlug || !user) {
+      setTercihIds(new Set())
+      setTercihDocMap(new Map())
+      setTercihCount(0)
+      return
+    }
+    return watchLgsTercih(user.uid, (items) => {
+      const keys = new Set<string>()
+      const docMap = new Map<string, string>()
+      for (const item of items) {
+        const docId = String(item.id)
+        const key = lgsTercihKey(item)
+        keys.add(docId)
+        keys.add(key)
+        docMap.set(docId, docId)
+        docMap.set(key, docId)
+      }
+      setTercihIds(keys)
+      setTercihDocMap(docMap)
+      setTercihCount(items.length)
+    })
+  }, [ilSlug, user])
+
+  async function toggleCityTercih(lise: any) {
+    if (!user) { setCityToast('Tercihe eklemek için giriş yap'); setTimeout(() => setCityToast(''), 2400); return }
+    const key = lgsTercihKey(lise)
+    try {
+      if (tercihIds.has(key)) {
+        await removeFromLgsTercih(user.uid, tercihDocMap.get(key) || key)
+      } else {
+        if (tercihCount >= MAX_LGS_TERCIH) { setCityToast(`Liste dolu (en fazla ${MAX_LGS_TERCIH} lise)`); setTimeout(() => setCityToast(''), 2400); return }
+        await addToLgsTercih(user.uid, lise, Date.now())
+        setCityToast('✓ Tercih listene eklendi')
+        setTimeout(() => setCityToast(''), 2400)
+      }
+    } catch (e: any) { setCityToast(e?.message || 'İşlem başarısız'); setTimeout(() => setCityToast(''), 2400) }
+  }
+
+  const filteredLiseler = useMemo(() => {
+    const list = ilData?.liseler || []
+    return list.filter((l: any) => {
+      if (ilceFiltre && l.ilce !== ilceFiltre) return false
+      if (turFiltre !== 'ALL' && l.tur !== turFiltre) return false
+      return true
+    })
+  }, [ilData, ilceFiltre, turFiltre])
+
+  const displayIl = trTitleCase(ilData?.il || ilSlug || '')
+
   return (
     <>
       <BackgroundScene />
-      <Seo
-        title={`LGS Tercih Robotu ${TERCIH_YILI} — Lise Taban Puanları & Yüzdelik`}
-        description="LGS yüzdelik dilimini gir; 81 il ve ilçedeki Fen, Anadolu, Sosyal Bilimler ve İmam Hatip liselerinin taban puanlarını ve yüzdelik dilimlerini listele."
-        path="/lgs"
-      />
-      <div className="space-y-5">
+      {ilSlug ? (
+        <Seo
+          title={fitLgsIlTitle(displayIl, TERCIH_YILI)}
+          description={`${displayIl} ilindeki Fen, Anadolu, Sosyal Bilimler ve İmam Hatip liselerinin LGS taban puanları, Türkiye geneli yüzdelik dilimleri ve ilçelere göre lise listesi.`}
+          path={`/lgs/${ilSlug}`}
+        />
+      ) : (
+        <Seo
+          title={`LGS Tercih Robotu ${TERCIH_YILI} — Lise Taban Puanları & Yüzdelik`}
+          description="LGS yüzdelik dilimini gir; 81 il ve ilçedeki Fen, Anadolu, Sosyal Bilimler ve İmam Hatip liselerinin taban puanlarını ve yüzdelik dilimlerini listele."
+          path="/lgs"
+        />
+      )}
+
+      {cityToast && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl glass text-xs text-white pointer-events-none">
+          {cityToast}
+        </div>
+      )}
+
+      <div className="space-y-6">
+        {ilSlug && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Link to="/lgs" className="btn-ghost text-xs inline-flex items-center gap-1.5">
+              <ArrowLeft size={13} /> Tüm Türkiye LGS Robotu
+            </Link>
+            <Link to={`/universiteler/${ilSlug}`} className="btn-ghost text-xs inline-flex items-center gap-1.5">
+              {displayIl} Üniversiteleri <ArrowRight size={13} />
+            </Link>
+          </div>
+        )}
+
         <div className="text-center">
           <div className="w-14 h-14 mx-auto mb-2 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg">
             <School size={28} className="text-white" />
           </div>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-white">
-            LGS <span className="gradient-text">Tercih Robotu</span>
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-white">
+            {ilSlug ? (
+              <>{displayIl} <span className="gradient-text">Lise Taban Puanları ve Yüzdelik Dilimleri</span></>
+            ) : (
+              <>LGS <span className="gradient-text">Tercih Robotu</span></>
+            )}
           </h1>
           <p className="text-sm text-slate-400 max-w-xl mx-auto mt-1">
-            Yüzdelik dilimini gir → geçen yılın taban puanlarına göre <strong className="text-emerald-300">girebileceğin liseleri</strong> güvenli / tutar / riskli olarak gör.
+            {ilSlug
+              ? `${displayIl} genelindeki merkezi sınavla öğrenci alan liseler ve geçmiş yıl MEB taban yüzdelik dilimleri (${ilData?.yil || TERCIH_YILI} referans verisi).`
+              : <>Yüzdelik dilimini gir → geçen yılın taban puanlarına göre <strong className="text-emerald-300">girebileceğin liseleri</strong> güvenli / tutar / riskli olarak gör.</>}
           </p>
         </div>
-        <LgsRobot />
+
+        {ilSlug && ilLoading ? (
+          <div className="text-center py-8"><Loader2 className="animate-spin mx-auto text-accent-400" /></div>
+        ) : ilSlug && ilError ? (
+          <div className="card text-center space-y-3 py-8">
+            <p className="text-slate-300">{ilError}</p>
+            <Link to="/lgs" className="btn-primary text-xs inline-flex items-center gap-1">LGS Robotuna Dön</Link>
+          </div>
+        ) : ilSlug && ilData && (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="card !p-3 text-center">
+                <div className="text-[11px] text-slate-400">Sınavlı Lise</div>
+                <div className="text-xl font-bold text-white">{ilData.toplam_lise}</div>
+              </div>
+              <div className="card !p-3 text-center">
+                <div className="text-[11px] text-slate-400">İlçe</div>
+                <div className="text-xl font-bold text-slate-200">{ilData.ilce_sayisi}</div>
+              </div>
+              <div className="card !p-3 text-center">
+                <div className="text-[11px] text-slate-400">En İyi Yüzdelik</div>
+                <div className="text-xl font-bold text-accent-300">
+                  {ilData.en_iyi_yuzdelik != null ? `%${Number(ilData.en_iyi_yuzdelik).toLocaleString('tr-TR')}` : '—'}
+                </div>
+              </div>
+              <div className="card !p-3 text-center">
+                <div className="text-[11px] text-slate-400">Fen / Anadolu</div>
+                <div className="text-xl font-bold text-emerald-300">
+                  {ilData.tur_dagilimi?.fen || 0} / {ilData.tur_dagilimi?.anadolu || 0}
+                </div>
+              </div>
+            </div>
+
+            <div className="card space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display font-semibold text-white text-base">
+                  {displayIl} Sınavla Öğrenci Alan Liseler ({filteredLiseler.length})
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    aria-label="İlçe seç"
+                    value={ilceFiltre}
+                    onChange={(e) => setIlceFiltre(e.target.value)}
+                    className="input-glass !py-1.5 text-xs !w-auto"
+                  >
+                    <option value="">Tüm İlçeler</option>
+                    {(ilData.ilceler || []).map((ic: string) => (
+                      <option key={ic} value={ic}>{trTitleCase(ic)}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Okul türü seç"
+                    value={turFiltre}
+                    onChange={(e) => setTurFiltre(e.target.value)}
+                    className="input-glass !py-1.5 text-xs !w-auto"
+                  >
+                    <option value="ALL">Tüm Türler</option>
+                    {TUR_FILTRE.map((t) => (
+                      <option key={t} value={t}>{(TUR_STIL as any)[t]?.label || t}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {filteredLiseler.map((l: any, i: number) => (
+                  <LiseKart
+                    key={`${l.okul}-${i}`}
+                    lise={l}
+                    inList={tercihIds.has(lgsTercihKey(l))}
+                    onToggle={toggleCityTercih}
+                  />
+                ))}
+              </div>
+              {filteredLiseler.length === 0 && (
+                <div className="text-center text-sm text-slate-500 py-4">Bu filtreyle eşleşen lise bulunamadı.</div>
+              )}
+            </div>
+          </>
+        )}
+
+        <LgsRobot initialIl={ilData?.il} />
+
+        {sehirler.length > 0 && (
+          <div className="card space-y-3">
+            <h2 className="font-display font-semibold text-white text-base flex items-center gap-2">
+              <MapPin size={16} className="text-emerald-300" /> 81 İlde LGS Lise Taban Puanları
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+              {sehirler.map((s: any) => (
+                <Link
+                  key={s.slug}
+                  to={`/lgs/${s.slug}`}
+                  className={`px-2.5 py-2 rounded-lg text-xs border transition truncate flex items-center justify-between gap-1 ${
+                    ilSlug === s.slug
+                      ? 'bg-accent-500/20 border-accent-500/40 text-white font-semibold'
+                      : 'bg-white/[0.02] border-white/10 text-slate-300 hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  <span className="truncate">{trTitleCase(s.il)}</span>
+                  <span className="text-[10px] text-slate-500 shrink-0">{s.toplam_lise}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </>
   )

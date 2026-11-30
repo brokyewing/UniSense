@@ -1,6 +1,6 @@
 {
- "guncelleme": "2026-07",
- "not": "Tarihler ÖSYM/MEB 2026 kılavuz ve resmi duyurularına dayanır. 'tahmini:true' olanlar sınav sonrası ayrı kılavuzla kesinleşir. Resmi teyit: osym.gov.tr, meb.gov.tr.",
+ "guncelleme": "2026-11",
+ "not": "Tarihler ÖSYM 2026/2027 Sınav Takvimi ve MEB duyurularına dayanır. 'tahmini:true' olanlar ilgili kılavuz/duyuru ile kesinleşir. Resmi teyit: osym.gov.tr, meb.gov.tr.",
  "etkinlikler": [
   {
    "id": "yks-sinav",
@@ -214,6 +214,207 @@
    "aciklama": "Öğretmenliğe geçiş sınavı (tarih resmi takvimden teyit edilmeli)",
    "tahmini": true,
    "kaynak": "ÖSYM/MEB"
+  },
+  {
+   "id": "kpss-2026-2-tercih",
+   "sinav": "KPSS",
+   "tam_ad": "KPSS-2026/2 Bazı Kurum ve Kuruluşların Kadro ve Pozisyonlarına Yerleştirme",
+   "tur": "tercih",
+   "tarih": "2026-12-17",
+   "bitis": "2026-12-24",
+   "aciklama": "B Grubu merkezi atama tercih dönemi (17–24 Aralık 2026)",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "msu-2027-basvuru",
+   "sinav": "MSÜ",
+   "tam_ad": "2027 Millî Savunma Üniversitesi Askerî Öğrenci Aday Belirleme Sınavı",
+   "tur": "basvuru",
+   "tarih": "2027-01-13",
+   "bitis": "2027-02-10",
+   "aciklama": "2027-MSÜ başvuru dönemi",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "yks-2027-basvuru",
+   "sinav": "YKS",
+   "tam_ad": "2027 Yükseköğretim Kurumları Sınavı",
+   "tur": "basvuru",
+   "tarih": "2027-02-04",
+   "bitis": "2027-03-02",
+   "aciklama": "TYT, AYT ve YDT başvuruları (4 Şubat – 2 Mart 2027)",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "msu-2027-sinav",
+   "sinav": "MSÜ",
+   "tam_ad": "2027 Millî Savunma Üniversitesi Askerî Öğrenci Aday Belirleme Sınavı",
+   "tur": "sinav",
+   "tarih": "2027-03-20",
+   "aciklama": "2027-MSÜ sınavı",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "tus1-2027-sinav",
+   "sinav": "TUS",
+   "tam_ad": "2027-TUS 1. Dönem Tıpta Uzmanlık Eğitimi Giriş Sınavı",
+   "tur": "sinav",
+   "tarih": "2027-03-21",
+   "aciklama": "2027-TUS 1. Dönem (ÖSYM takviminden teyit edilmeli)",
+   "tahmini": true,
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "ales1-2027-sinav",
+   "sinav": "ALES",
+   "tam_ad": "2027-ALES/1 Akademik Personel ve Lisansüstü Eğitimi Giriş Sınavı",
+   "tur": "sinav",
+   "tarih": "2027-04-18",
+   "aciklama": "2027-ALES/1 sınavı",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "ales1-2027-sonuc",
+   "sinav": "ALES",
+   "tam_ad": "2027-ALES/1 Akademik Personel ve Lisansüstü Eğitimi Giriş Sınavı",
+   "tur": "sonuc",
+   "tarih": "2027-05-07",
+   "aciklama": "2027-ALES/1 sonuçları",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "lgs-2027-sinav",
+   "sinav": "LGS",
+   "tam_ad": "2027 Liselere Geçiş Merkezî Sınavı",
+   "tur": "sinav",
+   "tarih": "2027-06-13",
+   "aciklama": "Merkezî sınav (MEB takvimiyle kesinleşir)",
+   "tahmini": true,
+   "kaynak": "MEB"
+  },
+  {
+   "id": "yks-2027-sinav",
+   "sinav": "YKS",
+   "tam_ad": "2027 Yükseköğretim Kurumları Sınavı (TYT-AYT-YDT)",
+   "tur": "sinav",
+   "tarih": "2027-06-19",
+   "bitis": "2027-06-20",
+   "aciklama": "TYT 19 Haziran Cumartesi, AYT ve YDT 20 Haziran Pazar",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "kpss-2027-basvuru",
+   "sinav": "KPSS",
+   "tam_ad": "2027 Kamu Personel Seçme Sınavı (GY-GK / Alan Bilgisi)",
+   "tur": "basvuru",
+   "tarih": "2027-07-08",
+   "bitis": "2027-07-19",
+   "aciklama": "2027-KPSS başvuru dönemi (8–19 Temmuz 2027)",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "lgs-2027-sonuc",
+   "sinav": "LGS",
+   "tam_ad": "2027 Liselere Geçiş Merkezî Sınavı",
+   "tur": "sonuc",
+   "tarih": "2027-07-09",
+   "aciklama": "LGS sonuç açıklaması (MEB duyurusuyla kesinleşir)",
+   "tahmini": true,
+   "kaynak": "MEB"
+  },
+  {
+   "id": "ales2-2027-sinav",
+   "sinav": "ALES",
+   "tam_ad": "2027-ALES/2 Akademik Personel ve Lisansüstü Eğitimi Giriş Sınavı",
+   "tur": "sinav",
+   "tarih": "2027-07-11",
+   "aciklama": "2027-ALES/2 sınavı",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "dgs-2027-sinav",
+   "sinav": "DGS",
+   "tam_ad": "2027 Dikey Geçiş Sınavı",
+   "tur": "sinav",
+   "tarih": "2027-07-18",
+   "aciklama": "2027-DGS sınavı",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "yks-2027-sonuc",
+   "sinav": "YKS",
+   "tam_ad": "2027 Yükseköğretim Kurumları Sınavı",
+   "tur": "sonuc",
+   "tarih": "2027-07-21",
+   "aciklama": "2027-YKS sonuçlarının açıklanması",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "yks-2027-tercih",
+   "sinav": "YKS",
+   "tam_ad": "2027 Yükseköğretim Kurumları Sınavı",
+   "tur": "tercih",
+   "tarih": "2027-07-28",
+   "bitis": "2027-08-08",
+   "aciklama": "YKS üniversite tercih dönemi (ÖSYM kılavuzuyla kesinleşir)",
+   "tahmini": true,
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "dgs-2027-sonuc",
+   "sinav": "DGS",
+   "tam_ad": "2027 Dikey Geçiş Sınavı",
+   "tur": "sonuc",
+   "tarih": "2027-08-12",
+   "aciklama": "2027-DGS sonuçlarının açıklanması",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "tus2-2027-sinav",
+   "sinav": "TUS",
+   "tam_ad": "2027-TUS 2. Dönem Tıpta Uzmanlık Eğitimi Giriş Sınavı",
+   "tur": "sinav",
+   "tarih": "2027-08-15",
+   "aciklama": "2027-TUS 2. Dönem (ÖSYM takviminden teyit edilmeli)",
+   "tahmini": true,
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "kpss-2027-sinav",
+   "sinav": "KPSS",
+   "tam_ad": "2027 Kamu Personel Seçme Sınavı (GY-GK & Alan Bilgisi)",
+   "tur": "sinav",
+   "tarih": "2027-09-12",
+   "aciklama": "GY-GK 12 Eylül, Alan Bilgisi 18–19 Eylül 2027",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "dus-2027-sinav",
+   "sinav": "DUS",
+   "tam_ad": "2027 Diş Hekimliğinde Uzmanlık Eğitimi Giriş Sınavı",
+   "tur": "sinav",
+   "tarih": "2027-10-17",
+   "aciklama": "2027-DUS sınavı (ÖSYM takviminden teyit edilmeli)",
+   "tahmini": true,
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "ales3-2027-sinav",
+   "sinav": "ALES",
+   "tam_ad": "2027-ALES/3 Akademik Personel ve Lisansüstü Eğitimi Giriş Sınavı",
+   "tur": "sinav",
+   "tarih": "2027-11-28",
+   "aciklama": "2027-ALES/3 sınavı",
+   "kaynak": "ÖSYM"
+  },
+  {
+   "id": "ales3-2027-sonuc",
+   "sinav": "ALES",
+   "tam_ad": "2027-ALES/3 Akademik Personel ve Lisansüstü Eğitimi Giriş Sınavı",
+   "tur": "sonuc",
+   "tarih": "2027-12-17",
+   "aciklama": "2027-ALES/3 sonuçları",
+   "kaynak": "ÖSYM"
   }
  ]
 }

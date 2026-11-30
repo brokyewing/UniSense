@@ -4,6 +4,7 @@ import { Loader2, ArrowLeft, Building2, MapPin, GraduationCap } from 'lucide-rea
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
+import { POPULAR_VS_SLUGS, miEki } from '../lib/trFormat'
 
 /** Basit markdown → JSX: **kalın**, * madde, satır başlıkları. AI içeriği hafif biçimli. */
 function renderContent(content: any) {
@@ -216,11 +217,35 @@ export default function BolumDetay() {
           {programs.length === 0 && <div className="text-center text-slate-500 text-sm py-4">Bu filtreyle program yok.</div>}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link to="/pusula" className="btn-ghost text-sm inline-flex items-center gap-1.5">
             <MapPin size={13} /> Sana uygun mu? İlgi Pusulası
           </Link>
+          <Link to="/universiteler" className="btn-ghost text-sm inline-flex items-center gap-1.5">
+            Şehirlere Göre Üniversiteler
+          </Link>
         </div>
+
+        {(() => {
+          const vsMatches = POPULAR_VS_SLUGS.filter(([a, b]) => a === slug || b === slug)
+          if (!vsMatches.length) return null
+          return (
+            <div className="card !p-4 space-y-2">
+              <div className="text-xs font-semibold text-slate-300">Bu Bölümü Şunlarla Karşılaştır</div>
+              <div className="flex flex-wrap gap-2">
+                {vsMatches.map(([a, b, na, nb]) => (
+                  <Link
+                    key={`${a}-vs-${b}`}
+                    to={`/bolum-karsilastir/${a}-vs-${b}`}
+                    className="px-3 py-1.5 rounded-lg text-xs bg-white/5 hover:bg-accent-500/15 border border-white/10 hover:border-accent-500/35 text-slate-200 transition"
+                  >
+                    {na} {miEki(na)} {nb} {miEki(nb)}?
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )
+        })()}
       </div>
     </>
   )

@@ -409,7 +409,7 @@ def ask(
 @router.post(
     "/recommend",
     response_model=RecommendResponse,
-    dependencies=[Depends(require_api_key), Depends(require_user)],
+    dependencies=[Depends(require_api_key)],
 )
 @limiter.limit(DEFAULT_LIMIT)
 def recommend(
@@ -774,6 +774,54 @@ def bolum_detay(
     return GuideDetailResponse(**detail)
 
 
+@router.get("/universiteler")
+@limiter.limit(DEFAULT_LIMIT)
+def universiteler_sehirler(
+    request: Request,
+    svc=Depends(guide_service_dep),
+) -> dict:
+    """81 il + KKTC üniversite kataloğu özeti."""
+    return svc.list_university_cities()
+
+
+@router.get("/universiteler/{il_slug}")
+@limiter.limit(DEFAULT_LIMIT)
+def universiteler_il_detay(
+    request: Request,
+    il_slug: str,
+    svc=Depends(guide_service_dep),
+) -> dict:
+    """Tek ildeki üniversiteler ve en yüksek taban puanlı 40 bölüm."""
+    detail = svc.get_university_city(il_slug)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Şehir bulunamadı")
+    return detail
+
+
+@router.get("/bolum-karsilastir")
+@limiter.limit(DEFAULT_LIMIT)
+def bolum_karsilastir_liste(
+    request: Request,
+    svc=Depends(guide_service_dep),
+) -> dict:
+    """Küratörlü 20 popüler ikili bölüm karşılaştırma listesi."""
+    return {"items": svc.list_popular_comparisons()}
+
+
+@router.get("/bolum-karsilastir/{vs_slug}")
+@limiter.limit(DEFAULT_LIMIT)
+def bolum_karsilastir_detay(
+    request: Request,
+    vs_slug: str,
+    svc=Depends(guide_service_dep),
+) -> dict:
+    """İki bölümün yan yana taban sıra/puan, kontenjan ve tanıtım karşılaştırması."""
+    detail = svc.compare_guides(vs_slug)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Karşılaştırılacak bölüm çifti bulunamadı")
+    return detail
+
+
 @router.get("/takvim", response_model=ExamCalendarResponse)
 @limiter.limit(DEFAULT_LIMIT)
 def sinav_takvimi(
@@ -803,6 +851,30 @@ def lgs_ilceler(
 ) -> LgsIlcelerResponse:
     """Seçilen ildeki ilçeler (öneri filtresi dropdown'ı için)."""
     return LgsIlcelerResponse(ilceler=svc.ilceler(il))
+
+
+@router.get("/lgs/sehirler")
+@limiter.limit(DEFAULT_LIMIT)
+def lgs_sehirler(
+    request: Request,
+    svc=Depends(lgs_service_dep),
+) -> dict:
+    """81 il LGS lise özet dizini (SEO gezinme için)."""
+    return {"items": svc.il_listesi()}
+
+
+@router.get("/lgs/il/{il_slug}")
+@limiter.limit(DEFAULT_LIMIT)
+def lgs_il_detay(
+    request: Request,
+    il_slug: str,
+    svc=Depends(lgs_service_dep),
+) -> dict:
+    """Tek ilin tüm LGS sınavlı liseleri ve yüzdelik tabanları."""
+    detail = svc.il_detay(il_slug)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="İl bulunamadı")
+    return detail
 
 
 @router.post("/lgs/oneri", response_model=LgsOneriResponse)

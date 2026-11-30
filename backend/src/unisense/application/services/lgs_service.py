@@ -16,6 +16,7 @@ aracı (Rota Maarif) tarama yapar; bu servis onun yapmadığı tersine öneriyi 
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -64,6 +65,10 @@ def _degerlendir(lise: dict) -> dict:
     return {**lise, "trend_yonu": yonu}
 
 
+def _slugify_il(il: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", _fold(il)).strip("-")
+
+
 class LgsService:
     def meta(self) -> dict:
         d = _load()
@@ -82,6 +87,52 @@ class LgsService:
             x["ilce"] for x in d.get("liseler", [])
             if x.get("ilce") and _fold(x.get("il", "")) == ilf
         })
+
+    def il_listesi(self) -> list[dict]:
+        """81 il için LGS özet dizini (SEO hub + gezinme)."""
+        d = _load()
+        by_slug: dict[str, dict] = {}
+        for x in d.get("liseler", []):
+            il = (x.get("il") or "").strip()
+            if not il:
+                continue
+            slug = _slugify_il(il)
+            entry = by_slug.setdefault(
+                slug,
+                {"il": il, "slug": slug, "toplam_lise": 0, "en_iyi_yuzdelik": None},
+            )
+            entry["toplam_lise"] += 1
+            yz = x.get("yuzdelik")
+            if yz is not None and yz > 0 and (entry["en_iyi_yuzdelik"] is None or yz < entry["en_iyi_yuzdelik"]):
+                entry["en_iyi_yuzdelik"] = yz
+        return sorted(by_slug.values(), key=lambda r: _fold(r["il"]))
+
+    def il_detay(self, il_slug: str) -> dict | None:
+        """Tek ildeki tüm sınavlı liseler (yüzdeliğe göre sıralı)."""
+        d = _load()
+        target = (il_slug or "").strip().lower()
+        okullar = [x for x in d.get("liseler", []) if x.get("il") and _slugify_il(x["il"]) == target]
+        if not okullar:
+            return None
+        sirali = sorted(okullar, key=lambda x: (x.get("yuzdelik") is None or x.get("yuzdelik", 0) <= 0, x.get("yuzdelik") or 999))
+        yuzler = [x["yuzdelik"] for x in sirali if x.get("yuzdelik") is not None and x["yuzdelik"] > 0]
+        ilceler = sorted({x["ilce"] for x in sirali if x.get("ilce")}, key=_fold)
+        tur_dagilimi: dict[str, int] = {}
+        for x in sirali:
+            t = x.get("tur") or "diger"
+            tur_dagilimi[t] = tur_dagilimi.get(t, 0) + 1
+        return {
+            "il": sirali[0]["il"],
+            "slug": target,
+            "yil": d.get("yil"),
+            "not": d.get("not", ""),
+            "toplam_lise": len(sirali),
+            "ilce_sayisi": len(ilceler),
+            "en_iyi_yuzdelik": min(yuzler) if yuzler else None,
+            "tur_dagilimi": tur_dagilimi,
+            "ilceler": ilceler,
+            "liseler": [_degerlendir(x) for x in sirali],
+        }
 
     def oneri(
         self,

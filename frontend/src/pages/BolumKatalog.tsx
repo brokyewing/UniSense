@@ -40,7 +40,7 @@ export default function BolumKatalog() {
         path="/bolum"
       />
       <div className="space-y-6">
-        <div className="text-center">
+        <div className="text-center space-y-3">
           <h1 className="text-4xl md:text-5xl font-display font-bold text-white mb-2">
             Bölüm <span className="gradient-text">Rehberi</span>
           </h1>
@@ -48,6 +48,14 @@ export default function BolumKatalog() {
             Bir bölümün ne iş yaptığını, hangi dersleri okuduğunu, mezunların nerede
             çalıştığını öğren — ve o bölümü veren üniversitelerin güncel taban puanlarını gör.
           </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <Link to="/universiteler" className="btn-ghost text-xs">
+              Şehirlere Göre Üniversiteler →
+            </Link>
+            <Link to="/bolum-karsilastir" className="btn-ghost text-xs">
+              Bölüm vs Bölüm Karşılaştır →
+            </Link>
+          </div>
         </div>
 
         <div className="relative max-w-md mx-auto">

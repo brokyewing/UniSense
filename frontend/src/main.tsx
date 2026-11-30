@@ -17,6 +17,8 @@ import Terms from './pages/Terms.jsx'
 import Compare from './pages/Compare.jsx'
 import BolumKatalog from './pages/BolumKatalog.jsx'
 import BolumDetay from './pages/BolumDetay.jsx'
+import Universiteler from './pages/Universiteler.tsx'
+import BolumVs from './pages/BolumVs.tsx'
 import Takvim from './pages/Takvim.jsx'
 import LGS from './pages/LGS.jsx'
 import TusDus from './pages/TusDus.jsx'
@@ -91,6 +93,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/karsilastir" element={<Compare />} />
               <Route path="/bolum" element={<BolumKatalog />} />
               <Route path="/bolum/:slug" element={<BolumDetay />} />
+              <Route path="/universiteler" element={<Universiteler />} />
+              <Route path="/universiteler/:ilSlug" element={<Universiteler />} />
+              <Route path="/bolum-karsilastir" element={<BolumVs />} />
+              <Route path="/bolum-karsilastir/:vsSlug" element={<BolumVs />} />
               <Route path="/takvim" element={<Takvim />} />
               <Route path="/konular" element={<Calisma tab="konular" />} />
               <Route path="/deneme" element={<Calisma tab="deneme" />} />
@@ -100,6 +106,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/notlar" element={<Calisma tab="notlar" />} />
               <Route path="/pano" element={<Calisma tab="pano" />} />
               <Route path="/lgs" element={<LGS />} />
+              <Route path="/lgs/:ilSlug" element={<LGS />} />
               <Route path="/tus" element={<TusDus />} />
               <Route path="/kariyer" element={<Kariyer />} />
               {LEGACY_ROUTES.map(([from, to]) => (

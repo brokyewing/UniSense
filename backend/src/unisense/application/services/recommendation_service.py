@@ -124,11 +124,23 @@ def _tr_lower(s: str) -> str:
 # Şehir adıyla başlayan üniversiteler ("İSTANBUL ÜNİVERSİTESİ" gibi) sadece
 # "istanbul üniversitesi" tam öbeği geçerse eşleşir — yoksa her "istanbul"
 # geçen sorgu o üniversiteye bağlanırdı.
-_CITY_AMBIGUOUS = {
-    "istanbul", "ankara", "izmir", "bursa", "adana", "antalya", "konya",
-    "eskişehir", "samsun", "trabzon", "erzurum", "van", "gaziantep",
-    "kayseri", "mersin", "malatya", "sivas", "denizli", "sakarya",
-}
+def _city_ambiguous_set() -> set[str]:
+    from unisense.core.text import fold_tr
+    from unisense.domain.geo import REGIONS
+
+    out = {"kibris"}
+    for cities in REGIONS.values():
+        for c in cities:
+            out.add(fold_tr(c))
+    return out
+
+
+_GENERIC_UNI_WORDS = frozenset({
+    "devlet", "vakif", "yuksek", "teknik", "teknoloji", "bilim", "bilimleri",
+    "saglik", "sosyal", "egitim", "sanat", "sanatlar", "uluslararasi", "merkez",
+    "meslek", "akademi", "enstitu", "pedagoji", "ekonomi", "ticaret", "milli",
+    "bolumu", "fakulte", "fakultesi",
+})
 
 
 @lru_cache(maxsize=1)
@@ -141,6 +153,8 @@ def _uni_name_index() -> list[tuple[str, str, bool]]:
 
     _, _, uni_lookup = _load_data()
     import re as _re
+
+    city_amb = _city_ambiguous_set()
 
     # 1. tur: tam anahtarlar (tire → boşluk: "istanbul universitesi-cerrahpasa"
     # → "istanbul cerrahpasa")
@@ -157,8 +171,8 @@ def _uni_name_index() -> list[tuple[str, str, bool]]:
 
     # 2. tur: çok kelimeli adların AYIRT EDİCİ kelimeleri de anahtar olsun
     # ("istanbul cerrahpasa" → "cerrahpasa"). Sadece TÜM üniversiteler içinde
-    # benzersiz + yeterince uzun kelimeler — "teknik", "anadolu" gibi
-    # çakışanlar/kısalar eklenmez (yanlış eşleşme riski).
+    # benzersiz + yeterince uzun kelimeler — "devlet", "teknik", şehir adları
+    # gibi jenerik kelimeler ASLA tek başına üniversite anahtarı yapılmaz.
     word_freq: dict[str, int] = {}
     for key in keys_by_code.values():
         for w in set(key.split()):
@@ -166,10 +180,16 @@ def _uni_name_index() -> list[tuple[str, str, bool]]:
 
     index: list[tuple[str, str, bool]] = []
     for code, key in keys_by_code.items():
-        needs_phrase = key in _CITY_AMBIGUOUS or len(key) <= 4
+        needs_phrase = key in city_amb or len(key) <= 4
         index.append((key, code, needs_phrase))
         for w in key.split():
-            if len(w) >= 6 and word_freq[w] == 1 and w not in _CITY_AMBIGUOUS and w != key:
+            if (
+                len(w) >= 6
+                and word_freq[w] == 1
+                and w not in city_amb
+                and w not in _GENERIC_UNI_WORDS
+                and w != key
+            ):
                 index.append((w, code, False))
     index.sort(key=lambda x: -len(x[0]))
     return index
@@ -182,6 +202,8 @@ def detect_universities(query: str) -> list[str]:
     ("İstanbul Üniversitesi") için "X üniversitesi" öbeği aranır.
     Sorgu ve anahtarlar fold'lu karşılaştırılır (ASCII yazım toleransı).
     """
+    import re as _re
+
     from unisense.core.text import fold_tr
 
     q = fold_tr(query)
@@ -190,9 +212,9 @@ def detect_universities(query: str) -> list[str]:
         if code in found:
             continue  # aynı üni hem tam adla hem kelimeyle eşleşebilir
         if ambiguous:
-            if f"{key} universitesi" in q or f"{key} uni " in q:
+            if _re.search(rf"\b{_re.escape(key)}\s+(?:universitesi|uni)\b", q):
                 found.append(code)
-        elif key in q:
+        elif _re.search(rf"\b{_re.escape(key)}", q):
             found.append(code)
     return found
 
@@ -245,6 +267,7 @@ class RecommendationService:
         *,
         cities: list[str] | None = None,
         uni_codes: list[str] | None = None,
+        uni_types: list[str] | None = None,
         dept_keywords: list[str] | None = None,
         limit: int = 30,
     ) -> dict:
@@ -261,6 +284,7 @@ class RecommendationService:
 
         # Şehirler geo.REGIONS'tan Türkçe büyük harfle gelir ("İSTANBUL")
         want_cities = {c.upper() for c in (cities or [])}
+        want_utypes = {fold_tr(t) for t in (uni_types or []) if t}
         # fold'lu kıyas: ASCII yazımlı anahtar ("pastacilik") da isabet eder
         kw_lower = [fold_tr(k) for k in (dept_keywords or [])]
 
@@ -273,8 +297,12 @@ class RecommendationService:
                 continue
             if uni_codes and d.get("university_code", "") not in uni_codes:
                 continue
-            r = rank_lookup.get(d["code"], {})
             uni = uni_lookup.get(d.get("university_code", ""), {})
+            if want_utypes:
+                ut_fold = fold_tr(uni.get("type", ""))
+                if not any(wt in ut_fold for wt in want_utypes):
+                    continue
+            r = rank_lookup.get(d["code"], {})
             quota = r.get("quota")
             if isinstance(quota, int):
                 total_quota += quota

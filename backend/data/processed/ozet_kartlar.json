@@ -184,6 +184,70 @@
         "Yoğunluk: d = kütle / hacim = m / V",
         "Normal şartlarda (NŞA) 1 mol gaz = 22,4 litre"
       ]
+    },
+    {
+      "slug": "trigonometri-ozdeslikler",
+      "ders": "Matematik",
+      "seviye": "AYT",
+      "konu": "Trigonometri",
+      "baslik": "Trigonometri Temel Özdeşlikler ve Toplam-Fark",
+      "ozet": "Birim çember özdeşlikleri, yarım açı ve toplam-fark formülleri.",
+      "maddeler": [
+        "sin²x + cos²x = 1, tan x = sin x / cos x, cot x = cos x / sin x",
+        "1 + tan²x = 1 / cos²x, 1 + cot²x = 1 / sin²x",
+        "sin(a ± b) = sin a · cos b ± cos a · sin b",
+        "cos(a ± b) = cos a · cos b ∓ sin a · sin b",
+        "sin(2x) = 2 · sin x · cos x",
+        "cos(2x) = cos²x − sin²x = 2cos²x − 1 = 1 − 2sin²x",
+        "Kosinüs teoremi: a² = b² + c² − 2bc · cos A"
+      ]
+    },
+    {
+      "slug": "limit-ve-sureklilik",
+      "ders": "Matematik",
+      "seviye": "AYT",
+      "konu": "Limit ve Süreklilik",
+      "baslik": "Limit Kuralları ve Süreklilik Şartları",
+      "ozet": "Sağ-sol limit eşitliği, belirsizlik çarpanlara ayırma ve süreklilik kuralları.",
+      "maddeler": [
+        "Limit varlığı: lim(x→a⁻) f(x) = lim(x→a⁺) f(x) = L",
+        "Süreklilik şartı: lim(x→a⁻) f(x) = lim(x→a⁺) f(x) = f(a)",
+        "Polinom fonksiyonlar her reel sayıda süreklidir: lim(x→a) P(x) = P(a)",
+        "0/0 belirsizliğinde pay ve payda çarpanlara ayrılıp ortak çarpan sadeleştirilir",
+        "lim(x→0) (sin(ax) / (bx)) = a / b ve lim(x→0) (tan(ax) / (bx)) = a / b"
+      ]
+    },
+    {
+      "slug": "turev-kurallari",
+      "ders": "Matematik",
+      "seviye": "AYT",
+      "konu": "Türev",
+      "baslik": "Türev Alma Kuralları ve Geometrik Yorum",
+      "ozet": "Kuvvet, çarpım, bölüm, zincir kuralları ile teğet eğimi ve ekstremumlar.",
+      "maddeler": [
+        "(c)' = 0, (xⁿ)' = n · xⁿ⁻¹",
+        "Çarpım türevi: (f · g)' = f' · g + f · g'",
+        "Bölüm türevi: (f / g)' = (f' · g − f · g') / g²",
+        "Bileşke (zincir) kuralı: [f(g(x))]' = f'(g(x)) · g'(x)",
+        "x = a noktasındaki teğetin eğimi: m_teğet = f'(a)",
+        "f'(x) > 0 ise artan, f'(x) < 0 ise azalan; f'(x₀) = 0 ve işaret değişimi → yerel ekstremum"
+      ]
+    },
+    {
+      "slug": "integral-kurallari",
+      "ders": "Matematik",
+      "seviye": "AYT",
+      "konu": "İntegral",
+      "baslik": "Belirsiz/Belirli İntegral ve Alan Hesabı",
+      "ozet": "Temel integral alma kuralları, değişken değiştirme ve eğri altı alan.",
+      "maddeler": [
+        "∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C  (n ≠ −1)",
+        "∫ c · f(x) dx = c · ∫ f(x) dx",
+        "Değişken değiştirme: u = g(x) ⇒ du = g'(x) dx",
+        "Newton-Leibniz (Belirli integral): ∫[a→b] f(x) dx = F(b) − F(a)",
+        "Sınır yer değiştirme: ∫[a→b] f(x) dx = −∫[b→a] f(x) dx",
+        "İki eğri arasındaki alan: A = ∫[a→b] |f(x) − g(x)| dx"
+      ]
     }
   ]
 }
