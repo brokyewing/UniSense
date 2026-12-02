@@ -24,6 +24,8 @@ on:
       - 'firestore.indexes.json'
       - 'storage.rules'
       - 'firebase.json'
+      - 'scripts/test-firestore-rules.mjs'
+      - '.github/workflows/firebase-rules.yml'
   workflow_dispatch:
 
 permissions:
@@ -42,6 +44,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Setup Java (for Firestore Emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Run Firestore Emulator rules unit tests
+        run: npx --yes firebase-tools@15.24.0 emulators:exec --only firestore --project demo-unisense "node scripts/test-firestore-rules.mjs"
 
       - name: Write service account credentials
         env:
