@@ -1,19 +1,19 @@
 {
- "tarih": "2026-12-05",
+ "tarih": "2026-12-06",
  "kaynaklar": {
   "akademiktr": {
-   "cekilen": 38,
-   "yeni": 4,
+   "cekilen": 37,
+   "yeni": 6,
    "hata": ""
   },
   "ats": {
    "cekilen": 25,
-   "yeni": 18,
+   "yeni": 21,
    "hata": ""
   },
   "jooble": {
-   "cekilen": 879,
-   "yeni": 383,
+   "cekilen": 882,
+   "yeni": 355,
    "hata": ""
   },
   "kamuilan": {
@@ -23,30 +23,22 @@
   },
   "kariyerkapisi": {
    "cekilen": 33,
-   "yeni": 5,
+   "yeni": 0,
    "hata": ""
   },
   "rg": {
    "cekilen": 1,
    "yeni": 1,
    "hata": ""
+  },
+  "savunmakariyer": {
+   "cekilen": 15,
+   "yeni": 0,
+   "hata": ""
   }
  },
- "toplam_kayit": 6177,
+ "toplam_kayit": 6046,
  "gecmis": [
-  {
-   "tarih": "2026-11-25",
-   "cekilen": {
-    "akademiktr": 37,
-    "ats": 34,
-    "careerjet": 743,
-    "jooble": 898,
-    "kamuilan": 0,
-    "kariyerkapisi": 25,
-    "rg": 1,
-    "savunmakariyer": 16
-   }
-  },
   {
    "tarih": "2026-11-26",
    "cekilen": {
@@ -152,6 +144,18 @@
     "kamuilan": 0,
     "kariyerkapisi": 33,
     "rg": 1
+   }
+  },
+  {
+   "tarih": "2026-12-06",
+   "cekilen": {
+    "akademiktr": 37,
+    "ats": 25,
+    "jooble": 882,
+    "kamuilan": 0,
+    "kariyerkapisi": 33,
+    "rg": 1,
+    "savunmakariyer": 15
    }
   }
  ],
