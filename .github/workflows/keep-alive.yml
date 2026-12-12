@@ -1,18 +1,16 @@
 name: Keep Backend Warm
 
-# Render FREE tier 15 dk boşta kalınca uyur → Bölümler/Takvim gibi sayfalar
-# soğuk başlangıçta 1-2 dk yükleniyor. Bu iş /api/v1/health'i düzenli pingleyerek
-# instance'ı uyanık tutar. Ping'in kendisi uyuyan servisi de UYANDIRIR.
+# Render FREE tier 15 dk boşta kalınca uyur → /api/v1/health'i düzenli
+# pingleyerek instance'ı uyanık tutar. Ping'in kendisi uyuyorsa uyandırır.
 #
-# NEDEN DÖNGÜ VAR: GitHub zamanlı işleri yoğunlukta ciddi geciktiriyor. Ölçüm
-# (2026-09-04, son 20 schedule tetiklemesi): istenen 10 dk yerine gerçekleşen
-# aralık 108-273 dk, ortalama ~3.5 saat. Tek ping atan bir iş bu yüzden servisi
-# uyanık TUTAMIYOR. O yüzden her tetiklenme, 5 dk arayla ~55 dk boyunca pingliyor
-# → bir tetiklenme bir saatlik pencereyi kapatıyor.
+# NEDEN 5.5 SAATLİK DÖNGÜ VAR: GitHub Actions yüksek sıklıklı cron'ları
+# (ör. */10) kısıtlayıp 8-16 saate kadar geciktirebiliyor; önceki 55 dk'lık
+# döngü bu yüzden aradaki saatlerde backend'i uykuda bırakıyordu. 8 dk arayla
+# ~5 saat 36 dk (43 ping) çalıştırıp dağıtılmış cron'larla yeni koşu başlayınca
+# concurrency ile devralmak boşlukları kapatır.
 #
-# BU TEK BAŞINA YETMEZ: schedule 3-4 saatte bir gelirse aradaki boşlukta servis
-# yine uyur. Kesintisiz uyanıklık için harici cron (cron-job.org / UptimeRobot)
-# aynı URL'i 5 dk'da bir pinglemeli — asıl çözüm o, bu iş yedek katman.
+# Kesintisiz harici yedek için ayrıca scripts/cloudflare-keepalive-worker.mjs
+# Cloudflare Workers (Free, */10 * * * *) üzerine eklenebilir.
 #
 # Maliyet: repo PUBLIC → GitHub Actions dakikaları SINIRSIZ ($0).
 # RAM: /health yalnızca ChromaDB.count() çağırır (bellekte zaten yüklü) →
@@ -21,7 +19,8 @@ name: Keep Backend Warm
 on:
   workflow_dispatch:        # manuel tetikleme (Actions → Run workflow)
   schedule:
-    - cron: '*/10 * * * *'  # GitHub bunu garanti etmiyor; döngü o yüzden var
+    - cron: '13 */3 * * *'
+    - cron: '43 1,4,7,10,13,16,19,22 * * *'
 
 # Eşzamanlı çalışmayı engelle. Döngü uzun sürdüğü için yeni tetiklenme eskisini
 # iptal edip taze başlar — üst üste binen ping'ler runner israfı.
@@ -35,13 +34,13 @@ permissions:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 70     # döngü ~55 dk + soğuk başlangıç payı
+    timeout-minutes: 355    # GitHub 360 dk sınırı içinde ~5.5 saatlik pencere
     steps:
-      - name: Ping health endpoint 5 dk arayla ~55 dk (uyuyorsa uyandırır)
+      - name: Ping health endpoint 8 dk arayla ~5 saat 36 dk (uyuyorsa uyandırır)
         run: |
           URL="https://unisense-api.onrender.com/api/v1/health"
-          PINGS=12          # 12 ping x 5 dk = 55 dk kapsama
-          INTERVAL=300
+          PINGS=43          # 42 x 8 dk = 336 dk (5 saat 36 dk) kapsama
+          INTERVAL=480      # Render 15 dk uyku eşiğinin altında güvenli aralık
           fails=0
 
           for i in $(seq 1 "$PINGS"); do

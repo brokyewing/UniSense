@@ -37,6 +37,17 @@ COPY data ./data
 RUN python -m unisense.cli.slim_data \
     && rm data/processed/departments.json
 
+# Hazır ChromaDB index + static_model.npz'yi build anında imaja göm.
+# Render Free'de kalıcı disk yok; runtime yerine imaja gömünce her soğuk
+# uyanışta 185MB HF indirmesi kalkar (~33sn -> ~4-6sn). Build sırasında HF
+# erişilemezse kırılmaz, CMD açılışta fallback olarak tekrar dener.
+ARG HF_INDEX_REPO=BrokyEwing/unisense-index
+RUN (CHROMA_PERSIST_DIR=/app/data/embeddings/chromadb \
+     HF_INDEX_REPO="$HF_INDEX_REPO" \
+     python -m unisense.cli.fetch_index || \
+     echo ">>> Uyari: Build sirasinda HF index indirilemedi, boot'ta denenecek") \
+    && rm -rf /root/.cache/huggingface /app/data/embeddings/.cache
+
 # Non-root kullanıcı — container escape yüzeyini daraltır.
 # /data mount noktası da app kullanıcısına verilir; Render diski mount
 # ettikten sonra yazma hatası görürsen Render docs "disk + non-root user"

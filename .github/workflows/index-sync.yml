@@ -75,6 +75,20 @@ jobs:
           USE_TF: '0'
         run: python -m unisense.cli.embed
 
+      # Önce HF'e yükle; ardından chunks.json push'u / RENDER_DEPLOY_HOOK
+      # Render'da yeni Docker build tetiklediğinde güncel index hazır olsun.
+      # Script REPO KÖKÜNDEKİ scripts/ altında — backend cwd'sinde yok.
+      - name: Upload index → HF dataset
+        if: ${{ env.HF_TOKEN != '' }}
+        working-directory: backend
+        run: python ../scripts/upload_index_hf.py BrokyEwing/unisense-index
+
+      - name: Secret eksikse zinciri görünür kır
+        if: ${{ env.HF_TOKEN == '' }}
+        run: |
+          echo "::warning::HF_TOKEN secret yok — index HF'e YÜKLENMEDİ; canlı RAG bayat kalacak. Settings → Secrets → HF_TOKEN ekleyin."
+          exit 1
+
       - name: Commit refreshed chunks.json
         run: |
           git config user.name "github-actions[bot]"
@@ -86,19 +100,6 @@ jobs:
             git commit -m "chore(index): chunks.json yeniden üretildi ($(date -u +%Y-%m-%d))"
             git push
           fi
-
-      # Script REPO KÖKÜNDEKİ scripts/ altında — 'scripts/...' yolu backend
-      # cwd'sinde YOKTU ve adım her koşuda düşüyordu (denetim bulgusu)
-      - name: Upload index → HF dataset
-        if: ${{ env.HF_TOKEN != '' }}
-        working-directory: backend
-        run: python ../scripts/upload_index_hf.py BrokyEwing/unisense-index
-
-      - name: Secret eksikse zinciri görünür kır
-        if: ${{ env.HF_TOKEN == '' }}
-        run: |
-          echo "::warning::HF_TOKEN secret yok — index HF'e YÜKLENMEDİ; canlı RAG bayat kalacak. Settings → Secrets → HF_TOKEN ekleyin."
-          exit 1
 
       - name: Trigger Render redeploy (fetch_index yeni index'i çeker)
         if: ${{ env.RENDER_DEPLOY_HOOK != '' }}

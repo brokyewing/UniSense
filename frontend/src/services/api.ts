@@ -30,40 +30,95 @@ async function authHeaders(): Promise<Record<string, string>> {
   return headers
 }
 
-export async function apiFetch(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; timeout?: number } = {}): Promise<any> {
-  const { method = 'GET', body, signal, timeout = 30000 } = options
+const RETRYABLE_STATUSES = new Set([502, 503, 504])
+
+function sleepWithAbort(ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'))
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(t)
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    const t = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+export async function apiFetch(
+  path: string,
+  options: {
+    method?: string
+    body?: unknown
+    signal?: AbortSignal
+    timeout?: number
+    retries?: number
+    retryDelayMs?: number
+  } = {},
+): Promise<any> {
+  const {
+    method = 'GET',
+    body,
+    signal,
+    timeout = 65000,
+    retries = path.startsWith('/api/v1/push/') ? 0 : 2,
+    retryDelayMs = 1500,
+  } = options
   const controller = new AbortController()
   const id = setTimeout(() => controller.abort(), timeout)
   const finalSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal
 
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
-      method, headers: await authHeaders(),
-      body: body !== undefined ? JSON.stringify(body) : undefined, signal: finalSignal,
-    })
-    clearTimeout(id)
+    const headers = await authHeaders()
+    const payload = body !== undefined ? JSON.stringify(body) : undefined
 
-    if (res.status === 401) throw new ApiError('Bu özellik için giriş yapmalısın.', 401)
-    if (res.status === 429) throw new ApiError('Çok fazla istek gönderildi — biraz bekleyip tekrar dene.', 429)
-    if (!res.ok) {
-      const errBody = await res.json().catch(() => null)
-      let msg = `API ${res.status} — backend çalışıyor mu? (${API_BASE || 'localhost:8002'})`
-      if (errBody && typeof errBody.detail === 'string' && errBody.detail.trim()) {
-        msg = errBody.detail
-      } else if (errBody && Array.isArray(errBody.detail) && errBody.detail.length > 0) {
-        const joined = errBody.detail
-          .map((d: any) => (d && typeof d.msg === 'string' ? d.msg : ''))
-          .filter(Boolean)
-          .join('; ')
-        if (joined) msg = joined
+    for (let attempt = 0; ; attempt++) {
+      let res: Response
+      try {
+        res = await fetch(`${API_BASE}${path}`, {
+          method, headers, body: payload, signal: finalSignal,
+        })
+      } catch (e: any) {
+        if (e?.name === 'AbortError' || finalSignal.aborted) {
+          throw new ApiError('İstek zaman aşımına uğradı.', 408)
+        }
+        if (e instanceof TypeError && attempt < retries) {
+          await sleepWithAbort(retryDelayMs * (attempt + 1), finalSignal)
+          continue
+        }
+        throw e
       }
-      throw new ApiError(msg, res.status)
+
+      if (RETRYABLE_STATUSES.has(res.status) && attempt < retries) {
+        await sleepWithAbort(retryDelayMs * (attempt + 1), finalSignal)
+        continue
+      }
+
+      if (res.status === 401) throw new ApiError('Bu özellik için giriş yapmalısın.', 401)
+      if (res.status === 429) throw new ApiError('Çok fazla istek gönderildi — biraz bekleyip tekrar dene.', 429)
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null)
+        let msg = `API ${res.status} — backend çalışıyor mu? (${API_BASE || 'localhost:8002'})`
+        if (errBody && typeof errBody.detail === 'string' && errBody.detail.trim()) {
+          msg = errBody.detail
+        } else if (errBody && Array.isArray(errBody.detail) && errBody.detail.length > 0) {
+          const joined = errBody.detail
+            .map((d: any) => (d && typeof d.msg === 'string' ? d.msg : ''))
+            .filter(Boolean)
+            .join('; ')
+          if (joined) msg = joined
+        }
+        throw new ApiError(msg, res.status)
+      }
+      return res.json()
     }
-    return res.json()
   } catch (e: any) {
-    clearTimeout(id)
-    if (e.name === 'AbortError') throw new ApiError('İstek zaman aşımına uğradı.', 408)
+    if (e?.name === 'AbortError') throw new ApiError('İstek zaman aşımına uğradı.', 408)
     throw e
+  } finally {
+    clearTimeout(id)
   }
 }
 

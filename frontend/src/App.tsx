@@ -51,13 +51,28 @@ export default function App() {
   const { user, isAuthed, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
 
-  // Backend'i erken uyandır: kullanıcı siteye girer girmez /health'i pingle.
-  // Render free tier boşta uyur; Bölümler/Takvim gibi ilk API çağrısı geldiğinde
-  // soğuk başlangıç beklememesi için sunucu kullanıcı gezerken ısınır.
-  // Fire-and-forget — hatayı yut, UI'yi hiç etkilemesin.
+  // Backend'i erken uyandır ve sekme açıkken uyanık tut: Render free tier 15 dk
+  // boşta uyur. Görünür sekmede 8 dk arayla ve sekmeye geri dönüldüğünde sessizce
+  // /health pingleyerek soğuk başlangıç beklemesini engeller.
   useEffect(() => {
-    apiFetch('/api/v1/health').catch(() => {})
     initAnalytics() // VITE_POSTHOG_KEY yoksa no-op
+    const KEEP_WARM_MS = 8 * 60 * 1000
+    let lastPing = 0
+    const warm = () => {
+      if (document.visibilityState === 'hidden') return
+      const now = Date.now()
+      if (now - lastPing < KEEP_WARM_MS) return
+      lastPing = now
+      apiFetch('/api/v1/health', { retries: 1 }).catch(() => {})
+    }
+    warm()
+    const timer = window.setInterval(warm, KEEP_WARM_MS)
+    const onVis = () => { if (document.visibilityState === 'visible') warm() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVis)
+    }
   }, [])
 
   // Analitik: rota değişiminde pageview + girişte kullanıcıyı tanımla (dormant değilse)
