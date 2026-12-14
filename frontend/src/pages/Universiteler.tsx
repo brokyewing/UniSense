@@ -10,16 +10,7 @@ import { apiFetch } from '../lib/api'
 import { safeHref } from '../lib/safeUrl'
 import { TERCIH_YILI } from '../lib/donem'
 import { trTitleCase } from '../lib/trFormat'
-
-function fitCityUniTitle(cityLabel: string, yil: number): string {
-  const c1 = `${cityLabel} Üniversiteleri ve Taban Puanları ${yil} | UniSense`
-  if (c1.length <= 60) return c1
-  const c2 = `${cityLabel} Üniversiteleri & Puanlar ${yil} | UniSense`
-  if (c2.length <= 60) return c2
-  const c3 = `${cityLabel} Üniversiteleri ${yil} | UniSense`
-  if (c3.length <= 60) return c3
-  return `${cityLabel} Üniversiteleri | UniSense`.slice(0, 60)
-}
+import { cityUniTitle } from '../lib/seoTitle'
 
 export default function Universiteler() {
   const { ilSlug } = useParams<{ ilSlug?: string }>()
@@ -71,7 +62,7 @@ export default function Universiteler() {
   if (ilSlug) {
     const displayCity = trTitleCase(cityDetail?.city || ilSlug)
     const shortCity = trTitleCase(cityDetail?.city || ilSlug, { shortKibris: true })
-    const seoTitle = fitCityUniTitle(shortCity, TERCIH_YILI)
+    const seoTitle = cityUniTitle(shortCity, TERCIH_YILI)
     const seoDesc = `${displayCity} ilindeki devlet ve vakıf üniversiteleri, fakülteleri ve en yüksek YKS taban puanlı bölümleri — geçmiş yıl YÖK Atlas referans verileri.`
 
     return (

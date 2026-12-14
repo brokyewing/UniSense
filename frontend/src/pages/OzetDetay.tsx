@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, BookMarked } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
+import { ozetTitle } from '../lib/seoTitle'
 
 // Tek formül/özet kartının kalıcı sayfası — paylaşılabilir + SEO landing.
 // Prerender bu rotayı içerik gömülü statik HTML olarak da üretir (crawler için).
@@ -31,8 +32,7 @@ export default function OzetDetay() {
     <>
       <BackgroundScene />
       {kart && (() => {
-        const rawT = `${kart.baslik} — ${kart.ders} Formül Özeti | UniSense`
-        const seoT = rawT.length <= 60 ? rawT : `${kart.baslik} — Formül Özeti | UniSense`.slice(0, 60)
+        const seoT = ozetTitle(kart.baslik, kart.ders)
         const rawD = `${kart.ozet} ${kart.ders} (${kart.konu}) temel formülleri, kuralları ve sınav ipuçları — YKS, LGS ve KPSS için ücretsiz konu özeti.`
         const seoD = rawD.length <= 158 ? rawD : rawD.slice(0, 155).replace(/\s+\S*$/, '') + '…'
         return <Seo title={seoT} description={seoD} path={`/ozet/${slug}`} />

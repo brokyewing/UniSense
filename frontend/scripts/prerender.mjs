@@ -61,11 +61,39 @@ function miEki(word) {
   return 'mi'
 }
 
-function fitShortTitle(candidates) {
-  for (const c of candidates) {
-    if (c && c.length <= 60) return c
+// Başlık yardımcıları — src/lib/seoTitle.ts ile birebir aynı tutulmalı (düz Node betiği TS içe aktaramaz).
+const TITLE_MAX = 60
+const TITLE_TRAILING_RE = /[\s|—–\-&(,]+$/
+const TITLE_DANGLING = new Set(['Taban', 've', 'vs', 'ile'])
+
+function trimDangling(s) {
+  let out = s.replace(TITLE_TRAILING_RE, '')
+  for (;;) {
+    const m = out.match(/^(.*)\s+(\S+)$/)
+    if (!m || !TITLE_DANGLING.has(m[2])) break
+    out = m[1].replace(TITLE_TRAILING_RE, '')
   }
-  return String(candidates[candidates.length - 1] || '').slice(0, 60).trim()
+  return out
+}
+
+function cutAtWord(text, max = TITLE_MAX) {
+  let out = ''
+  for (const w of String(text).trim().split(/\s+/)) {
+    const next = out ? `${out} ${w}` : w
+    if (next.length > max) break
+    out = next
+  }
+  if (!out) out = String(text).trim().slice(0, max)
+  return trimDangling(out)
+}
+
+// src/lib/seoTitle.ts → fitTitle ile birebir aynı tutulmalı.
+function fitTitle(candidates, max = TITLE_MAX) {
+  for (const c of candidates) {
+    if (c && c.length <= max) return c
+  }
+  const last = String(candidates[candidates.length - 1] || '').replace(/ \| UniSense$/, '')
+  return cutAtWord(last, max)
 }
 
 function faqBreadcrumbJsonLd({ hubName, hubPath, pageName, pagePath, faqs }) {
@@ -92,14 +120,16 @@ function faqBreadcrumbJsonLd({ hubName, hubPath, pageName, pagePath, faqs }) {
   }
 }
 
+// src/lib/seoTitle.ts → bolumTitle ile birebir aynı tutulmalı.
 function bolumSeoTitle(name, yil) {
-  const c1 = `${name} Taban Puanları ve Sıralaması ${yil} | UniSense`
-  if (c1.length <= 60) return c1
-  const c2 = `${name} Taban Puanları ${yil} | UniSense`
-  if (c2.length <= 60) return c2
-  const c3 = `${name} Taban Puanları | UniSense`
-  if (c3.length <= 60) return c3
-  return `${name.slice(0, 42).trim()} Taban Puanları`
+  return fitTitle([
+    `${name} Taban Puanları ve Sıralaması ${yil} | UniSense`,
+    `${name} Taban Puanları ${yil} | UniSense`,
+    `${name} Taban Puanları ${yil}`,
+    `${name} Taban Puanları`,
+    `${name} Puanları ${yil}`,
+    name,
+  ])
 }
 
 function contentToHtml(name, content) {
@@ -473,8 +503,13 @@ try {
       `<article><h1>${esc(k.baslik)}</h1><p>${esc(k.ders)} · ${esc(k.seviye)}</p>`
       + `<p>${esc(k.ozet)}</p><ul>${maddeler}</ul>`
       + `<nav aria-label="İlgili sayfalar"><a href="/ozetler">Tüm Formül Özetleri</a> · <a href="/konular">YKS Konu Takibi</a></nav></article>`
-    const rawT = `${k.baslik} — ${k.ders} Formül Özeti | UniSense`
-    const title = rawT.length <= 60 ? rawT : `${k.baslik} — Formül Özeti | UniSense`.slice(0, 60)
+    // src/lib/seoTitle.ts → ozetTitle ile birebir aynı tutulmalı.
+    const title = fitTitle([
+      `${k.baslik} — ${k.ders} Formül Özeti | UniSense`,
+      `${k.baslik} — Formül Özeti | UniSense`,
+      `${k.baslik} — Formül Özeti`,
+      k.baslik,
+    ])
     const desc = clampDesc(`${k.ozet} ${k.ders} (${k.konu}) temel formülleri, kuralları ve sınav ipuçları — YKS, LGS ve KPSS için ücretsiz konu özeti.`)
     const jsonLd = {
       '@context': 'https://schema.org',
@@ -525,11 +560,13 @@ try {
     const shortIl = trTitleCase(group.il, true)
     const minYuz = okullar.find((x) => x.yuzdelik != null && x.yuzdelik > 0)?.yuzdelik
     const path = `/lgs/${slug}`
-    const title = fitShortTitle([
+    // src/lib/seoTitle.ts → lgsCityTitle ile birebir aynı tutulmalı.
+    const title = fitTitle([
       `${shortIl} Lise Taban Puanları & Yüzdelik ${TERCIH_YILI} | UniSense`,
       `${shortIl} Lise Taban Puanları ${TERCIH_YILI} | UniSense`,
       `${shortIl} LGS Liseleri ${TERCIH_YILI} | UniSense`,
       `${shortIl} Lise Puanları | UniSense`,
+      `${shortIl} Lise Puanları ${TERCIH_YILI}`,
     ])
     const desc = clampDesc(`${ilLabel} ilindeki ${okullar.length} merkezi sınavlı lisenin LGS taban puanları, Türkiye geneli yüzdelik dilimleri ve ilçelere göre lise listesi.`)
     const listItems = okullar.slice(0, 12).map((o) =>
@@ -626,11 +663,13 @@ try {
       .slice(0, 15)
 
     const path = `/universiteler/${slug}`
-    const title = fitShortTitle([
+    // src/lib/seoTitle.ts → cityUniTitle ile birebir aynı tutulmalı.
+    const title = fitTitle([
       `${shortCity} Üniversiteleri ve Taban Puanları ${TERCIH_YILI} | UniSense`,
       `${shortCity} Üniversiteleri & Puanlar ${TERCIH_YILI} | UniSense`,
       `${shortCity} Üniversiteleri ${TERCIH_YILI} | UniSense`,
       `${shortCity} Üniversiteleri | UniSense`,
+      `${shortCity} Üniversiteleri ${TERCIH_YILI}`,
     ])
     const desc = clampDesc(`${cityLabel} ilindeki ${unis.length} üniversite (${devlet} devlet, ${vakif} vakıf) ve ${cityDepts.length} lisans/önlisans programının YÖK Atlas referans taban puanları.`)
     const uniLis = unis.map((u) => `<li><strong>${esc(u.name)}</strong> (${String(u.type || '').toUpperCase().startsWith('DEVLET') ? 'Devlet' : 'Vakıf'}) · ${u.department_count || 0} program</li>`).join('')
@@ -698,11 +737,14 @@ try {
     const sa = sideStats(slugA, ga)
     const sb = sideStats(slugB, gb)
     const path = `/bolum-karsilastir/${slugA}-vs-${slugB}`
-    const title = fitShortTitle([
-      `${sa.name} ${miEki(sa.name)} ${sb.name} ${miEki(sb.name)}? ${TERCIH_YILI} | UniSense`,
-      `${sa.name} ${miEki(sa.name)} ${sb.name} ${miEki(sb.name)}? | UniSense`,
+    // src/lib/seoTitle.ts → vsTitle ile birebir aynı tutulmalı.
+    const soruVs = `${sa.name} ${miEki(sa.name)} ${sb.name} ${miEki(sb.name)}?`
+    const title = fitTitle([
+      `${soruVs} ${TERCIH_YILI} | UniSense`,
+      `${soruVs} | UniSense`,
       `${sa.name} vs ${sb.name} (${TERCIH_YILI}) | UniSense`,
       `${sa.name} vs ${sb.name} | UniSense`,
+      `${sa.name} vs ${sb.name}`,
     ])
     const desc = clampDesc(`${sa.name} (${sa.count} program) ve ${sb.name} (${sb.count} program) bölümlerinin taban sıralamaları, kontenjanları ve kariyer alanları karşılaştırması.`)
     const h1 = `${sa.name} ${miEki(sa.name)} ${sb.name} ${miEki(sb.name)}?`

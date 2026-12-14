@@ -11,6 +11,7 @@ import { watchLgsTercih, addToLgsTercih, removeFromLgsTercih, lgsTercihKey } fro
 import { MAX_LGS_TERCIH } from '@/services/constants'
 import { TERCIH_YILI } from '../lib/donem'
 import { trTitleCase } from '../lib/trFormat'
+import { lgsCityTitle } from '../lib/seoTitle'
 
 const TUR_STIL = {
   fen:            { label: 'Fen',            cls: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
@@ -455,16 +456,6 @@ export function LgsRobot({ initialIl }: { initialIl?: string } = {}) {
   )
 }
 
-function fitLgsIlTitle(cityLabel: string, yil: number): string {
-  const c1 = `${cityLabel} Lise Taban Puanları & Yüzdelik ${yil} | UniSense`
-  if (c1.length <= 60) return c1
-  const c2 = `${cityLabel} Lise Taban Puanları ${yil} | UniSense`
-  if (c2.length <= 60) return c2
-  const c3 = `${cityLabel} LGS Liseleri ${yil} | UniSense`
-  if (c3.length <= 60) return c3
-  return `${cityLabel} Lise Puanları | UniSense`.slice(0, 60)
-}
-
 export default function LGS() {
   const { ilSlug } = useParams<{ ilSlug?: string }>()
   const [sehirler, setSehirler] = useState<any[]>([])
@@ -556,7 +547,7 @@ export default function LGS() {
       <BackgroundScene />
       {ilSlug ? (
         <Seo
-          title={fitLgsIlTitle(displayIl, TERCIH_YILI)}
+          title={lgsCityTitle(trTitleCase(ilData?.il || ilSlug || '', { shortKibris: true }), TERCIH_YILI)}
           description={`${displayIl} ilindeki Fen, Anadolu, Sosyal Bilimler ve İmam Hatip liselerinin LGS taban puanları, Türkiye geneli yüzdelik dilimleri ve ilçelere göre lise listesi.`}
           path={`/lgs/${ilSlug}`}
         />

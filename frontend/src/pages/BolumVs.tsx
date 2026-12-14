@@ -8,16 +8,7 @@ import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
 import { TERCIH_YILI } from '../lib/donem'
 import { miEki, POPULAR_VS_SLUGS } from '../lib/trFormat'
-
-function fitVsTitle(nameA: string, nameB: string, yil: number): string {
-  const c1 = `${nameA} ${miEki(nameA)} ${nameB} ${miEki(nameB)}? ${yil} | UniSense`
-  if (c1.length <= 60) return c1
-  const c2 = `${nameA} ${miEki(nameA)} ${nameB} ${miEki(nameB)}? | UniSense`
-  if (c2.length <= 60) return c2
-  const c3 = `${nameA} vs ${nameB} (${yil}) | UniSense`
-  if (c3.length <= 60) return c3
-  return `${nameA} vs ${nameB} | UniSense`.slice(0, 60)
-}
+import { vsTitle } from '../lib/seoTitle'
 
 function fmtRank(n: number | null | undefined): string {
   return n != null ? Number(n).toLocaleString('tr-TR') : '—'
@@ -69,7 +60,7 @@ export default function BolumVs() {
     const a = detail?.a
     const b = detail?.b
     const title = a && b
-      ? fitVsTitle(a.name, b.name, TERCIH_YILI)
+      ? vsTitle(a.name, b.name, TERCIH_YILI, `${a.name} ${miEki(a.name)} ${b.name} ${miEki(b.name)}?`)
       : `Bölüm Karşılaştırma ${TERCIH_YILI} | UniSense`
     const desc = a && b
       ? `${a.name} ile ${b.name} bölümlerini taban sıralama, kontenjan, devlet/vakıf programı ve iş alanları açısından yan yana karşılaştır.`

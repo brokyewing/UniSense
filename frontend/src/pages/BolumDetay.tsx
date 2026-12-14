@@ -5,6 +5,8 @@ import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
 import { POPULAR_VS_SLUGS, miEki } from '../lib/trFormat'
+import { TERCIH_YILI } from '../lib/donem'
+import { bolumTitle } from '../lib/seoTitle'
 
 /** Basit markdown → JSX: **kalın**, * madde, satır başlıkları. AI içeriği hafif biçimli. */
 function renderContent(content: any) {
@@ -81,15 +83,7 @@ export default function BolumDetay() {
 
   const tabanlilar = programs.filter((p: any) => p.base_score != null)
   const yil = data.data_yili ? Number(data.data_yili) + 1 : 2027
-  const seoTitle = (() => {
-    const c1 = `${data.name} Taban Puanları ve Sıralaması ${yil} | UniSense`
-    if (c1.length <= 60) return c1
-    const c2 = `${data.name} Taban Puanları ${yil} | UniSense`
-    if (c2.length <= 60) return c2
-    const c3 = `${data.name} Taban Puanları | UniSense`
-    if (c3.length <= 60) return c3
-    return `${data.name.slice(0, 42).trim()} Taban Puanları`
-  })()
+  const seoTitle = bolumTitle(data.name, TERCIH_YILI)
   const rawDesc = `${data.name} ${yil} taban puanları, başarı sıralamaları ve kontenjanları (${data.program_count} program). Bölüm dersleri, ne iş yapar ve mezun çalışma alanları.`
   const seoDesc = rawDesc.length <= 158 ? rawDesc : rawDesc.slice(0, 155).replace(/\s+\S*$/, '') + '…'
   const cleanSummary = String(data.content || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^[*-]\s*/gm, '').replace(/\s+/g, ' ').trim().slice(0, 320) || seoDesc
