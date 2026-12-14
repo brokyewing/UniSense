@@ -14,6 +14,9 @@ import ThemeToggle from './components/ThemeToggle'
 import Logo from './components/Logo'
 import Seo from './components/Seo'
 import { TERCIH_YILI } from './lib/donem'
+import { adsConfigured, clearAdConsent, AD_CONSENT_OPEN_EVENT } from './lib/ads'
+import AdRail from './components/AdRail'
+import CookieConsent from './components/CookieConsent'
 
 // Rota → SEO meta (50-60 krk title + 125-158 krk description + self-canonical).
 // Kişisel sayfalar noindex (prerender.mjs ile birebir eşleşir).
@@ -333,7 +336,14 @@ export default function App() {
       </header>
 
       <main className="flex-1 w-full px-3 sm:px-4 md:px-6 xl:px-8 3xl:px-12 py-4 sm:py-6 md:py-8 relative z-10">
-        <Outlet />
+        {adsConfigured() ? (
+          <div className="flex gap-4">
+            <AdRail pathname={loc.pathname} />
+            <div className="flex-1 min-w-0"><Outlet /></div>
+          </div>
+        ) : (
+          <Outlet />
+        )}
       </main>
 
       <footer className="border-t border-white/5 py-4 text-center text-xs text-slate-500 relative z-10">
@@ -376,8 +386,24 @@ export default function App() {
           <Link to="/kullanim-kosullari" className="text-slate-400 hover:text-accent-300 transition">
             Kullanım Koşulları
           </Link>
+          {adsConfigured() && (
+            <>
+              <span className="text-slate-700">•</span>
+              <button
+                type="button"
+                onClick={() => {
+                  clearAdConsent()
+                  window.dispatchEvent(new Event(AD_CONSENT_OPEN_EVENT))
+                }}
+                className="text-slate-400 hover:text-accent-300 transition"
+              >
+                Çerez tercihleri
+              </button>
+            </>
+          )}
         </div>
       </footer>
+      {adsConfigured() && <CookieConsent pathname={loc.pathname} />}
     </div>
   )
 }
