@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { clampDesc, bolumTitle, ozetTitle, vsTitle, cityUniTitle, lgsCityTitle, miEki } from './lib/seo-text.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIST = resolve(__dirname, '../dist')
@@ -37,7 +38,6 @@ const esc = (s = '') => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const boldHtml = (t) => esc(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
 const stripMd = (s = '') => String(s).replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^[*-]\s*/gm, '').replace(/\s+/g, ' ').trim()
-const clampDesc = (s, max = 158) => (s.length <= max ? s : s.slice(0, max - 3).replace(/\s+\S*$/, '') + '…')
 
 function trTitleCase(raw, shortKibris = false) {
   const s = String(raw || '').trim()
@@ -49,51 +49,6 @@ function trTitleCase(raw, shortKibris = false) {
     const f = w[0]
     return (f === 'i' ? 'İ' : f === 'ı' ? 'I' : f.toUpperCase()) + w.slice(1)
   }).join(' ')
-}
-
-function miEki(word) {
-  const low = String(word || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()
-  const v = low.match(/[aeıioöuü]/g)
-  const last = v?.[v.length - 1]
-  if (last === 'a' || last === 'ı') return 'mı'
-  if (last === 'o' || last === 'u') return 'mu'
-  if (last === 'ö' || last === 'ü') return 'mü'
-  return 'mi'
-}
-
-// Başlık yardımcıları — src/lib/seoTitle.ts ile birebir aynı tutulmalı (düz Node betiği TS içe aktaramaz).
-const TITLE_MAX = 60
-const TITLE_TRAILING_RE = /[\s|—–\-&(,]+$/
-const TITLE_DANGLING = new Set(['Taban', 've', 'vs', 'ile'])
-
-function trimDangling(s) {
-  let out = s.replace(TITLE_TRAILING_RE, '')
-  for (;;) {
-    const m = out.match(/^(.*)\s+(\S+)$/)
-    if (!m || !TITLE_DANGLING.has(m[2])) break
-    out = m[1].replace(TITLE_TRAILING_RE, '')
-  }
-  return out
-}
-
-function cutAtWord(text, max = TITLE_MAX) {
-  let out = ''
-  for (const w of String(text).trim().split(/\s+/)) {
-    const next = out ? `${out} ${w}` : w
-    if (next.length > max) break
-    out = next
-  }
-  if (!out) out = String(text).trim().slice(0, max)
-  return trimDangling(out)
-}
-
-// src/lib/seoTitle.ts → fitTitle ile birebir aynı tutulmalı.
-function fitTitle(candidates, max = TITLE_MAX) {
-  for (const c of candidates) {
-    if (c && c.length <= max) return c
-  }
-  const last = String(candidates[candidates.length - 1] || '').replace(/ \| UniSense$/, '')
-  return cutAtWord(last, max)
 }
 
 function faqBreadcrumbJsonLd({ hubName, hubPath, pageName, pagePath, faqs }) {
@@ -118,18 +73,6 @@ function faqBreadcrumbJsonLd({ hubName, hubPath, pageName, pagePath, faqs }) {
       },
     ],
   }
-}
-
-// src/lib/seoTitle.ts → bolumTitle ile birebir aynı tutulmalı.
-function bolumSeoTitle(name, yil) {
-  return fitTitle([
-    `${name} Taban Puanları ve Sıralaması ${yil} | UniSense`,
-    `${name} Taban Puanları ${yil} | UniSense`,
-    `${name} Taban Puanları ${yil}`,
-    `${name} Taban Puanları`,
-    `${name} Puanları ${yil}`,
-    name,
-  ])
 }
 
 function contentToHtml(name, content) {
@@ -430,7 +373,18 @@ const STATIC_ROUTES = {
 }
 
 const sitemapUrls = []
-const now = new Date().toISOString().slice(0, 10)
+// lastmod: yalnız veri dosyasının kendi `guncelleme` tarihi ve yalnız TAM tarihse (YYYY-MM-DD).
+// sitemaps.org XSD'si (tLastmod = xsd:date | xsd:dateTime) ay hassasiyetini (YYYY-MM) kabul etmez;
+// gün uydurulmaz. Güvenilir tam tarihi olmayan URL'e <lastmod> yazılmaz — build günü sinyali bozar.
+const DATA_DIR = resolve(__dirname, '../../backend/data/processed')
+function dataLastmod(file) {
+  try {
+    const g = JSON.parse(readFileSync(resolve(DATA_DIR, file), 'utf-8')).guncelleme
+    return /^\d{4}-\d{2}-\d{2}$/.test(g) ? g : undefined
+  } catch { return undefined }
+}
+const LGS_LASTMOD = dataLastmod('lgs_liseler.json')
+const TAKVIM_LASTMOD = dataLastmod('exam_calendar.json')
 
 for (const [path, meta] of Object.entries(STATIC_ROUTES)) {
   const jsonLd = meta.isHome
@@ -449,6 +403,7 @@ for (const [path, meta] of Object.entries(STATIC_ROUTES)) {
     loc: SITE + path,
     priority: path === '/' ? '1.0' : (path === '/gizlilik' || path === '/kullanim-kosullari') ? '0.4' : '0.8',
     changefreq: 'weekly',
+    lastmod: path === '/lgs' ? LGS_LASTMOD : path === '/takvim' ? TAKVIM_LASTMOD : undefined,
   })
 }
 
@@ -475,7 +430,7 @@ try {
   for (const g of guides) {
     const slug = slugify(g.name)
     const path = `/bolum/${slug}`
-    const title = bolumSeoTitle(g.name, TERCIH_YILI)
+    const title = bolumTitle(g.name, TERCIH_YILI)
     const desc = clampDesc(`${g.name} ${TERCIH_YILI} taban puanları, başarı sıralamaları ve kontenjanları (${g.program_count} program). Bölüm dersleri, ne iş yapar ve mezun çalışma alanları.`)
     writePage(path, pageHtml({
       title,
@@ -503,13 +458,7 @@ try {
       `<article><h1>${esc(k.baslik)}</h1><p>${esc(k.ders)} · ${esc(k.seviye)}</p>`
       + `<p>${esc(k.ozet)}</p><ul>${maddeler}</ul>`
       + `<nav aria-label="İlgili sayfalar"><a href="/ozetler">Tüm Formül Özetleri</a> · <a href="/konular">YKS Konu Takibi</a></nav></article>`
-    // src/lib/seoTitle.ts → ozetTitle ile birebir aynı tutulmalı.
-    const title = fitTitle([
-      `${k.baslik} — ${k.ders} Formül Özeti | UniSense`,
-      `${k.baslik} — Formül Özeti | UniSense`,
-      `${k.baslik} — Formül Özeti`,
-      k.baslik,
-    ])
+    const title = ozetTitle(k.baslik, k.ders)
     const desc = clampDesc(`${k.ozet} ${k.ders} (${k.konu}) temel formülleri, kuralları ve sınav ipuçları — YKS, LGS ve KPSS için ücretsiz konu özeti.`)
     const jsonLd = {
       '@context': 'https://schema.org',
@@ -560,14 +509,7 @@ try {
     const shortIl = trTitleCase(group.il, true)
     const minYuz = okullar.find((x) => x.yuzdelik != null && x.yuzdelik > 0)?.yuzdelik
     const path = `/lgs/${slug}`
-    // src/lib/seoTitle.ts → lgsCityTitle ile birebir aynı tutulmalı.
-    const title = fitTitle([
-      `${shortIl} Lise Taban Puanları & Yüzdelik ${TERCIH_YILI} | UniSense`,
-      `${shortIl} Lise Taban Puanları ${TERCIH_YILI} | UniSense`,
-      `${shortIl} LGS Liseleri ${TERCIH_YILI} | UniSense`,
-      `${shortIl} Lise Puanları | UniSense`,
-      `${shortIl} Lise Puanları ${TERCIH_YILI}`,
-    ])
+    const title = lgsCityTitle(shortIl, TERCIH_YILI)
     const desc = clampDesc(`${ilLabel} ilindeki ${okullar.length} merkezi sınavlı lisenin LGS taban puanları, Türkiye geneli yüzdelik dilimleri ve ilçelere göre lise listesi.`)
     const listItems = okullar.slice(0, 12).map((o) =>
       `<li><strong>${esc(o.okul)}</strong> (${esc(trTitleCase(o.ilce || ''))} · ${esc(TUR_AD[o.tur] || 'Lise')}) — Yüzdelik: %${o.yuzdelik ?? '—'} · Taban Puan: ${o.taban_puan != null ? Number(o.taban_puan).toFixed(2) : '—'}</li>`
@@ -593,7 +535,7 @@ try {
       ],
     })
     writePage(path, pageHtml({ title, description: desc, path, contentHtml, jsonLd }))
-    sitemapUrls.push({ loc: SITE + path, priority: '0.7', changefreq: 'monthly' })
+    sitemapUrls.push({ loc: SITE + path, priority: '0.7', changefreq: 'monthly', lastmod: LGS_LASTMOD })
     lgsIlCount++
   }
 } catch (e) {
@@ -663,14 +605,7 @@ try {
       .slice(0, 15)
 
     const path = `/universiteler/${slug}`
-    // src/lib/seoTitle.ts → cityUniTitle ile birebir aynı tutulmalı.
-    const title = fitTitle([
-      `${shortCity} Üniversiteleri ve Taban Puanları ${TERCIH_YILI} | UniSense`,
-      `${shortCity} Üniversiteleri & Puanlar ${TERCIH_YILI} | UniSense`,
-      `${shortCity} Üniversiteleri ${TERCIH_YILI} | UniSense`,
-      `${shortCity} Üniversiteleri | UniSense`,
-      `${shortCity} Üniversiteleri ${TERCIH_YILI}`,
-    ])
+    const title = cityUniTitle(shortCity, TERCIH_YILI)
     const desc = clampDesc(`${cityLabel} ilindeki ${unis.length} üniversite (${devlet} devlet, ${vakif} vakıf) ve ${cityDepts.length} lisans/önlisans programının YÖK Atlas referans taban puanları.`)
     const uniLis = unis.map((u) => `<li><strong>${esc(u.name)}</strong> (${String(u.type || '').toUpperCase().startsWith('DEVLET') ? 'Devlet' : 'Vakıf'}) · ${u.department_count || 0} program</li>`).join('')
     const progLis = topProgs.map(({ d, r, u }) => `<li>${esc(d.group_name || d.name)} — ${esc(u?.name || '')} (Taban: ${r?.base_score != null ? Number(r.base_score).toFixed(2) : '—'})</li>`).join('')
@@ -737,18 +672,13 @@ try {
     const sa = sideStats(slugA, ga)
     const sb = sideStats(slugB, gb)
     const path = `/bolum-karsilastir/${slugA}-vs-${slugB}`
-    // src/lib/seoTitle.ts → vsTitle ile birebir aynı tutulmalı.
     const soruVs = `${sa.name} ${miEki(sa.name)} ${sb.name} ${miEki(sb.name)}?`
-    const title = fitTitle([
-      `${soruVs} ${TERCIH_YILI} | UniSense`,
-      `${soruVs} | UniSense`,
-      `${sa.name} vs ${sb.name} (${TERCIH_YILI}) | UniSense`,
-      `${sa.name} vs ${sb.name} | UniSense`,
-      `${sa.name} vs ${sb.name}`,
-    ])
-    const desc = clampDesc(`${sa.name} (${sa.count} program) ve ${sb.name} (${sb.count} program) bölümlerinin taban sıralamaları, kontenjanları ve kariyer alanları karşılaştırması.`)
+    const title = vsTitle(sa.name, sb.name, TERCIH_YILI, soruVs)
+    // Meta açıklama kısaltılır; sayfa gövdesindeki paragraf tam metni gösterir.
+    const descFull = `${sa.name} (${sa.count} program) ve ${sb.name} (${sb.count} program) bölümlerinin taban sıralamaları, kontenjanları ve kariyer alanları karşılaştırması.`
+    const desc = clampDesc(descFull)
     const h1 = `${sa.name} ${miEki(sa.name)} ${sb.name} ${miEki(sb.name)}?`
-    const contentHtml = `<main><h1>${esc(h1)}</h1><p>${esc(desc)}</p><ul><li><strong>${esc(sa.name)}:</strong> ${sa.count} program · En iyi taban sıra: ${sa.bestRank ?? '—'} · Toplam kontenjan: ${sa.quota}</li><li><strong>${esc(sb.name)}:</strong> ${sb.count} program · En iyi taban sıra: ${sb.bestRank ?? '—'} · Toplam kontenjan: ${sb.quota}</li></ul><p>${esc(sa.summary)}</p><p>${esc(sb.summary)}</p><nav aria-label="İlgili sayfalar"><a href="/bolum/${slugA}">${esc(sa.name)} Rehberi</a> · <a href="/bolum/${slugB}">${esc(sb.name)} Rehberi</a> · <a href="/bolum-karsilastir">Tüm Karşılaştırmalar</a></nav></main>`
+    const contentHtml = `<main><h1>${esc(h1)}</h1><p>${esc(descFull)}</p><ul><li><strong>${esc(sa.name)}:</strong> ${sa.count} program · En iyi taban sıra: ${sa.bestRank ?? '—'} · Toplam kontenjan: ${sa.quota}</li><li><strong>${esc(sb.name)}:</strong> ${sb.count} program · En iyi taban sıra: ${sb.bestRank ?? '—'} · Toplam kontenjan: ${sb.quota}</li></ul><p>${esc(sa.summary)}</p><p>${esc(sb.summary)}</p><nav aria-label="İlgili sayfalar"><a href="/bolum/${slugA}">${esc(sa.name)} Rehberi</a> · <a href="/bolum/${slugB}">${esc(sb.name)} Rehberi</a> · <a href="/bolum-karsilastir">Tüm Karşılaştırmalar</a></nav></main>`
     const jsonLd = faqBreadcrumbJsonLd({
       hubName: 'Bölüm Karşılaştırma',
       hubPath: '/bolum-karsilastir',
@@ -775,7 +705,7 @@ try {
 
 // --- Sitemap ---
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  sitemapUrls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${now}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n') +
+  sitemapUrls.map((u) => `  <url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join('\n') +
   `\n</urlset>\n`
 
 writeFileSync(resolve(DIST, 'sitemap.xml'), sitemap, 'utf-8')

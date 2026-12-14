@@ -11,7 +11,7 @@ import { watchLgsTercih, addToLgsTercih, removeFromLgsTercih, lgsTercihKey } fro
 import { MAX_LGS_TERCIH } from '@/services/constants'
 import { TERCIH_YILI } from '../lib/donem'
 import { trTitleCase } from '../lib/trFormat'
-import { lgsCityTitle } from '../lib/seoTitle'
+import { lgsCityTitle, clampDesc, ilAdiFromSlug } from '../lib/seoTitle'
 
 const TUR_STIL = {
   fen:            { label: 'Fen',            cls: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
@@ -462,6 +462,7 @@ export default function LGS() {
   const [ilData, setIlData] = useState<any>(null)
   const [ilLoading, setIlLoading] = useState(false)
   const [ilError, setIlError] = useState('')
+  const [ilNotFound, setIlNotFound] = useState(false)
   const [ilceFiltre, setIlceFiltre] = useState('')
   const [turFiltre, setTurFiltre] = useState('ALL')
   const { user } = useAuth()
@@ -478,16 +479,22 @@ export default function LGS() {
     if (!ilSlug) {
       setIlData(null)
       setIlError('')
+      setIlNotFound(false)
       return
     }
     let cancelled = false
     setIlLoading(true)
     setIlError('')
+    setIlNotFound(false)
     setIlceFiltre('')
     setTurFiltre('ALL')
     apiFetch(`/api/v1/lgs/il/${encodeURIComponent(ilSlug)}`)
       .then((d) => { if (!cancelled) setIlData(d) })
-      .catch((e) => { if (!cancelled) setIlError(e?.status === 404 ? 'Bu il için LGS lise verisi bulunamadı.' : (e?.message || 'Veri alınamadı')) })
+      .catch((e) => {
+        if (cancelled) return
+        setIlNotFound(e?.status === 404)
+        setIlError(e?.status === 404 ? 'Bu il için LGS lise verisi bulunamadı.' : (e?.message || 'Veri alınamadı'))
+      })
       .finally(() => { if (!cancelled) setIlLoading(false) })
     return () => { cancelled = true }
   }, [ilSlug])
@@ -540,16 +547,19 @@ export default function LGS() {
     })
   }, [ilData, ilceFiltre, turFiltre])
 
-  const displayIl = trTitleCase(ilData?.il || ilSlug || '')
+  // Veri gelmeden geçici ad: slug yerine TR_ILLER'den Türkçe karakterli ad ("adiyaman" → "Adıyaman").
+  const ilName = ilData?.il || (ilSlug ? ilAdiFromSlug(ilSlug) : '')
+  const displayIl = trTitleCase(ilName)
 
   return (
     <>
       <BackgroundScene />
       {ilSlug ? (
         <Seo
-          title={lgsCityTitle(trTitleCase(ilData?.il || ilSlug || '', { shortKibris: true }), TERCIH_YILI)}
-          description={`${displayIl} ilindeki Fen, Anadolu, Sosyal Bilimler ve İmam Hatip liselerinin LGS taban puanları, Türkiye geneli yüzdelik dilimleri ve ilçelere göre lise listesi.`}
+          title={lgsCityTitle(trTitleCase(ilName, { shortKibris: true }), TERCIH_YILI)}
+          description={clampDesc(`${displayIl} ilindeki Fen, Anadolu, Sosyal Bilimler ve İmam Hatip liselerinin LGS taban puanları, yüzdelik dilimleri ve ilçelere göre lise listesi.`)}
           path={`/lgs/${ilSlug}`}
+          noindex={ilNotFound}
         />
       ) : (
         <Seo

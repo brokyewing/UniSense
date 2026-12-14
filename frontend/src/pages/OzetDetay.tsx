@@ -4,7 +4,7 @@ import { ArrowLeft, Loader2, BookMarked } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
-import { ozetTitle } from '../lib/seoTitle'
+import { ozetTitle, clampDesc } from '../lib/seoTitle'
 
 // Tek formül/özet kartının kalıcı sayfası — paylaşılabilir + SEO landing.
 // Prerender bu rotayı içerik gömülü statik HTML olarak da üretir (crawler için).
@@ -13,15 +13,17 @@ export default function OzetDetay() {
   const [kart, setKart] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  // Gerçek "kayıt yok" (yanıt geldi, slug listede yok) — yalnız bu durumda noindex; ağ/5xx hatasında DEĞİL.
+  const [missing, setMissing] = useState(false)
 
   useEffect(() => {
     let live = true
-    setLoading(true); setNotFound(false)
+    setLoading(true); setNotFound(false); setMissing(false)
     apiFetch('/api/v1/ozet-kartlar')
       .then((d) => {
         if (!live) return
         const k = (d.kartlar || []).find((x: any) => x.slug === slug)
-        if (k) setKart(k); else setNotFound(true)
+        if (k) setKart(k); else { setNotFound(true); setMissing(true) }
       })
       .catch(() => { if (live) setNotFound(true) })
       .finally(() => { if (live) setLoading(false) })
@@ -34,9 +36,10 @@ export default function OzetDetay() {
       {kart && (() => {
         const seoT = ozetTitle(kart.baslik, kart.ders)
         const rawD = `${kart.ozet} ${kart.ders} (${kart.konu}) temel formülleri, kuralları ve sınav ipuçları — YKS, LGS ve KPSS için ücretsiz konu özeti.`
-        const seoD = rawD.length <= 158 ? rawD : rawD.slice(0, 155).replace(/\s+\S*$/, '') + '…'
+        const seoD = clampDesc(rawD)
         return <Seo title={seoT} description={seoD} path={`/ozet/${slug}`} />
       })()}
+      {!kart && missing && <Seo title="Özet Bulunamadı | UniSense" path={`/ozet/${slug}`} noindex />}
       <div className="space-y-4">
         <Link to="/ozetler" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-amber-300">
           <ArrowLeft size={15} /> Tüm formül özetleri

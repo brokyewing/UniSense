@@ -1,6 +1,6 @@
 // Tercih dönemi (pazarlama) yılı — TEK merkezden.
 // Eylül'den itibaren siteler bir SONRAKİ yılın dönemini pazarlar
-// ("2027 Tercih Dönemi" Ekim 2026'da başlar). Build/çalışma anında hesaplanır;
+// (Eylül 2026'dan itibaren "2027 Tercih Dönemi"; kod `getMonth() >= 8` = Eylül). Build/çalışma anında hesaplanır;
 // her deploy'da kendini günceller — yıllık elle string düzeltme gerekmez.
 // NOT: VERİ yılları (taban puan "2025" gibi) buradan DEĞİL, API yanıtlarındaki
 // yil/data_yili alanlarından gelir.

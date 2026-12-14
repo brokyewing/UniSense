@@ -13,11 +13,11 @@ describe('bolumTitle', () => {
     expect(bolumTitle('Almanca Mütercim ve Tercümanlık', 2027)).toBe('Almanca Mütercim ve Tercümanlık Taban Puanları 2027')
   })
 
-  it('asılı "Taban" biten uzun adlarda puan ekini bırakıp adı tam verir', () => {
+  it('puan eki sığmayan uzun adlarda eki bırakıp adı yılla tam verir (asılı "Taban" yok)', () => {
     expect(bolumTitle('Bilgisayar ve Öğretim Teknolojileri Öğretmenliği', 2027))
-      .toBe('Bilgisayar ve Öğretim Teknolojileri Öğretmenliği')
+      .toBe('Bilgisayar ve Öğretim Teknolojileri Öğretmenliği 2027')
     expect(bolumTitle('Çevresel Ölçüm ve İzleme Sistemleri Teknikerliği', 2027))
-      .toBe('Çevresel Ölçüm ve İzleme Sistemleri Teknikerliği')
+      .toBe('Çevresel Ölçüm ve İzleme Sistemleri Teknikerliği 2027')
   })
 
   it('"Taban Puanları" sığmazsa "Puanları <yıl>" basamağını dener', () => {

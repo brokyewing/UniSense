@@ -10,7 +10,7 @@ import { apiFetch } from '../lib/api'
 import { safeHref } from '../lib/safeUrl'
 import { TERCIH_YILI } from '../lib/donem'
 import { trTitleCase } from '../lib/trFormat'
-import { cityUniTitle } from '../lib/seoTitle'
+import { cityUniTitle, clampDesc, ilAdiFromSlug } from '../lib/seoTitle'
 
 export default function Universiteler() {
   const { ilSlug } = useParams<{ ilSlug?: string }>()
@@ -18,6 +18,7 @@ export default function Universiteler() {
   const [cityDetail, setCityDetail] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notFound, setNotFound] = useState(false)
   const [q, setQ] = useState('')
   const [tur, setTur] = useState<'ALL' | 'DEVLET' | 'VAKIF'>('ALL')
 
@@ -25,10 +26,15 @@ export default function Universiteler() {
     let cancelled = false
     setLoading(true)
     setError('')
+    setNotFound(false)
     if (ilSlug) {
       apiFetch(`/api/v1/universiteler/${encodeURIComponent(ilSlug)}`)
         .then((d) => { if (!cancelled) setCityDetail(d) })
-        .catch((e) => { if (!cancelled) setError(e?.status === 404 ? 'Bu şehir için üniversite kaydı bulunamadı.' : (e?.message || 'Veri alınamadı')) })
+        .catch((e) => {
+          if (cancelled) return
+          setNotFound(e?.status === 404)
+          setError(e?.status === 404 ? 'Bu şehir için üniversite kaydı bulunamadı.' : (e?.message || 'Veri alınamadı'))
+        })
         .finally(() => { if (!cancelled) setLoading(false) })
     } else {
       setCityDetail(null)
@@ -60,15 +66,18 @@ export default function Universiteler() {
   }, [cityDetail, tur])
 
   if (ilSlug) {
-    const displayCity = trTitleCase(cityDetail?.city || ilSlug)
-    const shortCity = trTitleCase(cityDetail?.city || ilSlug, { shortKibris: true })
+    // Veri gelmeden geçici ad: slug yerine TR_ILLER'den Türkçe karakterli ad ("adiyaman" → "Adıyaman").
+    const cityName = cityDetail?.city || ilAdiFromSlug(ilSlug)
+    const displayCity = trTitleCase(cityName)
+    const shortCity = trTitleCase(cityName, { shortKibris: true })
     const seoTitle = cityUniTitle(shortCity, TERCIH_YILI)
-    const seoDesc = `${displayCity} ilindeki devlet ve vakıf üniversiteleri, fakülteleri ve en yüksek YKS taban puanlı bölümleri — geçmiş yıl YÖK Atlas referans verileri.`
+    const seoDesc = clampDesc(`${displayCity} ilindeki devlet ve vakıf üniversiteleri, fakülteleri ve en yüksek YKS taban puanlı bölümleri — geçmiş yıl YÖK Atlas referans verileri.`)
 
     return (
       <>
         <BackgroundScene />
-        <Seo title={seoTitle} description={seoDesc} path={`/universiteler/${ilSlug}`} />
+        {/* Soft-404 önleme: yalnız gerçek 404'te noindex; ağ/5xx hatasında yok. */}
+        <Seo title={seoTitle} description={seoDesc} path={`/universiteler/${ilSlug}`} noindex={notFound} />
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Link to="/universiteler" className="btn-ghost text-xs inline-flex items-center gap-1.5">
@@ -248,7 +257,7 @@ export default function Universiteler() {
       <BackgroundScene />
       <Seo
         title={`81 İlde Üniversiteler ve Taban Puanları ${TERCIH_YILI} | UniSense`}
-        description="Türkiye'deki 81 il ve KKTC üniversiteleri: şehir şehir devlet ve vakıf üniversite sayıları, program rehberi ve YKS taban puanları."
+        description={clampDesc("Türkiye'deki 81 il ve KKTC üniversiteleri: şehir şehir devlet ve vakıf üniversite sayıları, program rehberi ve YKS taban puanları.")}
         path="/universiteler"
       />
       <div className="space-y-6">

@@ -8,7 +8,7 @@ import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
 import { TERCIH_YILI } from '../lib/donem'
 import { miEki, POPULAR_VS_SLUGS } from '../lib/trFormat'
-import { vsTitle } from '../lib/seoTitle'
+import { vsTitle, clampDesc } from '../lib/seoTitle'
 
 function fmtRank(n: number | null | undefined): string {
   return n != null ? Number(n).toLocaleString('tr-TR') : '—'
@@ -23,6 +23,7 @@ export default function BolumVs() {
   const [detail, setDetail] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notFound, setNotFound] = useState(false)
   const [pickA, setPickA] = useState('bilgisayar-muhendisligi')
   const [pickB, setPickB] = useState('yazilim-muhendisligi')
 
@@ -30,10 +31,15 @@ export default function BolumVs() {
     let cancelled = false
     setLoading(true)
     setError('')
+    setNotFound(false)
     if (vsSlug) {
       apiFetch(`/api/v1/bolum-karsilastir/${encodeURIComponent(vsSlug)}`)
         .then((d) => { if (!cancelled) setDetail(d) })
-        .catch((e) => { if (!cancelled) setError(e?.status === 404 ? 'Karşılaştırılacak bölüm çifti bulunamadı.' : (e?.message || 'Veri alınamadı')) })
+        .catch((e) => {
+          if (cancelled) return
+          setNotFound(e?.status === 404)
+          setError(e?.status === 404 ? 'Karşılaştırılacak bölüm çifti bulunamadı.' : (e?.message || 'Veri alınamadı'))
+        })
         .finally(() => { if (!cancelled) setLoading(false) })
     } else {
       setDetail(null)
@@ -62,14 +68,16 @@ export default function BolumVs() {
     const title = a && b
       ? vsTitle(a.name, b.name, TERCIH_YILI, `${a.name} ${miEki(a.name)} ${b.name} ${miEki(b.name)}?`)
       : `Bölüm Karşılaştırma ${TERCIH_YILI} | UniSense`
-    const desc = a && b
+    const desc = clampDesc(a && b
       ? `${a.name} ile ${b.name} bölümlerini taban sıralama, kontenjan, devlet/vakıf programı ve iş alanları açısından yan yana karşılaştır.`
-      : 'İki üniversite bölümünü taban puanları, başarı sıralamaları ve mezun çalışma alanlarına göre karşılaştır.'
+      : 'İki üniversite bölümünü taban puanları, başarı sıralamaları ve mezun çalışma alanlarına göre karşılaştır.')
+    // Soft-404 önleme: yalnız gerçek 404 / kayıt yok; ağ-5xx hatasında noindex YOK.
+    const gone = notFound || (!loading && !error && (!a || !b))
 
     return (
       <>
         <BackgroundScene />
-        <Seo title={title} description={desc} path={`/bolum-karsilastir/${vsSlug}`} />
+        <Seo title={title} description={desc} path={`/bolum-karsilastir/${vsSlug}`} noindex={gone} />
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Link to="/bolum-karsilastir" className="btn-ghost text-xs inline-flex items-center gap-1.5">

@@ -6,7 +6,7 @@ import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
 import { POPULAR_VS_SLUGS, miEki } from '../lib/trFormat'
 import { TERCIH_YILI } from '../lib/donem'
-import { bolumTitle } from '../lib/seoTitle'
+import { bolumTitle, clampDesc } from '../lib/seoTitle'
 
 /** Basit markdown → JSX: **kalın**, * madde, satır başlıkları. AI içeriği hafif biçimli. */
 function renderContent(content: any) {
@@ -50,15 +50,20 @@ export default function BolumDetay() {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notFound, setNotFound] = useState(false)
   const [il, setIl] = useState('')
   const [tur, setTur] = useState('all')
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true); setError('')
+    setLoading(true); setError(''); setNotFound(false)
     apiFetch(`/api/v1/bolum/${slug}`)
       .then((d) => { if (!cancelled) setData(d) })
-      .catch((e) => { if (!cancelled) setError(e.status === 404 ? 'Bu bölüm için henüz rehber yok.' : e.message) })
+      .catch((e) => {
+        if (cancelled) return
+        setNotFound(e.status === 404)
+        setError(e.status === 404 ? 'Bu bölüm için henüz rehber yok.' : e.message)
+      })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [slug])
@@ -76,16 +81,17 @@ export default function BolumDetay() {
   if (loading) return <div className="text-center py-16"><Loader2 className="animate-spin mx-auto text-accent-400" /></div>
   if (error) return (
     <div className="max-w-2xl mx-auto card text-center py-10">
+      {/* Soft-404 önleme: yalnız gerçek 404'te noindex; ağ/5xx hatasında dizin durumu korunur. */}
+      <Seo title={notFound ? 'Bölüm Bulunamadı | UniSense' : undefined} path={`/bolum/${slug}`} noindex={notFound} />
       <p className="text-slate-300 mb-4">{error}</p>
       <Link to="/bolum" className="btn-ghost inline-flex items-center gap-2"><ArrowLeft size={14} /> Bölüm Rehberine Dön</Link>
     </div>
   )
 
   const tabanlilar = programs.filter((p: any) => p.base_score != null)
-  const yil = data.data_yili ? Number(data.data_yili) + 1 : 2027
   const seoTitle = bolumTitle(data.name, TERCIH_YILI)
-  const rawDesc = `${data.name} ${yil} taban puanları, başarı sıralamaları ve kontenjanları (${data.program_count} program). Bölüm dersleri, ne iş yapar ve mezun çalışma alanları.`
-  const seoDesc = rawDesc.length <= 158 ? rawDesc : rawDesc.slice(0, 155).replace(/\s+\S*$/, '') + '…'
+  const rawDesc = `${data.name} ${TERCIH_YILI} taban puanları, başarı sıralamaları ve kontenjanları (${data.program_count} program). Bölüm dersleri, ne iş yapar ve mezun çalışma alanları.`
+  const seoDesc = clampDesc(rawDesc)
   const cleanSummary = String(data.content || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^[*-]\s*/gm, '').replace(/\s+/g, ' ').trim().slice(0, 320) || seoDesc
   const bolumLd = {
     '@context': 'https://schema.org',
@@ -103,7 +109,7 @@ export default function BolumDetay() {
         mainEntity: [
           {
             '@type': 'Question',
-            name: `${data.name} taban puanları ve başarı sıralaması ${yil} nedir?`,
+            name: `${data.name} taban puanları ve başarı sıralaması ${TERCIH_YILI} nedir?`,
             acceptedAnswer: {
               '@type': 'Answer',
               text: `Türkiye genelinde ${data.name} eğitimi veren ${data.program_count} üniversite programının güncel YÖK Atlas ve ÖSYM taban puanlarını, başarı sıralamalarını ve kontenjanlarını UniSense üzerinde karşılaştırabilirsiniz.`,
