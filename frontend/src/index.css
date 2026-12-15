@@ -73,6 +73,48 @@
    BASE
    ========================================================= */
 
+/* Inter yüklenmeden önceki yedek yazı tipleri: Arial (Windows/macOS/iOS) ve Roboto (Android)
+   Inter ölçülerine yaklaştırılır; web yazı tipi gelince metin yeniden satıra sarılıp
+   düzen kaymasın (CLS). 400 ve 700 yüzleri ayrı: kalın metin sentetik kalın çizilmesin.
+   Formül (capsize): ascent = Inter 96,875% / size-adjust; descent = Inter 24,12% / size-adjust.
+   size-adjust değerleri Türkçe metin genişliği ölçümünden. */
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 400;
+  src: local('Arial'), local('ArialMT'), local('Helvetica');
+  size-adjust: 105.4%;
+  ascent-override: 91.9%;
+  descent-override: 22.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  font-weight: 700;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold');
+  size-adjust: 99.6%;
+  ascent-override: 97.3%;
+  descent-override: 24.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback R';
+  font-weight: 400;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 106.9%;
+  ascent-override: 90.6%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback R';
+  font-weight: 700;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  size-adjust: 106.4%;
+  ascent-override: 91.0%;
+  descent-override: 22.7%;
+  line-gap-override: 0%;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -360,6 +402,13 @@
 }
 
 @layer utilities {
+  /* Ana içerik en az bir ekran yüksekliği: yükleniyor→içerik geçişinde footer
+     ilk ekranın dışında kalır, içerik gelince görünür bir yer değiştirmesi olmaz. */
+  .min-h-main {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+
   .text-balance {
     text-wrap: balance;
   }

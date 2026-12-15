@@ -335,7 +335,7 @@ export default function App() {
         </nav>
       </header>
 
-      <main className="flex-1 w-full px-3 sm:px-4 md:px-6 xl:px-8 3xl:px-12 py-4 sm:py-6 md:py-8 relative z-10">
+      <main className={`flex-1 ${loc.pathname.replace(/\/+$/, '') === '/arama' ? '' : 'min-h-main'} w-full px-3 sm:px-4 md:px-6 xl:px-8 3xl:px-12 py-4 sm:py-6 md:py-8 relative z-10`}>
         {adsConfigured() ? (
           <div className="flex gap-4">
             <AdRail pathname={loc.pathname} />
