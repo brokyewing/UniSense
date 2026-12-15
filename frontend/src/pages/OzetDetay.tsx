@@ -6,29 +6,40 @@ import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
 import { ozetTitle, clampDesc } from '../lib/seoTitle'
 
+// Bir slug için gelen yanıt: kart bulundu, gerçek "kayıt yok" (missing) ya da ağ/5xx hatası (ikisi de değil).
+// Sonuç hangi slug için geldiğini taşır; böylece SPA'da slug değişince bayat durum gösterilmez.
+type Sonuc = { slug: string | undefined; kart: any | null; missing: boolean }
+
 // Tek formül/özet kartının kalıcı sayfası — paylaşılabilir + SEO landing.
 // Prerender bu rotayı içerik gömülü statik HTML olarak da üretir (crawler için).
 export default function OzetDetay() {
   const { slug } = useParams()
-  const [kart, setKart] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-  // Gerçek "kayıt yok" (yanıt geldi, slug listede yok) — yalnız bu durumda noindex; ağ/5xx hatasında DEĞİL.
-  const [missing, setMissing] = useState(false)
+  const [sonuc, setSonuc] = useState<Sonuc | null>(null)
+  // Yalnız GÜNCEL slug'ın sonucu geçerlidir; değilse yükleniyor sayılır.
+  const cur = sonuc && sonuc.slug === slug ? sonuc : null
+  const kart = cur?.kart ?? null
+  // Gerçek "kayıt yok" (yanıt geldi, slug listede yok) - yalnız bu durumda noindex; ağ/5xx hatasında DEĞİL.
+  const missing = !!cur?.missing
+  const loading = !cur
+  const notFound = !!cur && !kart
+  // Kartlar (kart.ilgili) başlık göstermek için listeyi de tutar.
+  const [tumu, setTumu] = useState<any[]>([])
 
   useEffect(() => {
     let live = true
-    setLoading(true); setNotFound(false); setMissing(false)
     apiFetch('/api/v1/ozet-kartlar')
       .then((d) => {
         if (!live) return
-        const k = (d.kartlar || []).find((x: any) => x.slug === slug)
-        if (k) setKart(k); else { setNotFound(true); setMissing(true) }
+        const liste: any[] = d.kartlar || []
+        const k = liste.find((x: any) => x.slug === slug)
+        setTumu(liste)
+        setSonuc({ slug, kart: k || null, missing: !k })
       })
-      .catch(() => { if (live) setNotFound(true) })
-      .finally(() => { if (live) setLoading(false) })
+      .catch(() => { if (live) setSonuc({ slug, kart: null, missing: false }) })
     return () => { live = false }
   }, [slug])
+
+  const baslikOf = (s: string) => tumu.find((x: any) => x.slug === s)?.baslik
 
   return (
     <>
@@ -39,7 +50,16 @@ export default function OzetDetay() {
         const seoD = clampDesc(rawD)
         return <Seo title={seoT} description={seoD} path={`/ozet/${slug}`} />
       })()}
-      {!kart && missing && <Seo title="Özet Bulunamadı | UniSense" path={`/ozet/${slug}`} noindex />}
+      {/* Seo head'i kalıcı değiştirir (temizlik yok): kart yoksa da güncel slug için render edilir ki bayat robots/başlık kalmasın.
+          Yalnız gerçek "kayıt yok" noindex alır; ağ hatasında index kalır. */}
+      {/* Ağ hatasında başlık/açıklama verilmez: prerender'ın başlığı ezilmez, robots index kalır. */}
+      {notFound && (
+        <Seo
+          title={missing ? 'Özet Bulunamadı | UniSense' : undefined}
+          path={`/ozet/${slug}`}
+          noindex={missing}
+        />
+      )}
       <div className="space-y-4">
         <Link to="/ozetler" className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-amber-300">
           <ArrowLeft size={15} /> Tüm formül özetleri
@@ -49,7 +69,9 @@ export default function OzetDetay() {
           <div className="text-center py-10"><Loader2 className="animate-spin mx-auto text-amber-400" /></div>
         ) : notFound ? (
           <div className="card text-center py-8">
-            <p className="text-sm text-slate-400">Bu özet bulunamadı.</p>
+            <p className="text-sm text-slate-400">
+              {missing ? 'Bu özet bulunamadı.' : 'Bu özet şu an yüklenemedi. Biraz sonra tekrar dene.'}
+            </p>
             <Link to="/ozetler" className="text-amber-300 text-sm">← Formül özetlerine dön</Link>
           </div>
         ) : (
@@ -66,6 +88,58 @@ export default function OzetDetay() {
                 <li key={i} className="text-[14px] font-mono text-slate-100 bg-white/[0.03] border border-white/8 rounded-lg px-3 py-2">{m}</li>
               ))}
             </ul>
+
+            {kart.aciklama?.length > 0 && (
+              <section className="mt-6">
+                <h2 className="text-lg font-display font-bold text-white mb-2">Konu anlatımı</h2>
+                <div className="space-y-3">
+                  {kart.aciklama.map((p: string, i: number) => (
+                    <p key={i} className="text-sm text-slate-300 leading-relaxed">{p}</p>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {kart.ornekler?.length > 0 && (
+              <section className="mt-6">
+                <h2 className="text-lg font-display font-bold text-white mb-2">Çözümlü örnekler</h2>
+                <div className="space-y-3">
+                  {kart.ornekler.map((o: any, i: number) => (
+                    <div key={i} className="bg-white/[0.03] border border-white/8 rounded-lg px-3 py-3">
+                      <h3 className="text-sm font-semibold text-amber-300 mb-1">Örnek {i + 1}</h3>
+                      <p className="text-sm text-slate-100">{o.soru}</p>
+                      <ol className="list-decimal list-inside mt-2 space-y-1 text-sm text-slate-300">
+                        {(o.cozum || []).map((s: string, j: number) => <li key={j}>{s}</li>)}
+                      </ol>
+                      <p className="mt-2 text-sm text-white"><strong>Cevap:</strong> {o.cevap}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {kart.sik_hatalar?.length > 0 && (
+              <section className="mt-6">
+                <h2 className="text-lg font-display font-bold text-white mb-2">Sık yapılan hatalar</h2>
+                <ul className="list-disc list-inside space-y-1 text-sm text-slate-300">
+                  {kart.sik_hatalar.map((h: string, i: number) => <li key={i}>{h}</li>)}
+                </ul>
+              </section>
+            )}
+
+            {kart.ilgili?.length > 0 && (
+              <section className="mt-6">
+                <h2 className="text-lg font-display font-bold text-white mb-2">İlgili özetler</h2>
+                <ul className="space-y-1 text-sm">
+                  {kart.ilgili.map((s: string) => (
+                    <li key={s}>
+                      <Link to={`/ozet/${s}`} className="text-amber-300 hover:underline">{baslikOf(s) || s}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             <div className="text-[11px] text-slate-600 mt-4">
               Temel formül seçkisidir — her zaman kendi kaynağınla teyit et.
             </div>

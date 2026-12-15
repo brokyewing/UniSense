@@ -451,12 +451,24 @@ let ozetCount = 0
 try {
   const ozetPath = resolve(__dirname, '../../backend/data/processed/ozet_kartlar.json')
   const ozet = JSON.parse(readFileSync(ozetPath, 'utf-8'))
+  const baslikBySlug = new Map((ozet.kartlar || []).map((x) => [x.slug, x.baslik]))
   for (const k of (ozet.kartlar || [])) {
     const path = `/ozet/${k.slug}`
     const maddeler = (k.maddeler || []).map((m) => `<li>${esc(m)}</li>`).join('')
+    // Yeni alanlar isteğe bağlıdır: alan yoksa bölüm hiç çıkmaz (istemci OzetDetay ile aynı sıra).
+    const aciklama = (k.aciklama || []).length
+      ? `<h2>Konu anlatımı</h2>${k.aciklama.map((p) => `<p>${esc(p)}</p>`).join('')}` : ''
+    const ornekler = (k.ornekler || []).length
+      ? `<h2>Çözümlü örnekler</h2>${k.ornekler.map((o, i) =>
+        `<h3>Örnek ${i + 1}</h3><p>${esc(o.soru)}</p><ol>${(o.cozum || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p><strong>Cevap:</strong> ${esc(o.cevap)}</p>`).join('')}` : ''
+    const hatalar = (k.sik_hatalar || []).length
+      ? `<h2>Sık yapılan hatalar</h2><ul>${k.sik_hatalar.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''
+    const ilgili = (k.ilgili || []).length
+      ? `<h2>İlgili özetler</h2><ul>${k.ilgili.map((s) => `<li><a href="/ozet/${esc(s)}">${esc(baslikBySlug.get(s) || s)}</a></li>`).join('')}</ul>` : ''
     const contentHtml =
       `<article><h1>${esc(k.baslik)}</h1><p>${esc(k.ders)} · ${esc(k.seviye)}</p>`
       + `<p>${esc(k.ozet)}</p><ul>${maddeler}</ul>`
+      + aciklama + ornekler + hatalar + ilgili
       + `<nav aria-label="İlgili sayfalar"><a href="/ozetler">Tüm Formül Özetleri</a> · <a href="/konular">YKS Konu Takibi</a></nav></article>`
     const title = ozetTitle(k.baslik, k.ders)
     const desc = clampDesc(`${k.ozet} ${k.ders} (${k.konu}) temel formülleri, kuralları ve sınav ipuçları — YKS, LGS ve KPSS için ücretsiz konu özeti.`)

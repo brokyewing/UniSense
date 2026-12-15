@@ -50,7 +50,7 @@ describe('soft-404: yalnız gerçek 404\'te noindex', () => {
   it('OzetDetay: ağ hatasında noindex YOK', async () => {
     apiFetch.mockRejectedValue(new Error('Failed to fetch'))
     renderAt('/ozet/x', '/ozet/:slug', <OzetDetay />)
-    await screen.findByText('Bu özet bulunamadı.')
+    await screen.findByText('Bu özet şu an yüklenemedi. Biraz sonra tekrar dene.')
     expect(robots()).not.toBe('noindex, nofollow')
   })
 
