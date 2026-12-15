@@ -5,34 +5,29 @@ import {
   AD_CONSENT_KEY,
   AD_VIEWPORT_QUERY,
   adScriptLoaded,
+  adsConfigured,
   getAdConsent,
   isWideViewport,
   shouldShowAds,
   type AdConsent,
 } from '../lib/ads'
-import { getAdContentPath, hasAdContent, subscribeAdContent } from '../lib/adContent'
-
-type AdsByGoogle = unknown[] & { requestNonPersonalizedAds?: number }
-
-declare global {
-  interface Window {
-    adsbygoogle?: AdsByGoogle
-  }
-}
-
-// Aynı <ins> için en fazla bir push (StrictMode çift effect'ine karşı).
-const pushed = new WeakSet<Element>()
-
-function loadScript(client: string) {
-  if (adScriptLoaded()) return
-  const s = document.createElement('script')
-  s.async = true
-  s.crossOrigin = 'anonymous'
-  s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`
-  document.head.appendChild(s)
-}
+import {
+  adPushed,
+  adServedByOther,
+  getAdContentPath,
+  getAdServed,
+  hasAdContent,
+  requestAd,
+  subscribeAdContent,
+} from '../lib/adContent'
 
 export default function AdRail({ pathname }: { pathname: string }) {
+  // Dış koruma: bayrak kapalıyken iç bileşen bağlanmaz (dinleyici/abonelik kaydı yok).
+  if (!adsConfigured()) return null
+  return <AdRailBody pathname={pathname} />
+}
+
+function AdRailBody({ pathname }: { pathname: string }) {
   const [consent, setConsent] = useState<AdConsent | null>(() => getAdConsent())
   const [wide, setWide] = useState<boolean>(() => isWideViewport())
   const insRef = useRef<HTMLModElement>(null)
@@ -74,17 +69,26 @@ export default function AdRail({ pathname }: { pathname: string }) {
   // ziyareti "harcanmış" sayılır; rıza yeniden verilse de aynı yolda yeni <ins>/push olmaz.
   const [spentPath, setSpentPath] = useState<string | null>(null)
   if (spentPath !== null && spentPath !== pathname) setSpentPath(null)
-  const eligible = shouldShowAds({ pathname, consent }) && hasAdContent(pathname, contentPath)
+  const consentOk = shouldShowAds({ pathname, consent })
+  const contentReady = hasAdContent(pathname, contentPath)
+  const eligible = consentOk && contentReady
   if (servedPath === pathname && !eligible && spentPath !== pathname) setSpentPath(pathname)
+  // Bu yol ziyaretinde yuva (AdInline) istek yaptıysa ray görünmez ve istemez (toplam en fazla 1).
+  const served = useSyncExternalStore(subscribeAdContent, getAdServed, () => null)
+  const otherServed = adServedByOther(served, pathname, 'rail')
   // Geniş ekran koşulu yalnız İLK isteği kapılar; sonrasında genişliği CSS (hidden 2xl:block) yönetir.
-  const show = eligible && spentPath !== pathname && (wide || servedPath === pathname)
+  // `open`: ray bu yol ziyaretinde çıkabilir (içerik hazır olmasa da). Sütun ilk render'dan itibaren
+  // ayrılır; içerik "yükleniyor" iken boş yer tutucu olur, içerik gelince sağa kayma (CLS) olmaz.
+  const open = consentOk && spentPath !== pathname && !otherServed && (wide || servedPath === pathname)
+  const show = open && contentReady // <ins> ve push yalnız içerik hazırken
+  const placeholder = open && !contentReady
   const client = import.meta.env.VITE_ADSENSE_CLIENT as string | undefined
   const slot = import.meta.env.VITE_ADSENSE_SLOT_RAIL as string | undefined
 
   useEffect(() => {
     const ins = insRef.current
     if (!show || !client || !ins) return
-    if (pushed.has(ins)) {
+    if (adPushed(ins)) {
       setServedPath(pathname)
       return
     }
@@ -96,22 +100,25 @@ export default function AdRail({ pathname }: { pathname: string }) {
       setConsent(fresh)
       return
     }
-    pushed.add(ins)
-    setServedPath(pathname)
-    loadScript(client)
-    const q: AdsByGoogle = (window.adsbygoogle = window.adsbygoogle || [])
-    q.requestNonPersonalizedAds = 1
-    try {
-      q.push({})
-    } catch (e) {
-      console.warn('[ads] reklam isteği başarısız:', e instanceof Error ? e.message : e)
-    }
+    // Ortak yükleyici: yol ziyaretinde başka istek yapıldıysa (yuva) false döner, ray istemez.
+    if (requestAd(client, ins, pathname, 'rail')) setServedPath(pathname)
   }, [show, pathname, client, wide])
 
+  // Yer tutucu: etiket ve <ins> yok, istek yok; yalnız 160 px'lik sütun (404/hata durumunda boş kalır).
+  if (placeholder) {
+    return (
+      <aside
+        aria-hidden="true"
+        data-ad-rail-placeholder=""
+        className="hidden 2xl:block shrink-0"
+        style={{ width: 160 }}
+      />
+    )
+  }
   if (!show) return null
 
   return (
-    <aside aria-label="Reklam" className="hidden 2xl:block shrink-0">
+    <aside aria-label="Reklam" className="hidden 2xl:block shrink-0" style={{ width: 160 }}>
       <div className="sticky top-24" style={{ width: 160 }}>
         <div className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">Reklam</div>
         <div style={{ width: 160, minHeight: 600 }}>

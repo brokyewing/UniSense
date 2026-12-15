@@ -6,10 +6,13 @@ import {
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
+import AdInline from '../components/AdInline'
 import { useAdContent } from '../lib/adContent'
 import { TERCIH_YILI } from '../lib/donem'
 import { miEki, POPULAR_VS_SLUGS } from '../lib/trFormat'
 import { vsTitle, clampDesc } from '../lib/seoTitle'
+
+const AD_AFTER_PAIR = 14
 
 function fmtRank(n: number | null | undefined): string {
   return n != null ? Number(n).toLocaleString('tr-TR') : '—'
@@ -221,6 +224,8 @@ export default function BolumVs() {
                 ))}
               </div>
 
+              <AdInline />
+
               <div className="text-[11px] text-slate-500 text-center flex items-center justify-center gap-1.5">
                 <Info size={12} /> Paylaşılan sıralamalar geçmiş yıl YÖK Atlas/ÖSYM yerleşme verilerine dayanan referans değerleridir.
               </div>
@@ -296,7 +301,8 @@ export default function BolumVs() {
           <div className="card text-center text-rose-300">⚠️ {error}</div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {pairs.map((p: any) => (
+            {(() => {
+              const pairCard = (p: any) => (
               <Link
                 key={p.vs_slug}
                 to={`/bolum-karsilastir/${p.vs_slug}`}
@@ -312,7 +318,16 @@ export default function BolumVs() {
                 </div>
                 <ArrowRight size={15} className="text-slate-500 group-hover:text-accent-300 transition shrink-0" />
               </Link>
-            ))}
+              )
+              // Yuva sabit konumlu kardeş (col-span-full): liste değişince yeniden bağlanmaz.
+              return (
+                <>
+                  {pairs.slice(0, AD_AFTER_PAIR).map(pairCard)}
+                  <AdInline />
+                  {pairs.slice(AD_AFTER_PAIR).map(pairCard)}
+                </>
+              )
+            })()}
           </div>
         )}
       </div>

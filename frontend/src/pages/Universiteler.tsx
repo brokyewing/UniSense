@@ -7,11 +7,16 @@ import {
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
+import AdInline from '../components/AdInline'
 import { useAdContent } from '../lib/adContent'
 import { safeHref } from '../lib/safeUrl'
 import { TERCIH_YILI } from '../lib/donem'
 import { trTitleCase } from '../lib/trFormat'
 import { cityUniTitle, clampDesc, ilAdiFromSlug } from '../lib/seoTitle'
+
+// İçerik içi reklam yuvası konumları (öğe sayısına göre).
+const AD_AFTER_UNI = 11
+const AD_AFTER_CITY = 14
 
 export default function Universiteler() {
   const { ilSlug } = useParams<{ ilSlug?: string }>()
@@ -160,7 +165,10 @@ export default function Universiteler() {
                 </div>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {filteredUnis.map((u: any) => {
+                  {/* Yuva ızgarada SABİT konumlu kardeş (tam satır, col-span-full): liste değişince yeniden bağlanmaz.
+                      Gizliyken DOM reklamsız tabanla aynı. */}
+                  {(() => {
+                    const card = (u: any) => {
                     const site = safeHref(u.website)
                     const isDevlet = String(u.type || '').toUpperCase().startsWith('DEVLET')
                     return (
@@ -192,7 +200,15 @@ export default function Universiteler() {
                         </div>
                       </div>
                     )
-                  })}
+                    }
+                    return (
+                      <>
+                        {filteredUnis.slice(0, AD_AFTER_UNI).map(card)}
+                        <AdInline />
+                        {filteredUnis.slice(AD_AFTER_UNI).map(card)}
+                      </>
+                    )
+                  })()}
                 </div>
               </div>
 
@@ -314,7 +330,8 @@ export default function Universiteler() {
           <div className="card text-center text-rose-300">⚠️ {error}</div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {filteredCities.map((c: any) => (
+            {(() => {
+              const cityCard = (c: any) => (
               <Link
                 key={c.slug}
                 to={`/universiteler/${c.slug}`}
@@ -333,7 +350,16 @@ export default function Universiteler() {
                 </div>
                 <ArrowRight size={15} className="text-slate-500 group-hover:text-accent-300 transition shrink-0" />
               </Link>
-            ))}
+              )
+              // Yuva sabit konumlu kardeş (col-span-full): liste/arama değişince yeniden bağlanmaz.
+              return (
+                <>
+                  {filteredCities.slice(0, AD_AFTER_CITY).map(cityCard)}
+                  <AdInline />
+                  {filteredCities.slice(AD_AFTER_CITY).map(cityCard)}
+                </>
+              )
+            })()}
           </div>
         )}
       </div>

@@ -4,6 +4,8 @@ import { ArrowLeft, Loader2, BookMarked } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
+import AdInline from '../components/AdInline'
+import { useAdContent } from '../lib/adContent'
 import { ozetTitle, clampDesc } from '../lib/seoTitle'
 
 // Bir slug için gelen yanıt: kart bulundu, gerçek "kayıt yok" (missing) ya da ağ/5xx hatası (ikisi de değil).
@@ -40,6 +42,10 @@ export default function OzetDetay() {
   }, [slug])
 
   const baslikOf = (s: string) => tumu.find((x: any) => x.slug === s)?.baslik
+
+  // Reklam sinyali: yalnız GÜNCEL slug'ın kartı yüklendiğinde (yükleniyor / gerçek "kayıt yok" / ağ hatası değil).
+  // Erken return olmayan bu bileşende de hook'lar koşulsuz ve en üst düzeyde.
+  useAdContent(!!cur && !!cur.kart && !cur.missing)
 
   return (
     <>
@@ -100,6 +106,9 @@ export default function OzetDetay() {
               </section>
             )}
 
+            {/* Yuva: çözümlü örnekler bölümünün SONUNDA (örnek dizisini bölmez); örnek yoksa "Konu anlatımı"ndan sonra. */}
+            {!(kart.ornekler?.length > 0) && <AdInline />}
+
             {kart.ornekler?.length > 0 && (
               <section className="mt-6">
                 <h2 className="text-lg font-display font-bold text-white mb-2">Çözümlü örnekler</h2>
@@ -117,6 +126,8 @@ export default function OzetDetay() {
                 </div>
               </section>
             )}
+
+            {kart.ornekler?.length > 0 && <AdInline />}
 
             {kart.sik_hatalar?.length > 0 && (
               <section className="mt-6">

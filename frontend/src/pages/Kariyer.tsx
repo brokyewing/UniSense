@@ -7,8 +7,12 @@ import {
 } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import { apiFetch } from '../lib/api'
+import AdInline from '../components/AdInline'
 import { useAdContent } from '../lib/adContent'
 import { safeHref } from '../lib/safeUrl'
+
+// İçerik içi reklam yuvası: ilk bu kadar ilandan sonra.
+const AD_AFTER = 6
 
 const HATLAR = [
   { id: '', label: 'Tümü' },
@@ -506,8 +510,12 @@ export default function Kariyer() {
             ) : (
               <>
                 <p className="text-xs text-slate-500">{toplam} ilan bulundu</p>
+                {/* Reklam yuvası filtre panelinin DIŞINDA: ilk AD_AFTER ilandan sonra. */}
                 <div className="grid md:grid-cols-2 gap-3">
-                  {ilanlar.map((ilan) => <SinyalKart key={ilan.id} ilan={ilan} bolumAd={bolumAd} />)}
+                  {/* Yuva sabit konumlu kardeş: filtre/liste değişince yeniden bağlanmaz. */}
+                  {ilanlar.slice(0, AD_AFTER).map((ilan) => <SinyalKart key={ilan.id} ilan={ilan} bolumAd={bolumAd} />)}
+                  <AdInline />
+                  {ilanlar.slice(AD_AFTER).map((ilan) => <SinyalKart key={ilan.id} ilan={ilan} bolumAd={bolumAd} />)}
                 </div>
                 {dahaVar && (
                   <div className="text-center pt-2">

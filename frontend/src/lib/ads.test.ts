@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import {
   adsConfigured,
+  inlineAdConfigured,
   isAdRoute,
   getAdConsent,
   setAdConsent,
@@ -56,6 +57,27 @@ describe('adsConfigured', () => {
     enableAds()
     vi.stubEnv('VITE_ADSENSE_SLOT_RAIL', '')
     expect(adsConfigured()).toBe(false)
+  })
+})
+
+describe('inlineAdConfigured (IE-025)', () => {
+  it('adsConfigured doğru + yuva slotu dolu → true; adsConfigured anlamı değişmez', () => {
+    enableAds()
+    expect(adsConfigured()).toBe(true)
+    expect(inlineAdConfigured()).toBe(false) // slot boş
+    vi.stubEnv('VITE_ADSENSE_SLOT_INLINE', '789')
+    expect(inlineAdConfigured()).toBe(true)
+    expect(adsConfigured()).toBe(true)
+  })
+  it('yuva slotu dolu ama genel bayrak / client / ray slotu eksikse false', () => {
+    vi.stubEnv('VITE_ADSENSE_SLOT_INLINE', '789')
+    expect(inlineAdConfigured()).toBe(false)
+    enableAds()
+    vi.stubEnv('VITE_ADS_ENABLED', 'false')
+    expect(inlineAdConfigured()).toBe(false)
+    enableAds()
+    vi.stubEnv('VITE_ADSENSE_CLIENT', '')
+    expect(inlineAdConfigured()).toBe(false)
   })
 })
 

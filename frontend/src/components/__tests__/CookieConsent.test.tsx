@@ -279,6 +279,54 @@ describe('CookieConsent', () => {
     expect(cls).not.toContain('border-white/20')
   })
 
+  // --- IE-025: telefonda rıza bandı ---
+  it('dar ekran + yuva yapılandırılmış + izinli rota → bant görünür (iki düğme)', () => {
+    enableAds()
+    vi.stubEnv('VITE_ADSENSE_SLOT_INLINE', '789')
+    stubMatchMedia(false)
+    renderIt()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Kabul et' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reddet' })).toBeTruthy()
+  })
+
+  it('dar ekran + yuva yapılandırılmamış → bant yok', () => {
+    enableAds()
+    stubMatchMedia(false)
+    renderIt()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('dar ekran + yuva yapılandırılmış ama izinsiz rota → bant yok', () => {
+    enableAds()
+    vi.stubEnv('VITE_ADSENSE_SLOT_INLINE', '789')
+    stubMatchMedia(false)
+    renderIt('/arama')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('yuva slotu dolu ama genel bayrak kapalı → bant yok', () => {
+    vi.stubEnv('VITE_ADSENSE_CLIENT', 'ca-pub-123')
+    vi.stubEnv('VITE_ADSENSE_SLOT_RAIL', '456')
+    vi.stubEnv('VITE_ADSENSE_SLOT_INLINE', '789')
+    stubMatchMedia(false)
+    const { container } = renderIt()
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('bant telefonda kompakt: tam ekran katman yok, düğmeler yan yana eş genişlikte', () => {
+    enableAds()
+    vi.stubEnv('VITE_ADSENSE_SLOT_INLINE', '789')
+    stubMatchMedia(false)
+    renderIt()
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.className).toContain('bottom-0')
+    expect(dialog.className).not.toMatch(/inset-0|h-screen|min-h-screen|inset-y/)
+    expect(dialog.className).toContain('pointer-events-none') // sayfa arkada tıklanabilir kalır
+    expect(screen.getByRole('button', { name: 'Kabul et' }).className).toContain('flex-1')
+    expect(screen.getByRole('button', { name: 'Reddet' }).className).toContain('flex-1')
+  })
+
   it('iki düğme aynı asgari genişlik sınıfını taşır', () => {
     enableAds()
     renderIt()

@@ -7,6 +7,7 @@ import {
   AD_VIEWPORT_QUERY,
   adScriptLoaded,
   getAdConsent,
+  inlineAdConfigured,
   isAdRoute,
   isWideViewport,
   setAdConsent,
@@ -15,7 +16,7 @@ import {
 } from '../lib/ads'
 
 const BTN =
-  'btn-ghost min-w-[6rem] text-center px-4 py-2 text-sm font-medium border border-white/10 rounded-xl'
+  'btn-ghost min-w-[6rem] flex-1 sm:flex-none text-center px-4 py-2 text-sm font-medium border border-white/10 rounded-xl'
 
 export default function CookieConsent({ pathname }: { pathname: string }) {
   const [consent, setConsent] = useState<AdConsent | null>(() => getAdConsent())
@@ -60,7 +61,8 @@ export default function CookieConsent({ pathname }: { pathname: string }) {
 
   if (dismissed || !shouldAskConsent(consent)) return null
   // Yalnız reklam gerçekten gösterilebilecekse sor; "Çerez tercihleri" tıklaması istisna.
-  if (!forced && !(isAdRoute(pathname) && wide)) return null
+  // Ray (geniş ekran) ya da içerik içi yuva (diğer ekranlar) gerçekten çıkabiliyorsa sor.
+  if (!forced && !(isAdRoute(pathname) && (wide || inlineAdConfigured()))) return null
 
   const choose = (status: AdConsent) => {
     const persisted = setAdConsent(status)
@@ -74,10 +76,11 @@ export default function CookieConsent({ pathname }: { pathname: string }) {
     <div
       role="dialog"
       aria-label="Reklam çerezi tercihi"
-      className="fixed bottom-0 inset-x-0 z-[60] p-3 sm:p-4 pointer-events-none"
+      className="fixed bottom-0 inset-x-0 z-[60] p-2 sm:p-4 pointer-events-none"
     >
-      <div className="glass card pointer-events-auto max-w-3xl mx-auto p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-        <p className="text-sm text-slate-200 flex-1">
+      {/* Telefonda kompakt: küçük metin, dar dolgu; iki düğme eş genişlikte yan yana. Tam ekran katman yok. */}
+      <div className="glass card pointer-events-auto max-w-3xl mx-auto !p-3 sm:!p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <p className="text-xs sm:text-sm leading-snug text-slate-200 flex-1">
           Bu sitede Google AdSense ile kişiselleştirilmemiş reklam gösterebilmemiz için reklam
           çerezlerine izin vermen gerekir. Reddedersen site aynı şekilde çalışır, yalnız reklam
           gösterilmez.{' '}
@@ -85,7 +88,7 @@ export default function CookieConsent({ pathname }: { pathname: string }) {
             Gizlilik politikası
           </Link>
         </p>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex gap-2 sm:shrink-0">
           <button type="button" className={BTN} onClick={() => choose('granted')}>
             Kabul et
           </button>

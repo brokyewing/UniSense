@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { Fragment, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Calendar, Loader2, ArrowRight } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
+import AdInline from '../components/AdInline'
 import { apiFetch } from '../lib/api'
 import { useAdContent } from '../lib/adContent'
 
@@ -18,6 +19,9 @@ interface TakvimEvent {
   tahmini: boolean
   kalan_gun: number
 }
+
+// İçerik içi reklam yuvası: bu kadar etkinlikten sonra (liste kısaysa sonuncudan sonra). 360x800'de ilk ekranın altına düşsün diye 14.
+const AD_AFTER = 14
 
 export default function Takvim() {
   const [events, setEvents] = useState<TakvimEvent[]>([])
@@ -48,17 +52,20 @@ export default function Takvim() {
           <div className="card text-center text-rose-300">⚠️ {error}</div>
         ) : (
           <div className="space-y-2">
-            {events.map((e) => (
-              <div key={e.id} className="card !py-2.5 flex items-center gap-3">
-                <div className="text-[11px] text-slate-500 font-mono w-24 shrink-0">{e.tarih}</div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm text-white truncate">{e.tam_ad}</div>
-                  <div className="text-[10px] text-slate-500">{e.sinav} · {e.tur}</div>
+            {events.map((e, i) => (
+              <Fragment key={e.id}>
+                <div className="card !py-2.5 flex items-center gap-3">
+                  <div className="text-[11px] text-slate-500 font-mono w-24 shrink-0">{e.tarih}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm text-white truncate">{e.tam_ad}</div>
+                    <div className="text-[10px] text-slate-500">{e.sinav} · {e.tur}</div>
+                  </div>
+                  {e.kalan_gun >= 0 && (
+                    <div className="text-xs text-accent-300 font-mono shrink-0">{e.kalan_gun} gün</div>
+                  )}
                 </div>
-                {e.kalan_gun >= 0 && (
-                  <div className="text-xs text-accent-300 font-mono shrink-0">{e.kalan_gun} gün</div>
-                )}
-              </div>
+                {i === Math.min(AD_AFTER, events.length) - 1 && <AdInline />}
+              </Fragment>
             ))}
           </div>
         )}

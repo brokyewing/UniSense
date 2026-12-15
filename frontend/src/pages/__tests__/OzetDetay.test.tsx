@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const apiFetch = vi.fn()
@@ -8,6 +8,7 @@ vi.mock('../../lib/api', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) 
 vi.mock('../../components/three/LazyBackgroundScene', () => ({ default: () => null }))
 
 import OzetDetay from '../OzetDetay'
+import { getAdContentPath, setAdContentPath } from '../../lib/adContent'
 
 const robots = () => document.head.querySelector('meta[name="robots"]')?.getAttribute('content')
 
@@ -66,6 +67,117 @@ describe('OzetDetay: yeni bölümler', () => {
     await screen.findByRole('heading', { level: 1, name: /Kart Beta/ })
     expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0)
     expect(screen.queryByText('Çözümlü örnekler')).toBeNull()
+  })
+})
+
+describe('OzetDetay: içerik sinyali + yuva (IE-025)', () => {
+  const KEY = 'unisense_ad_consent'
+  const mem = new Map<string, string>()
+  beforeEach(() => {
+    mem.clear()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => (mem.has(k) ? (mem.get(k) as string) : null),
+      setItem: (k: string, v: string) => { mem.set(k, String(v)) },
+      removeItem: (k: string) => { mem.delete(k) },
+      clear: () => mem.clear(),
+    })
+    vi.stubEnv('VITE_ADS_ENABLED', 'true')
+    vi.stubEnv('VITE_ADSENSE_CLIENT', 'ca-pub-123')
+    vi.stubEnv('VITE_ADSENSE_SLOT_RAIL', '456')
+    vi.stubEnv('VITE_ADSENSE_SLOT_INLINE', '789')
+    mem.set(KEY, JSON.stringify({ v: 1, status: 'granted', at: 1 }))
+    setAdContentPath(null)
+  })
+  afterEach(() => {
+    cleanup() // önce sök, sonra depoyu sıfırla (bağlı bileşen act dışında güncellenmesin)
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    setAdContentPath(null)
+    document.querySelectorAll('script[src*="googlesyndication"]').forEach((s) => s.remove())
+    delete window.adsbygoogle
+  })
+
+  it('geçerli slug → sinyal var; yuva "Çözümlü örnekler" bölümünün sonunda, "Sık yapılan hatalar"dan önce', async () => {
+    apiFetch.mockResolvedValue({ kartlar: [tam, ikinci] })
+    const { container } = renderAt('/ozet/a')
+    await screen.findByRole('heading', { level: 1, name: /Kart Alfa/ })
+    await waitFor(() => expect(getAdContentPath()).toBe('/ozet/a'))
+    await waitFor(() => expect(container.querySelector('ins.adsbygoogle')).not.toBeNull())
+    const ins = container.querySelector('ins.adsbygoogle')!
+    expect(ins).not.toBeNull()
+    expect(container.querySelectorAll('ins.adsbygoogle').length).toBe(1)
+    const konu = screen.getByRole('heading', { level: 2, name: 'Konu anlatımı' })
+    const cevap = screen.getByText('Cevap:')
+    const hata = screen.getByRole('heading', { level: 2, name: 'Sık yapılan hatalar' })
+    // örnek dizisini bölmez: bölümün sonunda, "Sık yapılan hatalar"dan önce
+    expect(ins.closest('section')).toBeNull() // bölümün içinde değil, bölümler arasında
+    expect(konu.compareDocumentPosition(ins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(cevap.compareDocumentPosition(ins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(ins.compareDocumentPosition(hata) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(window.adsbygoogle?.length).toBe(1)
+  })
+
+  it('çözümlü örnek yoksa yuva "Konu anlatımı"ndan sonra', async () => {
+    const { ornekler: _o, ...orneksiz } = tam
+    void _o
+    apiFetch.mockResolvedValue({ kartlar: [orneksiz] })
+    const { container } = renderAt('/ozet/a')
+    await screen.findByRole('heading', { level: 1, name: /Kart Alfa/ })
+    await waitFor(() => expect(container.querySelectorAll('ins.adsbygoogle').length).toBe(1))
+    const konu = screen.getByRole('heading', { level: 2, name: 'Konu anlatımı' })
+    const hata = screen.getByRole('heading', { level: 2, name: 'Sık yapılan hatalar' })
+    const ins = container.querySelector('ins.adsbygoogle')!
+    expect(konu.compareDocumentPosition(ins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(ins.compareDocumentPosition(hata) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('eksik slug → sinyal yok, yuva yok', async () => {
+    apiFetch.mockResolvedValue({ kartlar: [tam] })
+    const { container } = renderAt('/ozet/yok')
+    await screen.findByText('Bu özet bulunamadı.')
+    expect(getAdContentPath()).toBeNull()
+    expect(container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+  })
+
+  it('ağ hatası → sinyal yok, yuva yok', async () => {
+    apiFetch.mockRejectedValue(new Error('Failed to fetch'))
+    const { container } = renderAt('/ozet/a')
+    await screen.findByText('Bu özet şu an yüklenemedi. Biraz sonra tekrar dene.')
+    expect(getAdContentPath()).toBeNull()
+    expect(container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+  })
+
+  it('yükleniyor → sinyal yok', async () => {
+    apiFetch.mockImplementation(() => new Promise(() => {}))
+    renderAt('/ozet/a')
+    expect(getAdContentPath()).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+  })
+
+  it('slug geçişi: bayat sinyal yok; geçerli → yükleniyor/eksik → sinyal düşer, push eklenmez', async () => {
+    apiFetch.mockResolvedValueOnce({ kartlar: [tam, ikinci] })
+    const { container } = renderAt('/ozet/a')
+    await screen.findByRole('heading', { level: 1, name: /Kart Alfa/ })
+    await waitFor(() => expect(getAdContentPath()).toBe('/ozet/a'))
+
+    apiFetch.mockImplementationOnce(() => new Promise(() => {}))
+    fireEvent.click(screen.getByText('git-b'))
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: /Kart Alfa/ })).toBeNull())
+    await waitFor(() => expect(getAdContentPath()).toBeNull()) // eski sayfanın sinyali kalmadı
+    expect(container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle?.length).toBe(1)
+  })
+
+  it('bayrak kapalı → sinyal yok, yuva yok', async () => {
+    vi.stubEnv('VITE_ADS_ENABLED', 'false')
+    apiFetch.mockResolvedValue({ kartlar: [tam] })
+    const { container } = renderAt('/ozet/a')
+    await screen.findByRole('heading', { level: 1, name: /Kart Alfa/ })
+    expect(getAdContentPath()).toBeNull()
+    expect(container.querySelector('ins')).toBeNull()
+    expect(container.textContent).not.toContain('Reklam')
   })
 })
 

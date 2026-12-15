@@ -273,7 +273,11 @@ describe('AdRail', () => {
     enableAds()
     setConsentRaw('granted') // rıza var, izinli yol, geniş ekran; yalnız sinyal yok
     const { container } = render(<AdRail pathname="/takvim" />)
-    expect(container.innerHTML).toBe('')
+    // IE-025 T3: uygun geniş ekranda sütun içerik gelmeden ayrılır (CLS) → boş yer tutucu olabilir; ama
+    // etiket, <ins>, betik ve push yok. (Eski beklenti: innerHTML '' — yer tutucu nedeniyle değişti.)
+    expect(container.querySelector('ins')).toBeNull()
+    expect(container.querySelector('aside[aria-label="Reklam"]')).toBeNull()
+    expect(container.textContent).toBe('')
     expect(document.querySelector(SCRIPT_SEL)).toBeNull()
     expect(window.adsbygoogle).toBeUndefined()
   })
@@ -441,6 +445,80 @@ describe('AdRail', () => {
     const { container } = render(<AdRail pathname="/takvim" />)
     expect(container.innerHTML).toBe('')
     expect(document.querySelector(SCRIPT_SEL)).toBeNull()
+  })
+
+  // --- IE-025 Tur 3: sütun içerik gelmeden ayrılır (yatay CLS) ---
+  const PH = '[data-ad-rail-placeholder]'
+
+  it('uygun geniş ekranda sütun ilk render\'dan itibaren ayrılır: 160 px yer tutucu, etiket/<ins>/betik/push yok', () => {
+    enableAds()
+    setConsentRaw('granted') // içerik sinyali YOK
+    const { container } = render(<AdRail pathname="/takvim" />)
+    const ph = container.querySelector(PH) as HTMLElement
+    expect(ph).not.toBeNull()
+    expect(ph.style.width).toBe('160px')
+    expect(ph.getAttribute('aria-hidden')).toBe('true')
+    expect(container.querySelector('ins')).toBeNull()
+    expect(container.textContent).toBe('')
+    expect(document.querySelector(SCRIPT_SEL)).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+  })
+
+  it('içerik gelince AYNI <aside> öğesi kalır (yeniden oluşmaz, kayma yok); <ins> ve tek push o zaman', () => {
+    enableAds()
+    setConsentRaw('granted')
+    const { container } = render(<AdRail pathname="/takvim" />)
+    const aside = container.querySelector('aside')
+    expect(container.querySelector(PH)).toBe(aside)
+    act(() => setAdContentPath('/takvim'))
+    expect(container.querySelector('aside')).toBe(aside)
+    expect(container.querySelector(PH)).toBeNull()
+    expect((aside as HTMLElement).style.width).toBe('160px')
+    expect(container.querySelector('ins')).not.toBeNull()
+    expect(window.adsbygoogle?.length).toBe(1)
+  })
+
+  it('içerik hiç hazır olmazsa (404/hata) yer tutucu boş kalır ve istek yapılmaz', () => {
+    enableAds()
+    setConsentRaw('granted')
+    const { container, rerender } = render(<AdRail pathname="/ozet/yok" />)
+    rerender(<AdRail pathname="/ozet/yok" />)
+    expect(container.querySelector(PH)).not.toBeNull()
+    expect(container.querySelector('ins')).toBeNull()
+    expect(document.querySelector(SCRIPT_SEL)).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+  })
+
+  it('yer tutucu yok: rıza yok/denied, izinsiz yol, dar ekran, bayrak kapalı', () => {
+    enableAds()
+    const a = render(<AdRail pathname="/takvim" />) // rıza yok
+    expect(a.container.querySelector(PH)).toBeNull()
+    a.unmount()
+    setConsentRaw('denied')
+    const b = render(<AdRail pathname="/takvim" />)
+    expect(b.container.querySelector(PH)).toBeNull()
+    b.unmount()
+    setConsentRaw('granted')
+    const c = render(<AdRail pathname="/arama" />) // izinsiz yol
+    expect(c.container.querySelector(PH)).toBeNull()
+    c.unmount()
+    stubMatchMedia(false) // dar ekran
+    const d = render(<AdRail pathname="/takvim" />)
+    expect(d.container.querySelector(PH)).toBeNull()
+    d.unmount()
+    vi.unstubAllEnvs() // bayrak kapalı
+    stubMatchMedia(true)
+    const e = render(<AdRail pathname="/takvim" />)
+    expect(e.container.innerHTML).toBe('')
+  })
+
+  it('rıza geri alınınca yer tutucu da kalkar', () => {
+    enableAds()
+    setConsentRaw('granted')
+    const { container } = render(<AdRail pathname="/takvim" />)
+    expect(container.querySelector(PH)).not.toBeNull()
+    act(() => { clearAdConsent() })
+    expect(container.querySelector(PH)).toBeNull()
   })
 })
 

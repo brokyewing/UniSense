@@ -1,13 +1,17 @@
-import { useState, useEffect, useMemo } from 'react'
+import { Fragment, useState, useEffect, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Loader2, ArrowLeft, Building2, MapPin, GraduationCap } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
+import AdInline, { useInlineAdVisible } from '../components/AdInline'
 import { useAdContent } from '../lib/adContent'
 import { POPULAR_VS_SLUGS, miEki } from '../lib/trFormat'
 import { TERCIH_YILI } from '../lib/donem'
 import { bolumTitle, clampDesc } from '../lib/seoTitle'
+
+// İçerik içi reklam yuvası: program tablosunun bu kadar satırından sonra.
+const AD_AFTER = 8
 
 /** Basit markdown → JSX: **kalın**, * madde, satır başlıkları. AI içeriği hafif biçimli. */
 function renderContent(content: any) {
@@ -83,6 +87,8 @@ export default function BolumDetay() {
 
   // Reklam sinyali: yalnız içerik yüklenmişse (yükleniyor/hata/404 değil). Erken return'lerden ÖNCE.
   useAdContent(loadedSlug === slug && !loading && !error && !notFound && !!data)
+  // Yuva bu yol ziyaretinde görünecek mi (tablo bölme kararı). Koşulsuz, erken return'lerden önce.
+  const adVisible = useInlineAdVisible()
 
   if (loading) return <div className="text-center py-16"><Loader2 className="animate-spin mx-auto text-accent-400" /></div>
   if (error) return (
@@ -94,6 +100,9 @@ export default function BolumDetay() {
     </div>
   )
 
+  // Tablo yalnız yuva bu yol ziyaretinde GERÇEKTEN görünecekse, ilk AD_AFTER satırdan sonra bölünür.
+  // Aksi halde (bayrak/rıza yok, ray görünür ekran, harcanmış yol) tek tablo: DOM reklamsız tabanla aynı.
+  const chunks: any[][] = adVisible ? [programs.slice(0, AD_AFTER), programs.slice(AD_AFTER)] : [programs]
   const tabanlilar = programs.filter((p: any) => p.base_score != null)
   const seoTitle = bolumTitle(data.name, TERCIH_YILI)
   const rawDesc = `${data.name} ${TERCIH_YILI} taban puanları, başarı sıralamaları ve kontenjanları (${data.program_count} program). Bölüm dersleri, ne iş yapar ve mezun çalışma alanları.`
@@ -183,7 +192,10 @@ export default function BolumDetay() {
             {tabanlilar.length} programın tabanı var{programs.length - tabanlilar.length > 0 ? ` · ${programs.length - tabanlilar.length} program geçen yıl boş/veri yok` : ''}
           </div>
 
-          <div className="overflow-x-auto">
+          {chunks.map((rows: any[], ci: number) => (
+          <Fragment key={ci}>
+          {ci > 0 && <AdInline />}
+          {(ci === 0 || rows.length > 0) && <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-[520px]">
               <thead>
                 <tr className="text-[10px] text-slate-500 uppercase text-left border-b border-white/5">
@@ -195,7 +207,7 @@ export default function BolumDetay() {
                 </tr>
               </thead>
               <tbody>
-                {programs.map((p: any) => (
+                {rows.map((p: any) => (
                   <tr key={p.department_code} className="border-b border-white/5 last:border-0 hover:bg-white/5">
                     <td className="py-2 pr-2">
                       <div className="text-slate-200 flex items-center gap-1.5">
@@ -219,7 +231,9 @@ export default function BolumDetay() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
+          </Fragment>
+          ))}
           {programs.length === 0 && <div className="text-center text-slate-500 text-sm py-4">Bu filtreyle program yok.</div>}
         </div>
 

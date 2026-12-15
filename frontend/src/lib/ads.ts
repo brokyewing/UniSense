@@ -24,6 +24,12 @@ export function adsConfigured(): boolean {
   )
 }
 
+// Rayın görünmediği ekranlar (telefon/tablet/dar masaüstü) için içerik içi yuva: ayrı slot gerekir.
+// adsConfigured() anlamı değişmez; yuva yalnız adsConfigured() de doğruysa yapılandırılmış sayılır.
+export function inlineAdConfigured(): boolean {
+  return adsConfigured() && Boolean(import.meta.env.VITE_ADSENSE_SLOT_INLINE)
+}
+
 // İzin listesi: yalnız içerik temelli sayfalar. Diğer her yol false.
 const AD_ROUTE_PATTERNS: RegExp[] = [
   /^\/bolum\/[^/]+$/,

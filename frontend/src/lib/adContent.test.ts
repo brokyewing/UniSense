@@ -1,8 +1,14 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { createElement as h, type ReactElement } from 'react'
-import { act, render } from '@testing-library/react'
+import { createElement as h, useLayoutEffect, type ReactElement } from 'react'
+import { act, cleanup, render } from '@testing-library/react'
 import { MemoryRouter, useNavigate } from 'react-router-dom'
 import {
+  adContentListenerCount,
+  adPushed,
+  adServedAt,
+  adServedByOther,
+  getAdServed,
+  requestAd,
   useAdContent,
   getAdContentPath,
   hasAdContent,
@@ -10,6 +16,7 @@ import {
   setAdContentPath,
 } from './adContent'
 import AdRail from '../components/AdRail'
+import AdInline from '../components/AdInline'
 import CookieConsent from '../components/CookieConsent'
 
 // Node 26 global localStorage shadows jsdom; use an in-memory Storage in tests.
@@ -44,6 +51,7 @@ beforeEach(() => {
   setAdContentPath(null)
 })
 afterEach(() => {
+  cleanup() // önce sök, sonra depoyu sıfırla (act uyarısı olmasın)
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   setAdContentPath(null)
@@ -51,6 +59,69 @@ afterEach(() => {
   delete window.adsbygoogle
   // @ts-expect-error jsdom'da matchMedia yok
   delete window.matchMedia
+})
+
+describe('requestAd / ortak "yol ziyaretinde istendi" durumu (IE-025)', () => {
+  const ins = () => document.createElement('ins')
+
+  it('aynı yolda ikinci istek (ray + yuva toplamı) reddedilir; ek betik/push yok', () => {
+    const a = ins()
+    const b = ins()
+    expect(requestAd('ca-pub-1', a, '/takvim', 'rail')).toBe(true)
+    expect(requestAd('ca-pub-1', b, '/takvim/', 'inline')).toBe(false)
+    expect(window.adsbygoogle?.length).toBe(1)
+    expect(window.adsbygoogle?.requestNonPersonalizedAds).toBe(1)
+    expect(document.querySelectorAll('script[src*="googlesyndication"]').length).toBe(1)
+    expect(adPushed(a)).toBe(true)
+    expect(adPushed(b)).toBe(false)
+    expect(adServedAt('/takvim')).toBe(true)
+    expect(adServedByOther(getAdServed(), '/takvim', 'inline')).toBe(true)
+    expect(adServedByOther(getAdServed(), '/takvim', 'rail')).toBe(false)
+  })
+
+  it('içerik düşünce / başka yola geçince kayıt sıfırlanır; yeni ziyaret yeni istek alır', () => {
+    setAdContentPath('/takvim')
+    expect(requestAd('c', ins(), '/takvim', 'inline')).toBe(true)
+    setAdContentPath('/kariyer')
+    expect(adServedAt('/takvim')).toBe(false)
+    expect(requestAd('c', ins(), '/kariyer', 'inline')).toBe(true)
+    setAdContentPath(null)
+    expect(getAdServed()).toBeNull()
+    expect(requestAd('c', ins(), '/kariyer', 'rail')).toBe(true)
+    expect(window.adsbygoogle?.length).toBe(3)
+  })
+})
+
+describe('useAdContent: sinyal boyamadan önce (CLS, IE-025 Tur 2)', () => {
+  it('sinyal layout effect aşamasında ayarlanır: sonraki kardeşin layout effect\'i yolu zaten görür', () => {
+    enableAds()
+    const seen: Array<string | null> = []
+    function After() {
+      useLayoutEffect(() => { seen.push(getAdContentPath()) })
+      return null
+    }
+    render(h(MemoryRouter, { initialEntries: ['/takvim'] }, h(Probe, { ready: true }), h(After)))
+    // Passive effect olsaydı bu commit'in layout aşamasında yol hâlâ null olurdu (içerik önce boyanır, yuva sonra eklenir).
+    expect(seen[0]).toBe('/takvim')
+  })
+
+  it('AdRail OLMAYAN ağaçta: yuva, sayfa sinyalinin ayarlandığı layout aşamasında zaten abone (aynı commit\'te çizilir)', () => {
+    enableAds()
+    vi.stubEnv('VITE_ADSENSE_SLOT_INLINE', '789')
+    localStorage.setItem('unisense_ad_consent', JSON.stringify({ v: 1, status: 'granted', at: 1 }))
+    const subs: number[] = []
+    function Page() {
+      useAdContent(true)
+      // Aynı bileşende useAdContent'ten SONRA bildirilen layout effect: sinyal ayarlandığı anda yuva abone mi?
+      useLayoutEffect(() => { subs.push(adContentListenerCount()) })
+      return h('div', null, h('p', null, 'icerik'), h(AdInline))
+    }
+    render(h(MemoryRouter, { initialEntries: ['/takvim'] }, h(Page)))
+    // Pasif abonelikte (useSyncExternalStore) bu sayı 0 olurdu ve yuva ancak başka bir erken abone (AdRail)
+    // senkron render tetiklerse aynı commit'te çizilirdi.
+    expect(subs[0]).toBeGreaterThan(0)
+    expect(document.querySelector('ins.adsbygoogle')).not.toBeNull()
+  })
 })
 
 describe('normalizeAdPath / hasAdContent', () => {
