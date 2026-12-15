@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Calendar, Loader2, ArrowRight } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import { apiFetch } from '../lib/api'
+import { useAdContent } from '../lib/adContent'
 
 interface TakvimEvent {
   id: string
@@ -30,6 +31,9 @@ export default function Takvim() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [])
+
+  // Reklam sinyali: takvim yüklendi, hata yok ve gösterilecek etkinlik var (boş sayfa içerik sayılmaz).
+  useAdContent(!loading && !error && events.length > 0)
 
   return (
     <>

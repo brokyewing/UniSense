@@ -10,6 +10,8 @@ import {
   AD_CONSENT_KEY,
   isWideViewport,
   adScriptLoaded,
+  clearGoogleAdCookies,
+  AD_AGE_TREATMENT,
 } from './ads'
 // Node 26 global localStorage shadows jsdom; use an in-memory Storage in tests.
 function memoryStorage() {
@@ -166,5 +168,57 @@ describe('setAdConsent dönüş değeri', () => {
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new Error('x') }, removeItem: () => {}, clear: () => {} })
     expect(setAdConsent('granted')).toBe(false)
     expect(getAdConsent()).toBeNull()
+  })
+})
+
+
+describe('AD_AGE_TREATMENT', () => {
+  it('TEEN = "2" (tek sabit)', () => expect(AD_AGE_TREATMENT).toBe('2'))
+})
+
+describe('clearGoogleAdCookies', () => {
+  const NAMES = ['__gads', '_gads', '__gpi', '__eoi']
+  afterEach(() => {
+    for (const n of [...NAMES, 'baska']) document.cookie = `${n}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`
+  })
+
+  it('dört Google reklam çerezini siler, başka çerezlere dokunmaz', () => {
+    for (const n of NAMES) document.cookie = `${n}=x; path=/`
+    document.cookie = 'baska=1; path=/'
+    clearGoogleAdCookies()
+    for (const n of NAMES) expect(document.cookie).not.toContain(n)
+    expect(document.cookie).toContain('baska=1')
+  })
+
+  it('host ve üst alan adı için path=/ ile silme yazar; localhost için yalnız host', () => {
+    const writes: string[] = []
+    const desc = Object.getOwnPropertyDescriptor(document, 'cookie')
+    Object.defineProperty(document, 'cookie', { configurable: true, get: () => '', set: (v: string) => { writes.push(v) } })
+    try {
+      vi.stubGlobal('location', { hostname: 'www.unisense.com.tr' })
+      clearGoogleAdCookies()
+      expect(writes.some((w) => w.startsWith('__gads=;') && w.includes('domain=.unisense.com.tr') && w.includes('path=/'))).toBe(true)
+      expect(writes.some((w) => w.startsWith('__gpi=;') && w.includes('domain=www.unisense.com.tr'))).toBe(true)
+      expect(writes.some((w) => w.startsWith('__eoi=;') && !w.includes('domain='))).toBe(true)
+      writes.length = 0
+      vi.stubGlobal('location', { hostname: 'localhost' })
+      clearGoogleAdCookies()
+      expect(writes.length).toBeGreaterThan(0)
+      expect(writes.every((w) => !/domain=\.localhost/.test(w))).toBe(true)
+    } finally {
+      if (desc) Object.defineProperty(document, 'cookie', desc)
+      else delete (document as unknown as Record<string, unknown>).cookie
+    }
+  })
+
+  it('rıza denied yazılınca ve geri alınınca çağrılır; granted çağırmaz', () => {
+    document.cookie = '__gads=x; path=/'
+    setAdConsent('granted')
+    expect(document.cookie).toContain('__gads')
+    setAdConsent('denied')
+    expect(document.cookie).not.toContain('__gads')
+    document.cookie = '__gpi=y; path=/'
+    clearAdConsent()
+    expect(document.cookie).not.toContain('__gpi')
   })
 })

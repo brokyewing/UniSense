@@ -15,7 +15,7 @@ import {
 } from '../lib/ads'
 
 const BTN =
-  'btn-ghost min-w-[6rem] text-center px-4 py-2 text-sm font-medium border border-white/20 rounded-xl'
+  'btn-ghost min-w-[6rem] text-center px-4 py-2 text-sm font-medium border border-white/10 rounded-xl'
 
 export default function CookieConsent({ pathname }: { pathname: string }) {
   const [consent, setConsent] = useState<AdConsent | null>(() => getAdConsent())
@@ -27,7 +27,13 @@ export default function CookieConsent({ pathname }: { pathname: string }) {
   useEffect(() => {
     const sync = () => setConsent(getAdConsent())
     const onStorage = (e: StorageEvent) => {
-      if (e.key === null || e.key === AD_CONSENT_KEY) setConsent(getAdConsent())
+      if (e.key !== null && e.key !== AD_CONSENT_KEY) return
+      const c = getAdConsent()
+      setConsent(c)
+      // Başka sekmede seçim yapıldı: bu sekmede zorla açılmış bant kapanır.
+      if (c !== null) setForced(false)
+      // Başka sekmede rıza geri alındı: bu oturumda kapatılmış bant yeniden görünebilir.
+      else setDismissed(false)
     }
     const open = () => {
       setDismissed(false)

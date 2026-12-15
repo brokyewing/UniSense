@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import CookieConsent from '../CookieConsent'
 import AdRail from '../AdRail'
 import { getAdConsent, AD_CONSENT_OPEN_EVENT } from '../../lib/ads'
+import { setAdContentPath } from '../../lib/adContent'
 
 // Node 26 global localStorage shadows jsdom; use an in-memory Storage in tests.
 function memoryStorage() {
@@ -61,8 +62,10 @@ beforeEach(() => {
   reload = vi.fn()
   vi.stubGlobal('location', { ...window.location, reload })
   stubMatchMedia(true)
+  setAdContentPath(null)
 })
 afterEach(() => {
+  document.cookie = 'baska=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   document.querySelectorAll(SCRIPT_SEL).forEach((s) => s.remove())
@@ -176,6 +179,7 @@ describe('CookieConsent', () => {
   // (e) bozuk JSON → rıza yok sayılır (bant sorar, reklam yüklenmez)
   it('(e) bozuk JSON → rıza yok sayılır: bant görünür, betik yok', () => {
     enableAds()
+    setAdContentPath('/takvim') // içerik sinyali: yalnız rıza mantığı ölçülsün
     localStorage.setItem(KEY, '{bozuk')
     render(
       <MemoryRouter>
@@ -190,6 +194,7 @@ describe('CookieConsent', () => {
   // (f) setItem hata verirse bant kapanır, rıza granted sayılmaz, betik yüklenmez
   it('(f) setItem hata verirse bant kapanır ve betik yüklenmez', () => {
     enableAds()
+    setAdContentPath('/takvim') // içerik sinyali: yalnız rıza mantığı ölçülsün
     const base = memoryStorage()
     vi.stubGlobal('localStorage', {
       ...base,
@@ -216,6 +221,62 @@ describe('CookieConsent', () => {
       window.dispatchEvent(new StorageEvent('storage', { key: KEY }))
     })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  // --- IE-023 ---
+  it('başka sekmede seçim yapılınca bu sekmede zorla açılmış bant kapanır (forced sıfırlanır)', () => {
+    enableAds()
+    stubMatchMedia(false)
+    renderIt('/arama') // zorla açılma dışında bant yok
+    act(() => { window.dispatchEvent(new Event(AD_CONSENT_OPEN_EVENT)) })
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    act(() => {
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, status: 'granted', at: 1 }))
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY }))
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // Rıza sonradan geri alınsa bile eski zorla-açma bayrağı bandı yeniden açmaz.
+    act(() => {
+      localStorage.removeItem(KEY)
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY }))
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('başka sekmede rıza geri alınınca oturumluk kapatılmış bant yeniden görünür (dismissed sıfırlanır)', () => {
+    enableAds()
+    const base = memoryStorage()
+    let failWrite = true
+    vi.stubGlobal('localStorage', {
+      ...base,
+      setItem: (k: string, v: string) => { if (failWrite) throw new Error('Quota'); base.setItem(k, v) },
+    })
+    renderIt()
+    fireEvent.click(screen.getByRole('button', { name: 'Kabul et' }))
+    expect(screen.queryByRole('dialog')).toBeNull() // yazılamadı  oturumluk kapandı
+    failWrite = false
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })) }) // depo boş = geri alma
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('Reddet Google reklam çerezlerini siler', () => {
+    enableAds()
+    document.cookie = '__gads=abc; path=/'
+    document.cookie = '__gpi=def; path=/'
+    document.cookie = 'baska=1; path=/'
+    renderIt()
+    fireEvent.click(screen.getByRole('button', { name: 'Reddet' }))
+    expect(document.cookie).not.toContain('__gads')
+    expect(document.cookie).not.toContain('__gpi')
+    expect(document.cookie).toContain('baska=1')
+  })
+
+  it('düğmeler açık temada da yakalanan border-white/10 sınıfını kullanır (white/20 değil)', () => {
+    enableAds()
+    renderIt()
+    const cls = screen.getByRole('button', { name: 'Reddet' }).className
+    expect(cls).toContain('border-white/10')
+    expect(cls).not.toContain('border-white/20')
   })
 
   it('iki düğme aynı asgari genişlik sınıfını taşır', () => {

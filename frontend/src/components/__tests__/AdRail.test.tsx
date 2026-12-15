@@ -1,7 +1,21 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { StrictMode } from 'react'
 import { render, act } from '@testing-library/react'
+import { MemoryRouter, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import AdRail from '../AdRail'
+import { setAdContentPath } from '../../lib/adContent'
+import { setAdConsent, clearAdConsent } from '../../lib/ads'
+import BolumDetay from '../../pages/BolumDetay'
+import BolumVs from '../../pages/BolumVs'
+import Universiteler from '../../pages/Universiteler'
+import Takvim from '../../pages/Takvim'
+
+// Sayfa testleri için: API çağrıları elle çözülür (A→B geçişinde veri sırası kontrol edilir).
+const pending: Record<string, { res: (v: unknown) => void; rej: (e: unknown) => void }> = {}
+vi.mock('../../lib/api', () => ({
+  apiFetch: (url: string) => new Promise((res, rej) => { pending[url] = { res, rej } }),
+}))
+vi.mock('../../components/three/LazyBackgroundScene', () => ({ default: () => null }))
 
 // Node 26 global localStorage shadows jsdom; use an in-memory Storage in tests.
 function memoryStorage() {
@@ -44,7 +58,11 @@ function stubMatchMedia(matches: boolean) {
 function setConsentRaw(status: 'granted' | 'denied') {
   localStorage.setItem(KEY, JSON.stringify({ v: 1, status, at: 1 }))
 }
-const grant = () => setConsentRaw('granted')
+// grant(): rıza verildi + /takvim içeriği hazır (sayfa sinyali). Sinyalsiz senaryolar setConsentRaw kullanır.
+const grant = () => {
+  setConsentRaw('granted')
+  setAdContentPath('/takvim')
+}
 
 function addFakeScript() {
   const s = document.createElement('script')
@@ -59,6 +77,7 @@ beforeEach(() => {
   reload = vi.fn()
   vi.stubGlobal('location', { ...window.location, reload })
   stubMatchMedia(true)
+  setAdContentPath(null)
 })
 
 afterEach(() => {
@@ -81,12 +100,14 @@ describe('AdRail', () => {
   it('rıza denied → betik yok', () => {
     enableAds()
     setConsentRaw('denied')
+    setAdContentPath('/takvim') // sinyal var: yalnız rıza engeller
     render(<AdRail pathname="/takvim" />)
     expect(document.querySelector(SCRIPT_SEL)).toBeNull()
   })
 
   it('rıza yok → betik yok', () => {
     enableAds()
+    setAdContentPath('/takvim') // içerik sinyali: yalnız rıza mantığı ölçülsün
     render(<AdRail pathname="/takvim" />)
     expect(document.querySelector(SCRIPT_SEL)).toBeNull()
   })
@@ -150,6 +171,7 @@ describe('AdRail', () => {
     enableAds()
     grant()
     const { rerender } = render(<AdRail pathname="/takvim" />)
+    act(() => setAdContentPath('/kariyer')) // yeni sayfa içeriği hazır
     rerender(<AdRail pathname="/kariyer" />)
     expect(window.adsbygoogle?.length).toBe(2)
   })
@@ -157,6 +179,7 @@ describe('AdRail', () => {
   // (a) effect anında depolamadaki rıza yoksa/denied ise, yerel durum granted olsa bile betik eklenmez
   it('(a) bayat yerel granted: effect anında depolama denied → betik eklenmez', () => {
     enableAds()
+    setAdContentPath('/takvim') // içerik sinyali: yalnız rıza mantığı ölçülsün
     let reads = 0
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => {
@@ -177,6 +200,7 @@ describe('AdRail', () => {
 
   it('(a) bayat yerel granted: depolama boş → betik eklenmez', () => {
     enableAds()
+    setAdContentPath('/takvim') // içerik sinyali: yalnız rıza mantığı ölçülsün
     let reads = 0
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => {
@@ -244,6 +268,149 @@ describe('AdRail', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  // --- IE-023 ---
+  it('içerik sinyali yok  reklam, betik ve push yok', () => {
+    enableAds()
+    setConsentRaw('granted') // rıza var, izinli yol, geniş ekran; yalnız sinyal yok
+    const { container } = render(<AdRail pathname="/takvim" />)
+    expect(container.innerHTML).toBe('')
+    expect(document.querySelector(SCRIPT_SEL)).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+  })
+
+  it('sinyal sonradan gelince reklam istenir; başka yola geçince sinyal düşer', () => {
+    enableAds()
+    setConsentRaw('granted')
+    const { container, rerender } = render(<AdRail pathname="/takvim" />)
+    expect(container.querySelector('ins')).toBeNull()
+    act(() => setAdContentPath('/takvim'))
+    expect(container.querySelector('ins')).not.toBeNull()
+    expect(window.adsbygoogle?.length).toBe(1)
+    // başka yola geçildi, yeni sayfa henüz sinyal vermedi  reklam yok
+    rerender(<AdRail pathname="/kariyer" />)
+    expect(container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle?.length).toBe(1)
+  })
+
+  it('sondaki / sinyal eşleşmesini bozmaz', () => {
+    enableAds()
+    setConsentRaw('granted')
+    setAdContentPath('/takvim')
+    const { container } = render(<AdRail pathname="/takvim/" />)
+    expect(container.querySelector('ins')).not.toBeNull()
+  })
+
+  it('<ins> data-tag-for-age-treatment="2" (TEEN) taşır', () => {
+    enableAds()
+    grant()
+    const { container } = render(<AdRail pathname="/takvim" />)
+    expect(container.querySelector('ins')?.getAttribute('data-tag-for-age-treatment')).toBe('2')
+  })
+
+  it('eşikte gidip gelme (geniş  dar  geniş)  aynı <ins>, aynı yol için tam 1 push', () => {
+    enableAds()
+    grant()
+    const { container } = render(<AdRail pathname="/takvim" />)
+    const ins = container.querySelector('ins')
+    for (const w of [false, true, false, true]) {
+      act(() => {
+        mqMatches = w
+        mqListeners.forEach((l) => l())
+      })
+    }
+    expect(container.querySelector('ins')).toBe(ins)
+    expect(window.adsbygoogle?.length).toBe(1)
+  })
+
+  it('geniş ekran koşulu yalnız ilk isteği kapılar: dar başlayıp geniş olunca tek push', () => {
+    enableAds()
+    grant()
+    stubMatchMedia(false)
+    const { container } = render(<AdRail pathname="/takvim" />)
+    expect(window.adsbygoogle).toBeUndefined()
+    act(() => {
+      mqMatches = true
+      mqListeners.forEach((l) => l())
+    })
+    act(() => {
+      mqMatches = false
+      mqListeners.forEach((l) => l())
+    })
+    expect(container.querySelector('ins')).not.toBeNull()
+    expect(window.adsbygoogle?.length).toBe(1)
+  })
+
+  it('aynı yola dönüş dar ekranda yeni istek açmaz (kapı yeniden kapanır)', () => {
+    enableAds()
+    grant()
+    const { container, rerender } = render(<AdRail pathname="/takvim" />)
+    expect(window.adsbygoogle?.length).toBe(1)
+    act(() => setAdContentPath('/kariyer'))
+    rerender(<AdRail pathname="/kariyer" />)
+    expect(window.adsbygoogle?.length).toBe(2)
+    act(() => { mqMatches = false; mqListeners.forEach((l) => l()) })
+    act(() => setAdContentPath('/takvim'))
+    rerender(<AdRail pathname="/takvim" />)
+    // dar ekranda ilk istek kapıda: <ins> da push da yok
+    expect(container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle?.length).toBe(2)
+  })
+
+  it('geri alma  Kabul et  tam 1 push', () => {
+    enableAds()
+    setAdContentPath('/takvim')
+    setConsentRaw('denied')
+    const { container } = render(<AdRail pathname="/takvim" />)
+    expect(container.querySelector('ins')).toBeNull()
+    act(() => { clearAdConsent() }) // "Çerez tercihleri": geri alma
+    expect(container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+    act(() => { setAdConsent('granted') }) // bantta Kabul et
+    expect(container.querySelector('ins')).not.toBeNull()
+    expect(window.adsbygoogle?.length).toBe(1)
+    expect(document.querySelectorAll(SCRIPT_SEL).length).toBe(1)
+  })
+
+  // --- IE-023 Tur 3: tek ziyaret = tek istek (<ins> başına değil, yol ziyareti başına) ---
+  it('geniş ekran: istek → rıza geri alındı → Kabul: aynı yolda toplam 1 push; yeni yolda tam 1', () => {
+    enableAds()
+    grant()
+    const { container, rerender } = render(<AdRail pathname="/takvim" />)
+    expect(window.adsbygoogle?.length).toBe(1)
+    act(() => { clearAdConsent() })
+    expect(container.querySelector('ins')).toBeNull() // geri alınınca reklam kalkar
+    act(() => { setAdConsent('granted') })
+    expect(container.querySelector('ins')).toBeNull() // aynı ziyarette yeniden istenmez
+    expect(window.adsbygoogle?.length).toBe(1)
+    act(() => setAdContentPath('/kariyer'))
+    rerender(<AdRail pathname="/kariyer" />)
+    expect(container.querySelector('ins')).not.toBeNull()
+    expect(window.adsbygoogle?.length).toBe(2)
+  })
+
+  it('dar ekran (ilk istekten sonra daraldı): geri alma → Kabul: ek push yok, gizli <ins> yok', () => {
+    enableAds()
+    grant()
+    const { container } = render(<AdRail pathname="/takvim" />)
+    expect(window.adsbygoogle?.length).toBe(1)
+    act(() => { mqMatches = false; mqListeners.forEach((l) => l()) })
+    act(() => { clearAdConsent() })
+    act(() => { setAdConsent('granted') })
+    expect(container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle?.length).toBe(1)
+  })
+
+  it('dar ekranda başlayan ziyarette rıza verilse de hiç push yok', () => {
+    enableAds()
+    setAdContentPath('/takvim')
+    stubMatchMedia(false)
+    const { container } = render(<AdRail pathname="/takvim" />)
+    act(() => { setAdConsent('granted') })
+    act(() => { clearAdConsent() })
+    act(() => { setAdConsent('granted') })
+    expect(container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+  })
   // (d) matchMedia change ile dar→geniş geçişte reklam belirir
   it('(d) dar → geniş geçişte reklam belirir, geniş → dar kalkar', () => {
     enableAds()
@@ -257,19 +424,173 @@ describe('AdRail', () => {
     })
     expect(container.querySelector('aside')).not.toBeNull()
     expect(document.querySelectorAll(SCRIPT_SEL).length).toBe(1)
+    // İstek yapıldıktan sonra daralma <ins>'i kaldırmaz (CSS gizler); yeniden push yok.
     act(() => {
       mqMatches = false
       mqListeners.forEach((l) => l())
     })
-    expect(container.querySelector('aside')).toBeNull()
+    expect(container.querySelector('aside')).not.toBeNull()
+    expect(window.adsbygoogle?.length).toBe(1)
   })
 
   // (e) bozuk JSON → rıza yok sayılır
   it('(e) bozuk JSON → rıza yok sayılır, betik yok', () => {
     enableAds()
+    setAdContentPath('/takvim') // içerik sinyali: yalnız rıza mantığı ölçülsün
     localStorage.setItem(KEY, '{bozuk')
     const { container } = render(<AdRail pathname="/takvim" />)
     expect(container.innerHTML).toBe('')
     expect(document.querySelector(SCRIPT_SEL)).toBeNull()
+  })
+})
+
+// --- IE-023 Tur 2: param'a bağlı sayfalarda eski verinin reklam sinyali açmaması ---
+describe('sayfa geçişi: reklam yalnız GÜNCEL param verisi gelince istenir', () => {
+  const err404 = Object.assign(new Error('HTTP 404'), { status: 404 })
+  let go: (to: string) => void = () => {}
+  function Shell() {
+    const loc = useLocation()
+    go = useNavigate()
+    return (
+      <div>
+        <AdRail pathname={loc.pathname} />
+        <Outlet />
+      </div>
+    )
+  }
+  const cases = [
+    {
+      ad: 'BolumDetay',
+      pattern: '/bolum/:slug',
+      el: <BolumDetay />,
+      a: ['/bolum/a', '/api/v1/bolum/a'],
+      b: ['/bolum/b', '/api/v1/bolum/b'],
+      data: { name: 'Bolum', programs: [], program_count: 0, content: '' },
+    },
+    {
+      ad: 'BolumVs',
+      pattern: '/bolum-karsilastir/:vsSlug',
+      el: <BolumVs />,
+      a: ['/bolum-karsilastir/a-vs-b', '/api/v1/bolum-karsilastir/a-vs-b'],
+      b: ['/bolum-karsilastir/c-vs-d', '/api/v1/bolum-karsilastir/c-vs-d'],
+      data: { a: { name: 'A', programs: [] }, b: { name: 'B', programs: [] }, data_yili: 2025 },
+    },
+    {
+      ad: 'Universiteler',
+      pattern: '/universiteler/:ilSlug',
+      el: <Universiteler />,
+      a: ['/universiteler/ankara', '/api/v1/universiteler/ankara'],
+      b: ['/universiteler/izmir', '/api/v1/universiteler/izmir'],
+      data: { city: 'ANKARA', universities: [], uni_count: 0, devlet_count: 0, vakif_count: 0, total_programs: 0 },
+    },
+  ]
+
+  function setup(c: (typeof cases)[number]) {
+    enableAds()
+    setConsentRaw('granted')
+    for (const k of Object.keys(pending)) delete pending[k]
+    const r = render(
+      <MemoryRouter initialEntries={[c.a[0]]}>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route path={c.pattern} element={c.el} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    )
+    return r
+  }
+  const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve() })
+
+  for (const c of cases) {
+    it(`${c.ad}: geçerli A → B (404): B için push 0`, async () => {
+      const { container } = setup(c)
+      await act(async () => { pending[c.a[1]].res(c.data) })
+      expect(window.adsbygoogle?.length).toBe(1)
+      act(() => go(c.b[0]))
+      await flush()
+      // B verisi gelmeden: eski veriyle reklam istenmez
+      expect(container.querySelector('ins')).toBeNull()
+      expect(window.adsbygoogle?.length).toBe(1)
+      await act(async () => { pending[c.b[1]].rej(err404) })
+      expect(container.querySelector('ins')).toBeNull()
+      expect(window.adsbygoogle?.length).toBe(1)
+    })
+
+    it(`${c.ad}: geçerli A → geçerli B: B için tam 1 push, veri geldikten SONRA`, async () => {
+      const { container } = setup(c)
+      await act(async () => { pending[c.a[1]].res(c.data) })
+      expect(window.adsbygoogle?.length).toBe(1)
+      act(() => go(c.b[0]))
+      await flush()
+      expect(container.querySelector('ins')).toBeNull()
+      expect(window.adsbygoogle?.length).toBe(1) // B verisi henüz yok
+      await act(async () => { pending[c.b[1]].res(c.data) })
+      expect(container.querySelector('ins')).not.toBeNull()
+      expect(window.adsbygoogle?.length).toBe(2)
+    })
+  }
+
+  it('Takvim: etkinlik listesi boşken push yok; etkinlik varken tam 1 push', async () => {
+    enableAds()
+    setConsentRaw('granted')
+    for (const k of Object.keys(pending)) delete pending[k]
+    const { container } = render(
+      <MemoryRouter initialEntries={['/takvim']}>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route path="/takvim" element={<Takvim />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    )
+    await act(async () => { pending['/api/v1/takvim'].res({ yaklasan: [] }) })
+    expect(container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+  })
+
+  it('Takvim: etkinlik varsa tam 1 push', async () => {
+    enableAds()
+    setConsentRaw('granted')
+    for (const k of Object.keys(pending)) delete pending[k]
+    const ev = { id: '1', sinav: 'YKS', tam_ad: 'YKS', tur: 'sinav', tarih: '2026-06-20', devam: false, aciklama: '', kaynak: '', tahmini: false, kalan_gun: 10 }
+    render(
+      <MemoryRouter initialEntries={['/takvim']}>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route path="/takvim" element={<Takvim />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    )
+    await act(async () => { pending['/api/v1/takvim'].res({ yaklasan: [ev] }) })
+    expect(window.adsbygoogle?.length).toBe(1)
+  })
+
+  it('Universiteler hub: şehir listesi boşken push yok; doluyken tam 1 push', async () => {
+    enableAds()
+    setConsentRaw('granted')
+    for (const k of Object.keys(pending)) delete pending[k]
+    const mountHub = () =>
+      render(
+        <MemoryRouter initialEntries={['/universiteler']}>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route path="/universiteler" element={<Universiteler />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      )
+    const a = mountHub()
+    await act(async () => { pending['/api/v1/universiteler'].res({ items: [], total_cities: 0 }) })
+    expect(a.container.querySelector('ins')).toBeNull()
+    expect(window.adsbygoogle).toBeUndefined()
+    a.unmount()
+    setAdContentPath(null)
+    mountHub()
+    await act(async () => {
+      pending['/api/v1/universiteler'].res({ items: [{ city: 'ANKARA', slug: 'ankara', uni_count: 1, devlet_count: 1, vakif_count: 0, total_programs: 1 }] })
+    })
+    expect(window.adsbygoogle?.length).toBe(1)
   })
 })

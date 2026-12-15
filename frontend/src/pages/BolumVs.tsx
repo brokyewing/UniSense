@@ -6,6 +6,7 @@ import {
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
+import { useAdContent } from '../lib/adContent'
 import { TERCIH_YILI } from '../lib/donem'
 import { miEki, POPULAR_VS_SLUGS } from '../lib/trFormat'
 import { vsTitle, clampDesc } from '../lib/seoTitle'
@@ -24,6 +25,8 @@ export default function BolumVs() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notFound, setNotFound] = useState(false)
+  // Verinin hangi vsSlug için yüklendiği (hub = undefined); eski çiftin verisi reklam sinyali açmasın.
+  const [loadedVs, setLoadedVs] = useState<string | undefined>()
   const [pickA, setPickA] = useState('bilgisayar-muhendisligi')
   const [pickB, setPickB] = useState('yazilim-muhendisligi')
 
@@ -34,7 +37,7 @@ export default function BolumVs() {
     setNotFound(false)
     if (vsSlug) {
       apiFetch(`/api/v1/bolum-karsilastir/${encodeURIComponent(vsSlug)}`)
-        .then((d) => { if (!cancelled) setDetail(d) })
+        .then((d) => { if (!cancelled) { setDetail(d); setLoadedVs(vsSlug) } })
         .catch((e) => {
           if (cancelled) return
           setNotFound(e?.status === 404)
@@ -53,6 +56,7 @@ export default function BolumVs() {
             vs_slug: `${a}-vs-${b}`, slug_a: a, slug_b: b, name_a: na, name_b: nb,
           })))
           setAllGuides(gRes?.items || [])
+          setLoadedVs(undefined)
         })
         .catch((e) => { if (!cancelled) setError(e?.message || 'Veri alınamadı') })
         .finally(() => { if (!cancelled) setLoading(false) })
@@ -61,6 +65,12 @@ export default function BolumVs() {
   }, [vsSlug])
 
   const customValid = useMemo(() => pickA && pickB && pickA !== pickB, [pickA, pickB])
+
+  // Reklam sinyali: detayda a+b verisi var; hub'da liste render edildi (yükleniyor/hata değil).
+  // Erken return/dallanmadan ÖNCE, koşulsuz.
+  useAdContent(
+    loadedVs === vsSlug && !loading && !error && !notFound && (vsSlug ? !!(detail?.a && detail?.b) : true),
+  )
 
   if (vsSlug) {
     const a = detail?.a

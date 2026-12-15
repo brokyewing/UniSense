@@ -4,6 +4,7 @@ import { Loader2, ArrowLeft, Building2, MapPin, GraduationCap } from 'lucide-rea
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
+import { useAdContent } from '../lib/adContent'
 import { POPULAR_VS_SLUGS, miEki } from '../lib/trFormat'
 import { TERCIH_YILI } from '../lib/donem'
 import { bolumTitle, clampDesc } from '../lib/seoTitle'
@@ -51,6 +52,8 @@ export default function BolumDetay() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notFound, setNotFound] = useState(false)
+  // Verinin hangi slug için yüklendiği (reklam sinyali eski slug'ın verisiyle açılmasın).
+  const [loadedSlug, setLoadedSlug] = useState<string | undefined>()
   const [il, setIl] = useState('')
   const [tur, setTur] = useState('all')
 
@@ -58,7 +61,7 @@ export default function BolumDetay() {
     let cancelled = false
     setLoading(true); setError(''); setNotFound(false)
     apiFetch(`/api/v1/bolum/${slug}`)
-      .then((d) => { if (!cancelled) setData(d) })
+      .then((d) => { if (!cancelled) { setData(d); setLoadedSlug(slug) } })
       .catch((e) => {
         if (cancelled) return
         setNotFound(e.status === 404)
@@ -77,6 +80,9 @@ export default function BolumDetay() {
       return true
     })
   }, [data, il, tur])
+
+  // Reklam sinyali: yalnız içerik yüklenmişse (yükleniyor/hata/404 değil). Erken return'lerden ÖNCE.
+  useAdContent(loadedSlug === slug && !loading && !error && !notFound && !!data)
 
   if (loading) return <div className="text-center py-16"><Loader2 className="animate-spin mx-auto text-accent-400" /></div>
   if (error) return (

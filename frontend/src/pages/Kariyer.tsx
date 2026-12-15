@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import { apiFetch } from '../lib/api'
+import { useAdContent } from '../lib/adContent'
 import { safeHref } from '../lib/safeUrl'
 
 const HATLAR = [
@@ -202,6 +203,9 @@ export default function Kariyer() {
   const filtreAnahtari = JSON.stringify({ hat, bolum, q, bolge, il, ilce, calisma, istihdam, deneyim, kpss, sira, sadeceYeni })
   const filtreRef = useRef(filtreAnahtari)
   filtreRef.current = filtreAnahtari
+
+  // Reklam sinyali: ilanlar yüklendi, hata yok (filtreye uyan ilan olmaması da içerik sayılır).
+  useAdContent(!yukleniyor && !hata)
 
   useEffect(() => {
     let iptal = false

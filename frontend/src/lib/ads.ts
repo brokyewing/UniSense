@@ -9,6 +9,12 @@ export const AD_CONSENT_OPEN_EVENT = 'unisense:ad-consent-open'
 // 160x600 reklam + üst boşluk (top-24) + etiket ≈ 716 px yükseklik ister.
 export const AD_VIEWPORT_QUERY = '(min-width: 1536px) and (min-height: 760px)'
 
+// Yaş muamelesi etiketi (<ins data-tag-for-age-treatment>): 1=CHILD, 2=TEEN, 0=UNSPECIFIED.
+// Kitle 13-19 yaş olduğundan varsayılan TEEN. İstekteki etiket site düzeyi ayarın önüne geçer.
+// Kaynak: https://support.google.com/adsense/answer/3248194 ve /answer/17042704
+// Yayından önce avukat teyidi YAYIN-ÖNCESİ listesinde.
+export const AD_AGE_TREATMENT = '2'
+
 export function adsConfigured(): boolean {
   const env = import.meta.env
   return (
@@ -47,6 +53,32 @@ export function getAdConsent(): AdConsent | null {
   }
 }
 
+const GOOGLE_AD_COOKIES = ['__gads', '_gads', '__gpi', '__eoi']
+
+// Google'ın bu alan adına yazdığı reklam çerezlerini siler (path=/; geçerli host + üst alan adı).
+// DİKKAT: Google önerisi değil; KVKK rıza geri alması için iyi niyetli temizlik (uygulama tercihi).
+// `__eoi` birincil kaynakta doğrulanmadı; zararsız olduğu için listede.
+export function clearGoogleAdCookies(): void {
+  if (typeof document === 'undefined') return
+  const host = typeof location !== 'undefined' ? location.hostname : ''
+  const domains = new Set<string | null>([null]) // null = domain özniteliği yok (yalnız bu host)
+  if (host) domains.add(host)
+  const parts = host.split('.')
+  // IP ve tek etiketli host (localhost) için üst alan adı yok.
+  if (parts.length >= 2 && !/^\d+(\.\d+){3}$/.test(host)) {
+    for (let i = 0; i <= parts.length - 2; i++) domains.add(`.${parts.slice(i).join('.')}`)
+  }
+  try {
+    for (const name of GOOGLE_AD_COOKIES) {
+      for (const d of domains) {
+        document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=/${d ? `; domain=${d}` : ''}`
+      }
+    }
+  } catch {
+    /* yoksay */
+  }
+}
+
 function notify() {
   try {
     window.dispatchEvent(new Event(AD_CONSENT_EVENT))
@@ -58,6 +90,8 @@ function notify() {
 // Kalıcı kayıt yazıldıysa true. Yazılamazsa (gizli mod/kota) false: çağıran seçimi yalnız oturum için tutar.
 export function setAdConsent(status: AdConsent): boolean {
   let ok = true
+  // Çerez temizliği, çağıranın "betik yüklüyse yenile" davranışından ÖNCE yapılır.
+  if (status === 'denied') clearGoogleAdCookies()
   try {
     window.localStorage.setItem(
       AD_CONSENT_KEY,
@@ -71,6 +105,7 @@ export function setAdConsent(status: AdConsent): boolean {
 }
 
 export function clearAdConsent(): void {
+  clearGoogleAdCookies()
   try {
     window.localStorage.removeItem(AD_CONSENT_KEY)
   } catch {

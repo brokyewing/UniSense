@@ -7,6 +7,7 @@ import {
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
+import { useAdContent } from '../lib/adContent'
 import { safeHref } from '../lib/safeUrl'
 import { TERCIH_YILI } from '../lib/donem'
 import { trTitleCase } from '../lib/trFormat'
@@ -19,6 +20,8 @@ export default function Universiteler() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notFound, setNotFound] = useState(false)
+  // Verinin hangi ilSlug için yüklendiği (hub = undefined); eski ilin verisi reklam sinyali açmasın.
+  const [loadedIl, setLoadedIl] = useState<string | undefined>()
   const [q, setQ] = useState('')
   const [tur, setTur] = useState<'ALL' | 'DEVLET' | 'VAKIF'>('ALL')
 
@@ -29,7 +32,7 @@ export default function Universiteler() {
     setNotFound(false)
     if (ilSlug) {
       apiFetch(`/api/v1/universiteler/${encodeURIComponent(ilSlug)}`)
-        .then((d) => { if (!cancelled) setCityDetail(d) })
+        .then((d) => { if (!cancelled) { setCityDetail(d); setLoadedIl(ilSlug) } })
         .catch((e) => {
           if (cancelled) return
           setNotFound(e?.status === 404)
@@ -39,7 +42,7 @@ export default function Universiteler() {
     } else {
       setCityDetail(null)
       apiFetch('/api/v1/universiteler')
-        .then((d) => { if (!cancelled) setCitiesData(d) })
+        .then((d) => { if (!cancelled) { setCitiesData(d); setLoadedIl(undefined) } })
         .catch((e) => { if (!cancelled) setError(e?.message || 'Veri alınamadı') })
         .finally(() => { if (!cancelled) setLoading(false) })
     }
@@ -64,6 +67,10 @@ export default function Universiteler() {
       return tur === 'DEVLET' ? t.startsWith('DEVLET') : t.includes('VAKIF')
     })
   }, [cityDetail, tur])
+
+  // Reklam sinyali: detayda şehir verisi var; hub'da şehir listesi var (yükleniyor/hata/404 değil).
+  // Erken return/dallanmadan ÖNCE, koşulsuz.
+  useAdContent(loadedIl === ilSlug && !loading && !error && !notFound && (ilSlug ? !!cityDetail : (citiesData?.items?.length ?? 0) > 0))
 
   if (ilSlug) {
     // Veri gelmeden geçici ad: slug yerine TR_ILLER'den Türkçe karakterli ad ("adiyaman" → "Adıyaman").
