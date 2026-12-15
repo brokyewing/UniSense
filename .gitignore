@@ -87,3 +87,14 @@ backend/data/raw/**/*.partial.json
 /CONTINUE.md
 # Ajanların geçici commit mesajı dosyaları
 /cm[0-9]*.txt
+
+# Flutter mobil uygulama (mobile/) - derleme ciktilari, anahtarlar, uretilen kod
+/mobile/build/
+/mobile/.dart_tool/
+/mobile/android/key.properties
+*.jks
+/mobile/config/prod*.json
+/mobile/**/*.g.dart
+/mobile/**/*.freezed.dart
+/mobile/android/.kotlin/
+/mobile/**/*.keystore

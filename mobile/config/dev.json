@@ -1,0 +1,5 @@
+{
+  "API_BASE_URL": "https://unisense-api.onrender.com",
+  "ADS_ENABLED": "false",
+  "SENTRY_DSN": ""
+}
