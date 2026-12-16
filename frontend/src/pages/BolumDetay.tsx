@@ -27,7 +27,8 @@ function renderContent(content: any) {
   lines.forEach((raw: any, i: number) => {
     const line = raw.trim()
     if (!line) { flush(i); return }
-    if (line.startsWith('*') || line.startsWith('-')) {
+    // Madde işareti sonrası boşluk ister: `**🎓 Başlık:**` madde değil, başlık satırıdır.
+    if (/^[*-]\s/.test(line)) {
       list.push(<li key={i}>{bold(line.replace(/^[*-]\s*/, ''))}</li>)
       return
     }
@@ -80,7 +81,7 @@ export default function BolumDetay() {
     const ilf = il.trim().toLocaleLowerCase('tr')
     return data.programs.filter((p: any) => {
       if (ilf && !p.city.toLocaleLowerCase('tr').includes(ilf)) return false
-      if (tur !== 'all' && !(p.university_type || '').toLowerCase().startsWith(tur.toLowerCase())) return false
+      if (tur !== 'all' && !(p.university_type || '').toLocaleLowerCase('tr').startsWith(tur.toLocaleLowerCase('tr'))) return false
       return true
     })
   }, [data, il, tur])

@@ -10,6 +10,18 @@ const CAT_LABEL = {
   muhendislik: 'Mühendislik', saglik: 'Sağlık', sosyal: 'Sosyal', egitim: 'Eğitim',
   fen: 'Fen', hukuk: 'Hukuk', iktisadi: 'İktisadi/İdari', sanat: 'Sanat',
   ziraat: 'Ziraat/Orman', turizm: 'Turizm', spor: 'Spor', dil: 'Dil',
+  // Canlı API'nin gerçek kategorileri
+  doga: 'Doğa Bilimleri', iktisat: 'İktisadi/İdari', sosyal_hukuk: 'Sosyal/Hukuk', diger: 'Diğer',
+}
+
+/** Bilinmeyen kategoride gizleme: okunur yedek etiket (`yeni_kategori` → `Yeni kategori`). */
+function catLabel(cat: unknown): string {
+  const key = String(cat ?? '').trim()
+  if (!key) return ''
+  const known = (CAT_LABEL as Record<string, string>)[key]
+  if (known) return known
+  const s = key.replace(/_/g, ' ')
+  return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1)
 }
 
 export default function BolumKatalog() {
@@ -90,7 +102,7 @@ export default function BolumKatalog() {
                         <ArrowRight size={14} className="text-slate-500 group-hover:text-accent-300 transition shrink-0" />
                       </div>
                       <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500">
-                        {(CAT_LABEL as any)[it.category] && <span>{(CAT_LABEL as any)[it.category]}</span>}
+                        {catLabel(it.category) && <span>{catLabel(it.category)}</span>}
                         <span>· {it.program_count} program</span>
                       </div>
                       <p className="text-xs text-slate-400 mt-1.5 line-clamp-2">{it.summary}</p>
