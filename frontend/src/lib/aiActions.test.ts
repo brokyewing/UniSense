@@ -460,4 +460,79 @@ describe('aiActions: Türkçe harf dönüşümü (IE-031)', () => {
     expect(JSON.parse(localStorage.getItem('unisense_guest_profile') || '{}').preferredCities)
       .toEqual(['İZMİR', 'İSTANBUL', 'ANKARA'])
   })
+
+  it('update_profile DGS: yalnız SAY/EA/SÖZ yazılır, geçersiz değer (dil, xyz) reddedilir (IE-032)', async () => {
+    const dgsTipi = async (puan_turu: string) => {
+      localStorage.clear()
+      await executeCoachActions(
+        [{ type: 'update_profile', label: 'p', auto_apply: true, payload: { sinav: 'DGS', puan_turu } }],
+        { user: null, defaultTrack: 'DGS' }
+      )
+      return JSON.parse(localStorage.getItem('unisense_guest_profile') || '{}').dgs?.type
+    }
+    expect(await dgsTipi('say')).toBe('SAY')
+    expect(await dgsTipi('ea')).toBe('EA')
+    expect(await dgsTipi('soz')).toBe('SÖZ')
+    expect(await dgsTipi('dil')).toBeUndefined()
+    expect(await dgsTipi('DİL')).toBeUndefined()
+    expect(await dgsTipi('xyz')).toBeUndefined()
+  })
+
+  describe('update_profile: puan türü tek yerde normalleştirilir (IE-032 Tur 2)', () => {
+    const guncelle = async (payload: Record<string, any>, onceki?: Record<string, any>) => {
+      localStorage.clear()
+      if (onceki) localStorage.setItem('unisense_guest_profile', JSON.stringify(onceki))
+      const res = await executeCoachActions(
+        [{ type: 'update_profile', label: 'p', auto_apply: true, payload }],
+        { user: null, defaultTrack: payload.sinav }
+      )
+      return { res: res[0], gp: JSON.parse(localStorage.getItem('unisense_guest_profile') || '{}') }
+    }
+
+    it('DGS puan\'lı yol: dil/Sayısal/ea/soz normalleştirilir ve izinli listeden geçer', async () => {
+      expect((await guncelle({ sinav: 'DGS', puan: 280, puan_turu: 'Sayısal' })).gp.dgs).toMatchObject({ score: 280, type: 'SAY' })
+      expect((await guncelle({ sinav: 'DGS', puan: 280, puan_turu: 'ea' })).gp.dgs).toMatchObject({ type: 'EA' })
+      expect((await guncelle({ sinav: 'DGS', puan: 280, puan_turu: 'soz' })).gp.dgs).toMatchObject({ type: 'SÖZ' })
+    })
+
+    it('DGS geçersiz tür (dil): puan güncellenir, tür değişmez/yazılmaz, mesaj söyler', async () => {
+      const a = await guncelle({ sinav: 'DGS', puan: 280, puan_turu: 'dil' })
+      expect(a.res.ok).toBe(true)
+      expect(a.gp.dgs.score).toBe(280)
+      expect('type' in a.gp.dgs).toBe(false)
+      expect(a.res.detail).toContain('puan türü geçersiz (SAY/EA/SÖZ), değişmedi')
+      const b = await guncelle({ sinav: 'DGS', puan: 290, puan_turu: 'dil' }, { dgs: { score: 100, type: 'EA' } })
+      expect(b.gp.dgs).toMatchObject({ score: 290, type: 'EA' })
+    })
+
+    it('DGS puan\'sız ve puan\'lı yol aynı sonucu verir; puan_turu yoksa eski varsayılan SAY', async () => {
+      for (const girdi of ['dil', 'xyz', 'say', 'söz']) {
+        const p1 = (await guncelle({ sinav: 'DGS', puan: 280, puan_turu: girdi })).gp.dgs?.type
+        const p2 = (await guncelle({ sinav: 'DGS', puan_turu: girdi })).gp.dgs?.type
+        expect(p1).toBe(p2)
+      }
+      expect((await guncelle({ sinav: 'DGS', puan: 280 })).gp.dgs.type).toBe('SAY')
+    })
+
+    it('YKS: geçerli türler normalleştirilir; xyz reddedilir (scoreType değişmez), mesaj söyler', async () => {
+      expect((await guncelle({ sinav: 'YKS', puan_turu: 'dil' })).gp.scoreType).toBe('DİL')
+      expect((await guncelle({ sinav: 'YKS', puan: 400, puan_turu: 'sayısal' })).gp.scoreType).toBe('SAY')
+      expect((await guncelle({ sinav: 'YKS', puan_turu: 'tyt' })).gp.scoreType).toBe('TYT')
+      const x = await guncelle({ sinav: 'YKS', puan: 400, puan_turu: 'xyz' }, { scoreType: 'EA' })
+      expect(x.gp.scoreType).toBe('EA')
+      expect(x.gp.score).toBe(400)
+      expect(x.res.detail).toContain('puan türü geçersiz (SAY/EA/SÖZ/DİL/TYT), değişmedi')
+      expect(x.res.detail).toContain('Puan 400 güncellendi')
+      expect(x.res.detail).not.toContain('değişmedi güncellendi')
+      const y = await guncelle({ sinav: 'YKS', puan_turu: 'xyz' })
+      expect(y.gp.scoreType).toBeUndefined()
+      expect(y.res.detail).toContain('puan türü geçersiz (SAY/EA/SÖZ/DİL/TYT), değişmedi')
+      expect(y.res.detail).not.toContain('güncellendi')
+    })
+
+    it('şehirler: Izmir → İZMİR, isparta → ISPARTA (tr büyütme İSPARTA vermez), bilinmeyen İ korunur', async () => {
+      const { gp } = await guncelle({ sinav: 'YKS', sehirler: ['Izmir', 'isparta', ' iskenderun ', 'KIRKLARELI'] })
+      expect(gp.preferredCities).toEqual(['İZMİR', 'ISPARTA', 'İSKENDERUN', 'KIRKLARELİ'])
+    })
+  })
 })

@@ -15,7 +15,7 @@ import {
 import { api } from '@/services/api'
 import { dgsLevel, kpssLevel } from '../lib/riskLevels'
 import { TR_ILLER } from '../lib/iller'
-import { normPuanTuru } from '../lib/trFormat'
+import { normPuanTuru, ilKanonik, trIcerir } from '../lib/trFormat'
 import { getGuestTercih, addGuestTercih, removeGuestTercih, markEngaged } from '../lib/guestTercih'
 import MiniTrend from '../components/MiniTrend'
 import { LgsRobot } from './LGS'
@@ -23,10 +23,6 @@ import { TusRobot } from './TusDus'
 import { TERCIH_LIMITS, MAX_DGS_TERCIH, MAX_KPSS_TERCIH } from '@/services/constants'
 
 // ===== Shared Components =====
-
-// Eski profillerde Türkçe harf hatasıyla yazılmış il adları (IZMIR) listedeki biçime (İZMİR) çevrilir.
-const ilFold = (s: string) => String(s).toLocaleUpperCase('tr').replace(/İ/g, 'I')
-const ilKanonik = (c: string) => TR_ILLER.find((il) => ilFold(il) === ilFold(c)) ?? c
 
 const SCORE_TYPES = [
   { v: 'SAY', label: 'Sayısal', color: 'from-blue-500 to-cyan-400' },
@@ -94,8 +90,8 @@ const ItemCard = ({ item, isInTercih, onAdd, onRemove, busyCode }: any) => {
       </div>
       {(item.scholarship || (item.education_language && item.education_language !== 'Türkçe') || item.duration_years || item.osym_conditions?.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5 mt-2">
-          {item.scholarship && /burslu|ücretsiz/i.test(item.scholarship) && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">🎓 {item.scholarship}</span>}
-          {item.scholarship && /ücretli|paralı/i.test(item.scholarship) && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">{item.scholarship}</span>}
+          {item.scholarship && trIcerir(item.scholarship, 'burslu', 'ücretsiz') && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">🎓 {item.scholarship}</span>}
+          {item.scholarship && trIcerir(item.scholarship, 'ücretli', 'paralı') && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">{item.scholarship}</span>}
           {item.education_language && item.education_language !== 'Türkçe' && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25">{item.education_language}</span>}
           {item.duration_years && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-400 border border-white/10">{item.duration_years} yıl</span>}
           {item.osym_conditions?.slice(0, 2).map((c: any, i: number) => (
@@ -570,7 +566,7 @@ export default function Recommend() {
                   return <CategoryGroup key={cat.key} cat={cat} items={items} renderItem={(item: any) => (
                     <div key={String(item.department_code)} className="card glass-hover p-4 group animate-fade-in-up">
                       <div className="flex items-start justify-between gap-3"><div className="flex-1 min-w-0"><h4 className="font-semibold text-white text-base truncate">{item.department_name}</h4><div className="flex items-center gap-2 mt-1 text-xs text-slate-400 flex-wrap"><span className="flex items-center gap-1"><Building2 size={11} /> {item.university_name}</span>{item.city && <span className="flex items-center gap-1"><MapPin size={11} /> {item.city}</span>}</div></div><div className="text-right shrink-0"><div className="text-xs text-slate-500">Uygunluk</div><div className="font-display font-bold text-lg text-accent-300">%{item.fit_score?.toFixed(0) ?? 0}</div></div></div>
-                      {(item.scholarship || (item.education_language && item.education_language !== 'Türkçe') || item.duration_years || item.osym_conditions?.length > 0) && <div className="flex flex-wrap items-center gap-1.5 mt-2">{item.scholarship && /burslu|ücretsiz/i.test(item.scholarship) && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">🎓 {item.scholarship}</span>}{item.scholarship && /ücretli|paralı/i.test(item.scholarship) && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">{item.scholarship}</span>}{item.education_language && item.education_language !== 'Türkçe' && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25">{item.education_language}</span>}{item.duration_years && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-400 border border-white/10">{item.duration_years} yıl</span>}{item.osym_conditions?.slice(0, 2).map((c: any, i: number) => <span key={i} title={c} className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25 inline-flex items-center gap-0.5"><AlertTriangle size={9} /> {c.length > 28 ? c.slice(0, 28) + '…' : c}</span>)}</div>}
+                      {(item.scholarship || (item.education_language && item.education_language !== 'Türkçe') || item.duration_years || item.osym_conditions?.length > 0) && <div className="flex flex-wrap items-center gap-1.5 mt-2">{item.scholarship && trIcerir(item.scholarship, 'burslu', 'ücretsiz') && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">🎓 {item.scholarship}</span>}{item.scholarship && trIcerir(item.scholarship, 'ücretli', 'paralı') && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">{item.scholarship}</span>}{item.education_language && item.education_language !== 'Türkçe' && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25">{item.education_language}</span>}{item.duration_years && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-400 border border-white/10">{item.duration_years} yıl</span>}{item.osym_conditions?.slice(0, 2).map((c: any, i: number) => <span key={i} title={c} className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25 inline-flex items-center gap-0.5"><AlertTriangle size={9} /> {c.length > 28 ? c.slice(0, 28) + '…' : c}</span>)}</div>}
                       {(item.last_year_base_rank || item.last_year_base_score || item.placement_probability != null) && <div className="mt-3 pt-3 border-t border-white/5 flex items-center gap-4 text-xs flex-wrap">{item.last_year_base_rank && <div><div className="text-slate-500">Sıra</div><div className="font-mono text-cyber-cyan">{item.last_year_base_rank.toLocaleString('tr')}</div></div>}{item.last_year_base_score && <div><div className="text-slate-500">Taban</div><div className="font-mono text-accent-300">{item.last_year_base_score.toFixed(2)}</div></div>}{item.trend?.filter((t: any) => t.base_rank != null).length >= 2 && <div><div className="text-slate-500">Trend</div><MiniTrend trend={item.trend} compact /></div>}{item.placement_probability != null && (() => { const pct = Math.round(item.placement_probability * 100); const color = pct >= 75 ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30' : pct >= 40 ? 'text-amber-300 bg-amber-500/10 border-amber-500/30' : 'text-rose-300 bg-rose-500/10 border-rose-500/30'; return <div className="ml-auto"><div className="text-slate-500 text-[10px] text-right">Yerleşme olasılığı</div><div className={`inline-flex items-center px-2 py-0.5 rounded-lg border font-mono font-semibold ${color}`} title="Geçen yılki sıraya göre tahmini sigmoid olasılık">%{pct}</div></div> })()}</div>}
                       {item.reason && <p className="mt-2 text-xs text-slate-400 italic">{item.reason}</p>}
                       <div className="mt-3 pt-3 border-t border-white/5">

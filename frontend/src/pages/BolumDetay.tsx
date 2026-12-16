@@ -6,7 +6,7 @@ import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
 import AdInline, { useInlineAdVisible } from '../components/AdInline'
 import { useAdContent } from '../lib/adContent'
-import { POPULAR_VS_SLUGS, miEki } from '../lib/trFormat'
+import { POPULAR_VS_SLUGS, miEki, trIcerir } from '../lib/trFormat'
 import { TERCIH_YILI } from '../lib/donem'
 import { bolumTitle, clampDesc } from '../lib/seoTitle'
 import { satirTipi, satirParcalari, rehberOzet } from '../../scripts/lib/rehber.mjs'
@@ -215,7 +215,7 @@ export default function BolumDetay() {
                         <span className="truncate">{p.university_name}</span>
                       </div>
                       <div className="flex gap-1.5 mt-0.5">
-                        {p.scholarship && /burslu|ücretsiz/i.test(p.scholarship) && (
+                        {p.scholarship && trIcerir(p.scholarship, 'burslu', 'ücretsiz') && (
                           <span className="text-[9px] text-emerald-300">🎓 {p.scholarship}</span>
                         )}
                         {p.education_language && p.education_language !== 'Türkçe' && (

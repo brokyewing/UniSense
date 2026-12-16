@@ -52,6 +52,26 @@ describe('rehber: satır sınıflaması', () => {
   })
 })
 
+describe('rehber: diyez başlıklar', () => {
+  it('#…###### hepsi başlık (tek seviye → h2); # işaretleri ve kapanış diyezleri atılır', () => {
+    for (const d of ['#', '##', '###', '######']) expect(satirTipi(d + ' Başlık')).toEqual({ tip: 'baslik', metin: 'Başlık' })
+    expect(satirTipi('## Başlık ##')).toEqual({ tip: 'baslik', metin: 'Başlık' })
+    expect(satirTipi('### Başlık ###  ')).toEqual({ tip: 'baslik', metin: 'Başlık' })
+    expect(satirTipi('## C# dili')).toEqual({ tip: 'baslik', metin: 'C# dili' })
+    expect(satirTipi('## ##').tip).toBe('p')
+  })
+  it('boşluksuz #etiket, 7 diyez ve yalnız # başlık değildir', () => {
+    expect(satirTipi('#etiket').tip).toBe('p')
+    expect(satirTipi('####### x').tip).toBe('p')
+    expect(satirTipi('#').tip).toBe('p')
+    expect(satirTipi('##   ').tip).toBe('p')
+  })
+  it('HTML: h2/h3, kaçış korunur; özet # taşımaz', () => {
+    expect(rehberHtml('## A <b>\n### B *c* ###', esc)).toBe('<h2>A &lt;b&gt;</h2><h2>B <em>c</em></h2>')
+    expect(rehberOzet('## Başlık\nmetin\n### Alt')).toBe('Başlık metin Alt')
+  })
+})
+
 describe('rehber: satır içi vurgu', () => {
   const t = (s: string) => satirParcalari(s).map((p) => `${p.t}:${p.v}`)
   it('*vurgu* → em; **kalın** → b; karışık', () => {
@@ -59,6 +79,13 @@ describe('rehber: satır içi vurgu', () => {
     expect(t('**kalın** ve *eğik*')).toEqual(['b:kalın', 'text: ve ', 'em:eğik'])
     expect(t('*baştan* başlar')).toEqual(['em:baştan', 'text: başlar'])
     expect(t('*iki söz* yan yana')).toEqual(['em:iki söz', 'text: yan yana'])
+  })
+  it('açılış koruması: x*y* z ve 2*3* vurgu olmaz; Unicode harf de kelime karakteridir', () => {
+    expect(t('x*y* z')).toEqual(['text:x*y* z'])
+    expect(t('a*b*')).toEqual(['text:a*b*'])
+    expect(t('*x*ğ')).toEqual(['text:*x*ğ'])
+    expect(t('ğ*x* y')).toEqual(['text:ğ*x* y'])
+    expect(t('(*x*) ve *ç*')).toEqual(['text:(', 'em:x', 'text:) ve ', 'em:ç'])
   })
   it('2*3, 2 * 3, tek yıldız ve çift yıldız bozulmaz', () => {
     expect(t('2*3 = 6 ve 4*5 = 20')).toEqual(['text:2*3 = 6 ve 4*5 = 20'])
@@ -108,6 +135,8 @@ const REHBER = [
   '- Tire madde',
   '',
   'Türkiye\'de **Mühendis** olmak',          // eski prerender: h2, eski React: p
+  '## Diyez Başlık',
+  '### Alt *vurgulu* Başlık',
   '***',
   '**⚠️ Son:**',
   'Bitti.',
@@ -136,7 +165,10 @@ describe('rehber: React ↔ prerender eşliği', () => {
     // sanity: gerçekten hr/em/h2 içeriyor
     expect(card.querySelectorAll('hr').length).toBe(2)
     expect(card.querySelectorAll('em').length).toBeGreaterThanOrEqual(3)
-    expect(card.querySelectorAll('h2').length).toBe(3)
+    expect(card.querySelectorAll('h2').length).toBe(5)
+    expect(card.querySelectorAll('h3').length).toBe(0) // başlık sırası bozulmaz
+    expect(container.querySelectorAll('h1').length).toBe(1) // rehber H1 üretmez (yalnız sayfa başlığı)
+    expect(card.textContent).not.toContain('#')
     expect(card.textContent).not.toContain('---')
   })
 })

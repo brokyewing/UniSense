@@ -11,7 +11,8 @@
  * - bos: boş satır (liste/paragraf ayracı)
  * - hr: yalnız tire ya da yalnız yıldızdan oluşan, en az 3 karakterlik satır
  * - madde: `* ` / `- ` ile başlayan satır (işaretten sonra boşluk şart; `**Başlık:**` madde değildir)
- * - baslik: emoji/kısa önek + `**Başlık:**` satırı
+ * - baslik: Markdown başlığı (`#`…`######`, kapanış diyezleri atılır) ya da emoji/kısa önek + `**Başlık:**` satırı.
+ *   Sayfada zaten bir H1 var; rehber H1 üretmez: TÜM başlıklar `<h2>` olur (başlık sırası bozulmaz).
  * - p: diğer
  */
 export function satirTipi(raw) {
@@ -19,13 +20,21 @@ export function satirTipi(raw) {
   if (!line) return { tip: 'bos', metin: '' }
   if (/^(-{3,}|\*{3,})$/.test(line)) return { tip: 'hr', metin: '' }
   if (/^[*-]\s/.test(line)) return { tip: 'madde', metin: line.replace(/^[*-]\s*/, '') }
+  // Markdown başlığı: `#`…`######` hepsi tek seviye (h2).
+  // Kapanış diyezleri (`## Başlık ##`) atılır; boş kalırsa başlık değildir.
+  const md = /^#{1,6}\s+(\S.*)$/.exec(line)
+  if (md) {
+    const metin = md[1].replace(/\s+#+\s*$/, '').trim()
+    if (metin && !/^#+$/.test(metin)) return { tip: 'baslik', metin }
+  }
   if (/^\S{0,3}\s*\*\*.+\*\*/.test(line)) return { tip: 'baslik', metin: line }
   return { tip: 'p', metin: line }
 }
 
 // `**kalın**` | `*vurgu*`. Vurgu: açılış `*` kelime/yıldız karakterinden hemen sonra OLAMAZ (2*3),
 // içerik boşlukla başlayıp bitemez, kapanıştan sonra kelime karakteri/yıldız gelemez.
-const INLINE_RE = /\*\*([^*]+)\*\*|(^|[^\w*])\*([^*\s](?:[^*]*[^*\s])?)\*(?![\w*])/g
+// Kelime karakteri Unicode harf/rakam/alt çizgi (`\w` Türkçe harfleri kapsamaz: `*x*ğ`).
+const INLINE_RE = /\*\*([^*]+)\*\*|(^|[^\p{L}\p{N}_*])\*([^*\s](?:[^*]*[^*\s])?)\*(?![\p{L}\p{N}_*])/gu
 
 /** Satır içi parçalar: [{ t: 'text' | 'b' | 'em', v }]. */
 export function satirParcalari(text) {

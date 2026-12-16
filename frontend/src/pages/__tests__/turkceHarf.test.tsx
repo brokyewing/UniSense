@@ -29,6 +29,8 @@ vi.mock('@/services/hooks', () => ({
   useDgsTercih: () => ({ tercihIds: new Set<string>(), busyCode: null, setBusyCode: vi.fn() }),
   useKpssTercih: () => ({ tercihIds: new Set<string>(), busyCode: null, setBusyCode: vi.fn() }),
 }))
+const updateUserProfile = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('@/services/firestore-core', () => ({ updateUserProfile }))
 vi.mock('@/services/firestore-plan', () => ({ getIstatistik: vi.fn(async () => null) }))
 vi.mock('@/services/auth', () => ({
   getAuthProvider: () => 'password',
@@ -111,5 +113,19 @@ describe('H5 Profile: avatar baş harfi', () => {
       .map((el) => el.textContent!.trim())
     expect(harfler).toContain('İ')
     expect(harfler).not.toContain('I')
+  })
+})
+
+describe('H4 Profile: tercih şehirleri kaydedilirken Türkçe büyütülür (Profile.tsx:682)', () => {
+  it('"izmir, istanbul, kırklareli, iskenderun" → İZMİR, İSTANBUL, KIRKLARELİ, İSKENDERUN', async () => {
+    authUser = { uid: 'u1', displayName: 'Ayşe', email: 'a@example.com', photoURL: null }
+    render(<MemoryRouter><Profile /></MemoryRouter>)
+    fireEvent.click(await screen.findByText('Sınav Profilim'))
+    const input = await screen.findByPlaceholderText('İSTANBUL, ANKARA, İZMİR')
+    fireEvent.change(input, { target: { value: 'izmir, istanbul, kırklareli, iskenderun' } })
+    fireEvent.click(screen.getByText('Profili Kaydet'))
+    await waitFor(() => expect(updateUserProfile).toHaveBeenCalled())
+    expect((updateUserProfile.mock.calls[0] as any[])[1].preferredCities)
+      .toEqual(['İZMİR', 'İSTANBUL', 'KIRKLARELİ', 'İSKENDERUN'])
   })
 })

@@ -11,7 +11,7 @@ import AdInline from '../components/AdInline'
 import { useAdContent } from '../lib/adContent'
 import { safeHref } from '../lib/safeUrl'
 import { TERCIH_YILI } from '../lib/donem'
-import { trTitleCase } from '../lib/trFormat'
+import { trTitleCase, trIcerir } from '../lib/trFormat'
 import { cityUniTitle, clampDesc, ilAdiFromSlug } from '../lib/seoTitle'
 
 // İçerik içi reklam yuvası konumları (öğe sayısına göre).
@@ -246,7 +246,7 @@ export default function Universiteler() {
                                 ) : p.department_name}
                               </div>
                               <div className="text-xs text-slate-400">
-                                {p.university_name} {p.scholarship && /burs|ücretsiz/i.test(p.scholarship) ? `· ${p.scholarship}` : ''}
+                                {p.university_name} {p.scholarship && trIcerir(p.scholarship, 'burs', 'ücretsiz') ? `· ${p.scholarship}` : ''}
                               </div>
                             </td>
                             <td className="py-2 px-2 text-xs text-slate-400">{p.score_type || '—'}</td>

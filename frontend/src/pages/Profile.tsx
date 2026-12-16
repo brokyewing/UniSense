@@ -11,6 +11,7 @@ import { PRESET_AVATARS } from '@/services/constants'
 import { useUserProfile, useIstatistik } from '@/services/hooks'
 import { getIstatistik } from '@/services/firestore-plan'
 import { hesaplaXP, seviyeBilgi, kazanilanRozetler } from '../lib/oyun'
+import { normIlAdi } from '../lib/trFormat'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 
 const SCORE_TYPES = [
@@ -679,7 +680,7 @@ function YksTab({ user }: any) {
         rank: rank ? parseInt(rank, 10) : null,
         preferredCities: cities
           .split(',')
-          .map((c) => c.trim().toLocaleUpperCase('tr'))
+          .map(normIlAdi)
           .filter(Boolean),
         preferredUniType: uniType,
         preferredInterests: interests,

@@ -1,4 +1,5 @@
 /** Türkçe başlık biçimlendirme, soru eki uyumu ve küratörlü bölüm karşılaştırma çiftleri. */
+import { TR_ILLER } from './iller'
 
 const FOLD_TR: Record<string, string> = {
   ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u',
@@ -43,14 +44,44 @@ export function miEki(word: string): 'mı' | 'mi' | 'mu' | 'mü' {
 
 /**
  * Puan türü (SAY/EA/SÖZ/DİL/TYT): Türkçe duyarlı büyütme + ASCII yazımları kanonik biçime çeker.
- * `dil`/`DIL`/`Dil`/`DİL` → `DİL`; `soz`/`söz`/`SOZ`/`SÖZ` → `SÖZ`; diğerleri `toLocaleUpperCase('tr')`.
+ * `dil`/`DIL`/`Dil`/`DİL`/`yabancı dil` → `DİL`; `soz`/`söz`/`sözel` → `SÖZ`; `sayısal` → `SAY`;
+ * `eşit ağırlık` → `EA`; diğerleri `toLocaleUpperCase('tr')`.
  * İzinli liste (hangi sınavda hangi tür geçerli) çağıranın işidir.
  */
 export function normPuanTuru(raw: unknown): string {
   const u = String(raw ?? '').toLocaleUpperCase('tr')
-  if (u === 'DIL' || u === 'DİL') return 'DİL'
-  if (u === 'SOZ' || u === 'SÖZ') return 'SÖZ'
+  // ASCII yazımlar da tanınsın: Türkçe harfleri ASCII'ye katla, sonra eşle.
+  const k = u.replace(/İ/g, 'I').replace(/Ş/g, 'S').replace(/Ğ/g, 'G').replace(/Ö/g, 'O').replace(/Ü/g, 'U').replace(/Ç/g, 'C')
+  if (k === 'DIL' || k === 'YABANCI DIL') return 'DİL'
+  if (k === 'SOZ' || k === 'SOZEL') return 'SÖZ'
+  if (k === 'SAYISAL') return 'SAY'
+  if (k === 'ESIT AGIRLIK') return 'EA'
   return u
+}
+/** İl adı karşılaştırma anahtarı: Türkçe büyük harf, `İ` → `I` (eski kayıtlardaki `IZMIR` ile `İZMİR` eşleşir). */
+export function ilFold(s: unknown): string {
+  return String(s ?? '').toLocaleUpperCase('tr').replace(/İ/g, 'I')
+}
+
+/** `TR_ILLER`'deki kanonik yazımı döndürür (IZMIR → İZMİR, KIRKLARELI → KIRKLARELİ); tanınmayan değer aynen döner. */
+export function ilKanonik(c: string): string {
+  return TR_ILLER.find((il) => ilFold(il) === ilFold(c)) ?? c
+}
+
+/** Kullanıcı girişi şehir adı: kırp + Türkçe büyük harf + tanınıyorsa kanonik il yazımı (izmir → İZMİR). */
+export function normIlAdi(raw: unknown): string {
+  return ilKanonik(String(raw ?? '').trim().toLocaleUpperCase('tr'))
+}
+
+/**
+ * Türkçe güvenli "içerir" (burs/ücret rozetleri): iki taraf `toLocaleLowerCase('tr')` + `ı→i` katlanır,
+ * böylece ÜCRETSİZ, ÜCRETSIZ, PARALI, Burslu hepsi eşleşir (JS `/i` İ/i ve I/ı'yı eşlemez).
+ */
+export function trIcerir(deger: unknown, ...parcalar: string[]): boolean {
+  if (deger == null) return false
+  const k = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i')
+  const d = k(String(deger))
+  return parcalar.some((p) => d.includes(k(p)))
 }
 export const POPULAR_VS_SLUGS: Array<[string, string, string, string]> = [
   ['bilgisayar-muhendisligi', 'yazilim-muhendisligi', 'Bilgisayar Mühendisliği', 'Yazılım Mühendisliği'],

@@ -9,7 +9,7 @@ import { addGuestTercih, markEngaged } from './guestTercih'
 import { konuAnahtar, konuBloklari, konuLocal } from './konu'
 import { gorevYap, isoGun, isoHafta, ufukPlanla } from './planlayici'
 import { denemeHesaplaSinav } from './yksHesap'
-import { normPuanTuru } from './trFormat'
+import { normPuanTuru, normIlAdi } from './trFormat'
 
 export interface CoachAction {
   type:
@@ -49,6 +49,8 @@ const VALID_SINAV = new Set(['YKS', 'KPSS', 'DGS', 'LGS'])
 const VALID_PROF_SINAV = new Set(['YKS', 'KPSS', 'DGS', 'LGS', 'TUS', 'DUS', 'AGS'])
 const VALID_PREF_SINAV = new Set(['YKS', 'KPSS', 'DGS', 'LGS', 'TUS', 'DUS'])
 const TR_LOCALE = 'tr'
+const DGS_TURLERI = ['SAY', 'EA', 'SÖZ']
+const YKS_TURLERI = ['SAY', 'EA', 'SÖZ', 'DİL', 'TYT']
 
 function normSinav(raw: unknown, fallback = 'YKS', allowed: Set<string> = VALID_SINAV): string {
   const s = String(raw || fallback).toUpperCase()
@@ -394,7 +396,7 @@ async function applyAddDeneme(payload: Record<string, any>, user: any, defaultTr
   } else if (sinav === 'DGS') {
     // DGS'de DİL yok: normPuanTuru 'DİL' verse de izinli listede olmadığı için 'SAY'a düşer (bilinçli).
     const normT = normPuanTuru(payload.type || '')
-    type = ['SAY', 'EA', 'SÖZ'].includes(normT) ? normT : 'SAY'
+    type = DGS_TURLERI.includes(normT) ? normT : 'SAY'
   }
 
   let obp = 0
@@ -566,6 +568,18 @@ async function applyUpdateProfile(payload: Record<string, any>, user: any, defau
     }
   }
 
+  // Puan türü TEK yerde normalleştirilir ve izinli listeden geçer (puan'lı ve puan'sız yol aynı sonucu kullanır).
+  // Geçersiz tür: değişmez (eski değer korunur / yoksa yazılmaz); mesaj bunu söyler.
+  const turHam = typeof payload.puan_turu === 'string' ? payload.puan_turu.trim() : ''
+  const izinliTurler = sinav === 'YKS' ? YKS_TURLERI : sinav === 'DGS' ? DGS_TURLERI : null
+  let yeniTur: string | undefined
+  let turUyari = ''
+  if (turHam && izinliTurler) {
+    const t = normPuanTuru(turHam)
+    if (izinliTurler.includes(t)) yeniTur = t
+    else turUyari = `puan türü geçersiz (${izinliTurler.join('/')}), değişmedi`
+  }
+
   const puanVal = payload.puan ?? payload.hedef_puan
   if (puanVal != null) {
     const s = Math.max(10, Math.min(600, Number(puanVal)))
@@ -575,7 +589,9 @@ async function applyUpdateProfile(payload: Record<string, any>, user: any, defau
       else if (sinav === 'KPSS') {
         nextProf.kpss = { ...(curProf.kpss || {}), score: s, duzey: payload.kpss_duzey || curProf.kpss?.duzey || 'lisans', updatedAt: Date.now() }
       } else if (sinav === 'DGS') {
-        nextProf.dgs = { ...(curProf.dgs || {}), score: s, type: payload.puan_turu || curProf.dgs?.type || 'SAY', updatedAt: Date.now() }
+        // Tür verilmediyse eski varsayılan (mevcut ya da SAY); geçersiz tür verildiyse tür yazılmaz.
+        const dgsTur = yeniTur ?? curProf.dgs?.type ?? (turHam ? undefined : 'SAY')
+        nextProf.dgs = { ...(curProf.dgs || {}), score: s, ...(dgsTur ? { type: dgsTur } : {}), updatedAt: Date.now() }
       } else if (sinav === 'TUS') {
         nextProf.tus = { score: s, updatedAt: Date.now() }
       } else if (sinav === 'DUS') {
@@ -587,11 +603,9 @@ async function applyUpdateProfile(payload: Record<string, any>, user: any, defau
     }
   }
 
-  if (typeof payload.puan_turu === 'string' && payload.puan_turu.trim()) {
-    if (sinav === 'YKS') nextProf.scoreType = normPuanTuru(payload.puan_turu.trim())
-    else if (sinav === 'DGS') {
-      nextProf.dgs = { ...(nextProf.dgs || curProf.dgs || {}), type: normPuanTuru(payload.puan_turu.trim()), updatedAt: Date.now() }
-    }
+  if (yeniTur) {
+    if (sinav === 'YKS') nextProf.scoreType = yeniTur
+    else if (sinav === 'DGS') nextProf.dgs = { ...(nextProf.dgs || curProf.dgs || {}), type: yeniTur, updatedAt: Date.now() }
   }
   if (payload.kpss_duzey && sinav === 'KPSS') {
     nextProf.kpss = { ...(nextProf.kpss || curProf.kpss || {}), duzey: String(payload.kpss_duzey), updatedAt: Date.now() }
@@ -611,7 +625,7 @@ async function applyUpdateProfile(payload: Record<string, any>, user: any, defau
     }
   }
   if (Array.isArray(payload.sehirler) && payload.sehirler.length > 0) {
-    nextProf.preferredCities = payload.sehirler.map((c: unknown) => String(c).trim().toLocaleUpperCase(TR_LOCALE)).filter(Boolean).slice(0, 10)
+    nextProf.preferredCities = payload.sehirler.map((c: unknown) => normIlAdi(c)).filter(Boolean).slice(0, 10)
     parts.push(nextProf.preferredCities.slice(0, 3).join(', '))
   }
   if (payload.daily_question_goal != null) {
@@ -639,7 +653,10 @@ async function applyUpdateProfile(payload: Record<string, any>, user: any, defau
       saveJSON('unisense_plan_cfg', { ...curCfg, track: sinav, kuruldu: true, gunlukSoruHedef: nextProf.dailyQuestionGoal })
     }
   }
-  return `${parts.join(' · ')} güncellendi`
+  // Yalnız geçersiz tür geldiyse "güncellendi" denmez; uyarı ayrı bir parça olarak sona eklenir.
+  if (turUyari && parts.length === 1) return `${sinav} · ${turUyari}`
+  const ozet = `${parts.join(' · ')} güncellendi`
+  return turUyari ? `${ozet} · ${turUyari}` : ozet
 }
 
 async function applyUnmarkTopicDone(payload: Record<string, any>, user: any, defaultTrack: string): Promise<string> {
