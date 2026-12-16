@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'config/app_config.dart';
+import 'data/repositories/bolum_repository.dart';
+import 'data/repositories/ozet_repository.dart';
+import 'data/repositories/takvim_repository.dart';
 import 'data/services/api_client.dart';
 import 'data/services/cache_store.dart';
 import 'routing/app_router.dart';
@@ -14,11 +17,24 @@ class UniSenseApp extends StatefulWidget {
     required this.config,
     required this.apiClient,
     required this.cacheStore,
+    this.bolumRepository,
+    this.ozetRepository,
+    this.takvimRepository,
+    this.clock,
   });
 
   final AppConfig config;
   final ApiClient apiClient;
   final CacheStore cacheStore;
+
+  /// Verilmezse `apiClient` + `cacheStore` ile kurulur; testlerde sahte
+  /// repository verilir (ağsız akış).
+  final BolumRepository? bolumRepository;
+  final OzetRepository? ozetRepository;
+  final TakvimRepository? takvimRepository;
+
+  /// Şimdiki zaman; verilmezse DateTime.now (testte sahte saat).
+  final DateTime Function()? clock;
 
   @override
   State<UniSenseApp> createState() => _UniSenseAppState();
@@ -26,6 +42,15 @@ class UniSenseApp extends StatefulWidget {
 
 class _UniSenseAppState extends State<UniSenseApp> {
   late final GoRouter _router = buildRouter();
+  late final BolumRepository _bolum =
+      widget.bolumRepository ??
+      BolumRepository(api: widget.apiClient, cache: widget.cacheStore);
+  late final OzetRepository _ozet =
+      widget.ozetRepository ??
+      OzetRepository(api: widget.apiClient, cache: widget.cacheStore);
+  late final TakvimRepository _takvim =
+      widget.takvimRepository ??
+      TakvimRepository(api: widget.apiClient, cache: widget.cacheStore);
 
   @override
   void dispose() {
@@ -40,6 +65,12 @@ class _UniSenseAppState extends State<UniSenseApp> {
         Provider<AppConfig>.value(value: widget.config),
         Provider<ApiClient>.value(value: widget.apiClient),
         Provider<CacheStore>.value(value: widget.cacheStore),
+        Provider<BolumRepository>.value(value: _bolum),
+        Provider<OzetRepository>.value(value: _ozet),
+        Provider<TakvimRepository>.value(value: _takvim),
+        Provider<DateTime Function()>.value(
+          value: widget.clock ?? DateTime.now,
+        ),
       ],
       child: MaterialApp.router(
         title: 'UniSense',

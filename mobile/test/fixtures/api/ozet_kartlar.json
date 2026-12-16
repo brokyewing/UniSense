@@ -1,0 +1,944 @@
+{
+ "surum": 2,
+ "not": "Temel ve yüksek güvenilirlikte formül seçkisidir (MEB/ÖSYM müfredatı). Zamanla genişletilecektir; her zaman kendi kaynağınla teyit et.",
+ "kartlar": [
+  {
+   "slug": "carpanlara-ayirma-ozdeslikler",
+   "ders": "Matematik",
+   "seviye": "TYT-AYT",
+   "konu": "Çarpanlara Ayırma",
+   "baslik": "Çarpanlara Ayırma ve Özdeşlikler",
+   "ozet": "Sınavda en çok işe yarayan özdeşlikler ve çarpanlara ayırma kalıpları.",
+   "maddeler": [
+    "a² − b² = (a − b)(a + b)",
+    "(a + b)² = a² + 2ab + b²",
+    "(a − b)² = a² − 2ab + b²",
+    "(a + b)³ = a³ + 3a²b + 3ab² + b³",
+    "(a − b)³ = a³ − 3a²b + 3ab² − b³",
+    "a³ + b³ = (a + b)(a² − ab + b²)",
+    "a³ − b³ = (a − b)(a² + ab + b²)",
+    "a² + b² = (a + b)² − 2ab",
+    "x² + (m + n)x + m·n = (x + m)(x + n)"
+   ],
+   "aciklama": [
+    "Çarpanlara ayırma, bir cebirsel ifadeyi çarpım biçiminde yazma işlemidir; özdeşlikler ise a ve b yerine hangi değer gelirse gelsin doğru olan eşitliklerdir. Sınavda bu kalıpları tanımak, uzun işlem yapmadan sadeleştirme, değer bulma ve büyük sayılarla işlem sorularını birkaç adımda çözmeni sağlar.",
+    "İki kare farkı a² − b² = (a − b)(a + b) en sık kullanılan kalıptır ve sayılarla da çalışır: 51² − 49² = (51 − 49)(51 + 49) = 2 · 100 = 200. Tam kare özdeşlikleri (a ± b)² ise ortadaki 2ab terimini unutmamayı gerektirir; (a + b)² ifadesi a² + b²'ye özdeş değildir; aradaki fark 2ab'dir.",
+    "Küp toplamı ve küp farkında ikinci çarpandaki işaretler karıştırılır. a³ + b³ = (a + b)(a² − ab + b²) için ikinci çarpanın ortasındaki terim eksidir; a³ − b³ = (a − b)(a² + ab + b²) için artıdır. Ezberlemek yerine, ilk çarpanın işaretinin ikinci çarpanın ortasında tersine döndüğünü hatırla.",
+    "a² + b² ifadesi tek başına çarpanlara ayrılmaz, ancak (a + b)² − 2ab biçiminde yazılabilir. Soru toplam ile çarpımı verip kareler toplamını ya da küpler toplamını istiyorsa bu dönüşüm kullanılır; sayıları tek tek bulmaya çalışmak gerekmez."
+   ],
+   "ornekler": [
+    {
+     "soru": "a + b = 7 ve a · b = 12 ise a² + b² değeri kaçtır?",
+     "cozum": [
+      "a² + b² = (a + b)² − 2ab özdeşliğini kullanırız.",
+      "(a + b)² = 7² = 49 ve 2ab = 2 · 12 = 24.",
+      "a² + b² = 49 − 24 = 25."
+     ],
+     "cevap": "25"
+    },
+    {
+     "soru": "x ≠ −3 için (x² − 9) / (x² + 6x + 9) ifadesini sadeleştir.",
+     "cozum": [
+      "Pay iki kare farkıdır: x² − 9 = (x − 3)(x + 3).",
+      "Payda tam karedir: x² + 6x + 9 = (x + 3)².",
+      "Ortak (x + 3) çarpanı sadeleşir: (x − 3) / (x + 3)."
+     ],
+     "cevap": "(x − 3) / (x + 3)"
+    },
+    {
+     "soru": "a + b = 4 ve a · b = 3 ise a³ + b³ değeri kaçtır?",
+     "cozum": [
+      "a³ + b³ = (a + b)(a² − ab + b²) ve a² + b² = (a + b)² − 2ab yazılır.",
+      "a² − ab + b² = (a + b)² − 3ab = 16 − 9 = 7.",
+      "a³ + b³ = 4 · 7 = 28."
+     ],
+     "cevap": "28"
+    }
+   ],
+   "sik_hatalar": [
+    "(a + b)² = a² + b² yazmak; ortadaki 2ab terimi unutulur.",
+    "a² + b² ifadesini (a + b)(a − b) gibi çarpanlara ayırmaya çalışmak; bu kalıp yalnız a² − b² için geçerlidir.",
+    "Küp toplamı ve küp farkında ikinci çarpandaki ortanca terimin işaretini karıştırmak.",
+    "(a − b)² açılımında son terimi −b² yazmak; b² her zaman artıdır.",
+    "Toplamdaki tek bir terimi paydayla sadeleştirmek: (x² + 4) / x = x + 4 / x'tir, x + 4 değil. Sadeleştirme yalnız ortak çarpanla yapılır: (x² + 4x) / x = x(x + 4) / x = x + 4 (x ≠ 0)."
+   ],
+   "ilgili": [
+    "ikinci-dereceden-denklemler",
+    "uslu-sayilar"
+   ]
+  },
+  {
+   "slug": "ikinci-dereceden-denklemler",
+   "ders": "Matematik",
+   "seviye": "TYT-AYT",
+   "konu": "İkinci Dereceden Denklemler",
+   "baslik": "İkinci Dereceden Denklemler (ax² + bx + c = 0)",
+   "ozet": "Kök formülü, diskriminant ve kökler arası bağıntılar.",
+   "maddeler": [
+    "Kökler: x = (−b ± √(b² − 4ac)) / (2a)",
+    "Diskriminant: Δ = b² − 4ac",
+    "Δ > 0 → iki farklı reel kök",
+    "Δ = 0 → çift (eşit) kök",
+    "Δ < 0 → reel kök yok",
+    "Kökler toplamı: x₁ + x₂ = −b / a",
+    "Kökler çarpımı: x₁ · x₂ = c / a"
+   ],
+   "aciklama": [
+    "ax² + bx + c = 0 (a ≠ 0) biçimindeki denklemlere ikinci dereceden denklem denir ve çözümü, denklemi sağlayan x değerlerini yani kökleri bulmaktır. Çarpanlara ayrılabiliyorsa en hızlı yol budur; ayrılamıyorsa ya da katsayılar karışıksa kök formülü her durumda sonuç verir.",
+    "Kök formülündeki Δ = b² − 4ac ifadesi köklerin sayısını belirler: Δ > 0 ise iki farklı reel kök, Δ = 0 ise çift kök, Δ < 0 ise reel kök yoktur. Parametreli sorularda 'iki farklı reel kök' ifadesi Δ > 0, 'çakışık kök' ya da 'tam kare' ifadesi Δ = 0 koşulunu verir.",
+    "Kökleri bulmadan da çalışabilirsin: x₁ + x₂ = −b / a ve x₁ · x₂ = c / a bağıntıları köklerin kareler toplamını ya da ters toplamını doğrudan katsayılardan hesaplatır. Örneğin x₁² + x₂² = (x₁ + x₂)² − 2 · x₁ · x₂ yazılarak bu iki bağıntıya geçilir; kökler köklü ya da kesirli çıksa bile yöntem değişmez."
+   ],
+   "ornekler": [
+    {
+     "soru": "x² − 7x + 10 = 0 denkleminin çözüm kümesini bul.",
+     "cozum": [
+      "Çarpımı 10, toplamı 7 olan iki sayı aranır: 2 ve 5.",
+      "Denklem (x − 2)(x − 5) = 0 olarak yazılır.",
+      "x − 2 = 0 ya da x − 5 = 0 olduğundan x = 2 veya x = 5."
+     ],
+     "cevap": "{2, 5}"
+    },
+    {
+     "soru": "x² + 2x + k = 0 denkleminin iki farklı reel kökü olması için k hangi aralıkta olmalıdır?",
+     "cozum": [
+      "İki farklı reel kök için Δ > 0 olmalıdır.",
+      "Δ = 2² − 4 · 1 · k = 4 − 4k.",
+      "4 − 4k > 0 ise k < 1."
+     ],
+     "cevap": "k < 1"
+    },
+    {
+     "soru": "x² − 6x + 4 = 0 denkleminin kökleri x₁ ve x₂ ise x₁² + x₂² değeri kaçtır?",
+     "cozum": [
+      "Kökler toplamı x₁ + x₂ = −(−6) / 1 = 6, çarpımı x₁ · x₂ = 4 / 1 = 4.",
+      "x₁² + x₂² = (x₁ + x₂)² − 2 · x₁ · x₂ yazılır.",
+      "x₁² + x₂² = 36 − 8 = 28."
+     ],
+     "cevap": "28"
+    }
+   ],
+   "sik_hatalar": [
+    "Kök formülünde −b'nin işaretini kaçırmak: b negatifse −b pozitif olur.",
+    "Kökler toplamı için −b / a yerine b / a yazmak.",
+    "Denklemi önce = 0 biçimine getirmeden katsayıları okumak: x² + 3x = 10 için c = 10 değil, c = −10'dur.",
+    "Δ < 0 durumunu 'kök sıfırdır' diye yorumlamak; Δ < 0 reel kök olmadığını söyler.",
+    "x² = 9 gibi denklemlerde yalnız x = 3 almak; x = −3 de çözümdür."
+   ],
+   "ilgili": [
+    "carpanlara-ayirma-ozdeslikler",
+    "koklu-sayilar"
+   ]
+  },
+  {
+   "slug": "uslu-sayilar",
+   "ders": "Matematik",
+   "seviye": "TYT-AYT",
+   "konu": "Üslü Sayılar",
+   "baslik": "Üslü Sayılar Kuralları",
+   "ozet": "Üs alma işlemlerinin temel kuralları (a, b ≠ 0).",
+   "maddeler": [
+    "aᵐ · aⁿ = aᵐ⁺ⁿ",
+    "aᵐ ÷ aⁿ = aᵐ⁻ⁿ",
+    "(aᵐ)ⁿ = aᵐ·ⁿ",
+    "(a · b)ⁿ = aⁿ · bⁿ",
+    "(a / b)ⁿ = aⁿ / bⁿ",
+    "a⁰ = 1",
+    "a⁻ⁿ = 1 / aⁿ",
+    "a^(1/n) = ⁿ√a (n çift ise a ≥ 0)"
+   ],
+   "aciklama": [
+    "Üslü ifade aⁿ, n pozitif tam sayı olmak üzere n tane a'nın çarpımını gösterir; a taban, n üstür. Üslü sayı kuralları çok büyük ya da çok küçük sayıları sadeleştirir ve TYT'de hem tek başına hem de köklü sayı, denklem ve ondalık sayı sorularının içinde karşımıza çıkar.",
+    "Çarpma ve bölmede taban aynıysa üsler toplanır ya da çıkarılır: aᵐ · aⁿ = aᵐ⁺ⁿ ve aᵐ ÷ aⁿ = aᵐ⁻ⁿ. Tabanlar farklıysa önce ortak tabana getirmeyi dene; 4 ve 8'i 2'nin, 9 ve 27'yi 3'ün kuvveti olarak yazmak sorunun çoğunu çözer.",
+    "Üssün üssünde üsler çarpılır: (aᵐ)ⁿ = aᵐ·ⁿ. Negatif üs sayıyı negatif yapmaz, tersini alır: a⁻ⁿ = 1 / aⁿ. Sıfırdan farklı her sayının sıfırıncı kuvveti 1'dir. Negatif tabanda üssün çift ya da tek olması işareti belirler: (−2)⁴ = 16, (−2)³ = −8.",
+    "Üslü denklemlerde tabanlar aynı yapılınca üsler eşitlenir: 2ˣ = 2⁵ ise x = 5. Taban 1 ise her üs aynı sonucu verdiğinden bu kural kullanılmaz; taban 0 ve −1 için de durumları ayrı ayrı düşünmek gerekir."
+   ],
+   "ornekler": [
+    {
+     "soru": "2³ · 4² ÷ 8 işleminin sonucu kaçtır?",
+     "cozum": [
+      "Tabanları 2 yaparız: 4² = (2²)² = 2⁴ ve 8 = 2³.",
+      "2³ · 2⁴ = 2⁷.",
+      "2⁷ ÷ 2³ = 2⁴ = 16."
+     ],
+     "cevap": "16"
+    },
+    {
+     "soru": "2ˣ⁺¹ = 32 ise x kaçtır?",
+     "cozum": [
+      "32 = 2⁵ olduğundan denklem 2ˣ⁺¹ = 2⁵ olur.",
+      "Tabanlar eşit olduğundan üsler eşitlenir: x + 1 = 5.",
+      "x = 4."
+     ],
+     "cevap": "4"
+    },
+    {
+     "soru": "3⁻¹ + 3⁻² işleminin sonucu kaçtır?",
+     "cozum": [
+      "Negatif üs terstir: 3⁻¹ = 1/3 ve 3⁻² = 1/9.",
+      "Paydaları eşitleriz: 3/9 + 1/9.",
+      "Toplam 4/9 olur."
+     ],
+     "cevap": "4/9"
+    }
+   ],
+   "sik_hatalar": [
+    "Üsleri toplamak ile çarpmayı karıştırmak: aᵐ · aⁿ = aᵐ⁺ⁿ iken (aᵐ)ⁿ = aᵐ·ⁿ'dir.",
+    "(−3)² ile −3² ifadelerini eşit sanmak: (−3)² = 9, −3² = −9'dur.",
+    "a⁻ⁿ'i negatif sayı sanmak: 2⁻³ = 1/8'dir, −8 değildir.",
+    "Farklı tabanlı ifadelerde üsleri doğrudan toplamak: 2³ · 3³ ≠ 6⁶; doğrusu (2 · 3)³ = 6³'tür.",
+    "(a + b)ⁿ = aⁿ + bⁿ yazmak; toplamın üssü terimlere dağılmaz."
+   ],
+   "ilgili": [
+    "koklu-sayilar",
+    "logaritma",
+    "carpanlara-ayirma-ozdeslikler"
+   ]
+  },
+  {
+   "slug": "koklu-sayilar",
+   "ders": "Matematik",
+   "seviye": "TYT-AYT",
+   "konu": "Köklü Sayılar",
+   "baslik": "Köklü Sayılar Kuralları",
+   "ozet": "Kök alma işlemleri (a, b ≥ 0).",
+   "maddeler": [
+    "√a · √b = √(a · b)",
+    "√a ÷ √b = √(a / b), (b ≠ 0)",
+    "ⁿ√(aᵐ) = a^(m/n)",
+    "(√a)² = a",
+    "a√b + c√b = (a + c)√b"
+   ],
+   "aciklama": [
+    "√a, karesi a olan negatif olmayan sayıdır; bu yüzden √9 = 3'tür, ±3 değil. Karekökün sonucunun sıfır ya da pozitif olduğunu bilmek mutlak değer ve denklem sorularında hata yapmamanı sağlar. Karekökte (genel olarak çift dereceli köklerde) kök içi negatifse ifade reel sayılarda tanımsızdır; tek dereceli kökte tanımlıdır: ³√(−8) = −2.",
+    "Köklü ifadeyi sadeleştirmenin ana yolu, kök içinden tam kare çarpanı dışarı çıkarmaktır: √72 = √(36 · 2) = 6√2. Toplama ve çıkarmada yalnız kök kısmı aynı olan terimler birleşir: 3√2 + 5√2 = 8√2, ama √2 + √3 sadeleşmez. Çarpma ve bölmede kök içleri doğrudan çarpılır ya da bölünür.",
+    "Paydada kök varsa kesir paydayı rasyonel yapacak biçimde genişletilir: 6 / √3 = 6√3 / 3 = 2√3. Paydada √a + √b gibi iki terim varsa eşleniği olan √a − √b ile genişletilir ve iki kare farkı kullanılır; böylece payda kökten kurtulur.",
+    "Karşılaştırmada kök dışındaki çarpanı kök içine almak işi kolaylaştırır: 2√5 = √20 ve 3√2 = √18 olduğundan 2√5 > 3√2'dir. Kök içleri pozitif ve dereceleri aynıysa kök içi büyük olan kök daha büyüktür. Dereceleri farklı kökler önce ortak dereceye getirilir: ³√3 = ⁶√9 ve √2 = ⁶√8 olduğundan ³√3 > √2'dir."
+   ],
+   "ornekler": [
+    {
+     "soru": "√50 + √18 − √8 ifadesinin değeri kaçtır?",
+     "cozum": [
+      "Her terimden tam kare çıkarılır: √50 = 5√2, √18 = 3√2, √8 = 2√2.",
+      "5√2 + 3√2 − 2√2 işlemi yapılır.",
+      "Katsayılar toplanır: (5 + 3 − 2)√2 = 6√2."
+     ],
+     "cevap": "6√2"
+    },
+    {
+     "soru": "12 / √6 ifadesinin paydasını rasyonel yap.",
+     "cozum": [
+      "Pay ve payda √6 ile çarpılır: (12 · √6) / (√6 · √6).",
+      "Payda √6 · √6 = 6 olur.",
+      "12√6 / 6 = 2√6."
+     ],
+     "cevap": "2√6"
+    },
+    {
+     "soru": "1 / (√5 − 2) ifadesinin değeri kaçtır?",
+     "cozum": [
+      "Eşlenik √5 + 2 ile genişletilir.",
+      "Payda (√5 − 2)(√5 + 2) = 5 − 4 = 1 olur.",
+      "Sonuç pay olan √5 + 2'dir."
+     ],
+     "cevap": "√5 + 2"
+    }
+   ],
+   "sik_hatalar": [
+    "√(a + b) = √a + √b yazmak: √(9 + 16) = 5 iken √9 + √16 = 7'dir.",
+    "√(a²) = a yazmak; doğrusu √(a²) = |a|'dır. Örneğin √((−4)²) = 4'tür.",
+    "Kök içleri farklı terimleri toplamak: √2 + √3 ≠ √5.",
+    "Kök dışındaki çarpanı kök içine alırken karesini almamak: 3√2 = √18'dir, √6 değil.",
+    "Eşlenikle genişletirken payı çarpmayı unutup yalnız paydayı çarpmak."
+   ],
+   "ilgili": [
+    "uslu-sayilar",
+    "carpanlara-ayirma-ozdeslikler",
+    "mutlak-deger"
+   ]
+  },
+  {
+   "slug": "mutlak-deger",
+   "ders": "Matematik",
+   "seviye": "TYT-AYT",
+   "konu": "Mutlak Değer",
+   "baslik": "Mutlak Değer Kuralları",
+   "ozet": "Mutlak değerin tanımı ve temel özellikleri.",
+   "maddeler": [
+    "|x| = x (x ≥ 0), |x| = −x (x < 0)",
+    "|x| ≥ 0 her zaman",
+    "|a · b| = |a| · |b|",
+    "|a / b| = |a| / |b|, (b ≠ 0)",
+    "|x| = a ⇒ x = a veya x = −a (a ≥ 0)",
+    "Üçgen eşitsizliği: |a + b| ≤ |a| + |b|"
+   ],
+   "aciklama": [
+    "Mutlak değer, bir sayının sayı doğrusunda sıfıra olan uzaklığıdır. Uzaklık negatif olamayacağı için |x| ≥ 0'dır: |5| = 5 ve |−5| = 5. İfadenin içi negatifse mutlak değer dışarıya eksi işaretiyle çıkar; |x| = −x yalnız x ≤ 0 iken geçerlidir.",
+    "Parçalı yazım mutlak değerli soruların temelidir. |x − 3| için x ≥ 3 ise ifade x − 3, x < 3 ise 3 − x olur; yani içi sıfır yapan x = 3 noktası sayı doğrusunu iki bölgeye ayırır. Soru bu iki bölgeyi ayrı ayrı çözdürür ve bulunan değerlerin bölgeye uyup uymadığı kontrol edilir.",
+    "|x| = a denkleminde a > 0 ise iki çözüm vardır: x = a ve x = −a. a = 0 ise tek çözüm x = 0'dır; a < 0 ise mutlak değer negatif olamayacağından çözüm yoktur. |x| < a eşitsizliği −a < x < a, |x| > a eşitsizliği ise x < −a veya x > a demektir.",
+    "|x − a| ifadesi x ile a arasındaki uzaklığı verir. Bu yorum, |x − 2| = 5 gibi denklemleri 'sayı doğrusunda 2'ye 5 birim uzaklıktaki noktalar' diye okumanı sağlar; çözüm x = −3 ve x = 7'dir. Aynı bakışla |x − 2| < 5 eşitsizliği 'x, 2'ye 5 birimden yakın' anlamına gelir ve −3 < x < 7 sonucunu verir."
+   ],
+   "ornekler": [
+    {
+     "soru": "|2x − 6| = 10 denkleminin çözüm kümesi nedir?",
+     "cozum": [
+      "İki durum vardır: 2x − 6 = 10 ya da 2x − 6 = −10.",
+      "Birinci durumda 2x = 16 olduğundan x = 8.",
+      "İkinci durumda 2x = −4 olduğundan x = −2."
+     ],
+     "cevap": "{−2, 8}"
+    },
+    {
+     "soru": "|x − 4| < 3 eşitsizliğini sağlayan tam sayıların toplamı kaçtır?",
+     "cozum": [
+      "Eşitsizlik −3 < x − 4 < 3 biçimine gelir.",
+      "Her tarafa 4 eklenirse 1 < x < 7 elde edilir.",
+      "Tam sayılar 2, 3, 4, 5, 6'dır; toplamları 20 eder."
+     ],
+     "cevap": "20"
+    },
+    {
+     "soru": "−5 < x < 2 için |x − 2| + |x + 5| ifadesinin değeri kaçtır?",
+     "cozum": [
+      "x < 2 olduğundan x − 2 negatiftir: |x − 2| = 2 − x.",
+      "x > −5 olduğundan x + 5 pozitiftir: |x + 5| = x + 5.",
+      "Toplam (2 − x) + (x + 5) = 7 olur; x sadeleşir."
+     ],
+     "cevap": "7"
+    }
+   ],
+   "sik_hatalar": [
+    "−x'i her zaman negatif sanmak: x < 0 ise −x pozitiftir; örneğin x = −3 için |x| = −x = 3'tür.",
+    "|x| = a denkleminde yalnız pozitif kökü almak: a > 0 için x = a ve x = −a birlikte çözümdür.",
+    "|a + b| = |a| + |b| yazmak; her zaman |a + b| ≤ |a| + |b|'dir ve eşitlik yalnız a · b ≥ 0 iken sağlanır: |3 + (−5)| = 2, |3| + |−5| = 8.",
+    "Bölgelere ayırarak çözülen denklemde bulunan kökü bölge şartına göre kontrol etmemek.",
+    "|x| < a eşitsizliğini x < a ve x < −a diye çözmek; doğrusu −a < x < a'dır."
+   ],
+   "ilgili": [
+    "koklu-sayilar",
+    "ikinci-dereceden-denklemler"
+   ]
+  },
+  {
+   "slug": "logaritma",
+   "ders": "Matematik",
+   "seviye": "AYT",
+   "konu": "Logaritma",
+   "baslik": "Logaritma Kuralları",
+   "ozet": "Logaritmanın temel özellikleri (a > 0, a ≠ 1, x, y > 0).",
+   "maddeler": [
+    "log_a(x · y) = log_a x + log_a y",
+    "log_a(x / y) = log_a x − log_a y",
+    "log_a(xⁿ) = n · log_a x",
+    "log_a a = 1, log_a 1 = 0",
+    "Taban değiştirme: log_a x = (log_b x) / (log_b a)",
+    "a^(log_a x) = x",
+    "ln x = e tabanında logaritma, log x = 10 tabanında logaritma"
+   ],
+   "aciklama": [
+    "Logaritma, üslü ifadenin tersidir: aˣ = y ise log_a y = x yazılır. 'a tabanında y'nin logaritması' sorusu, 'a'yı kaça yükseltirsem y olur?' sorusudur. Taban a > 0 ve a ≠ 1 olmalı, logaritması alınan sayı da pozitif olmalıdır; bulunan değerler bu şartlarla mutlaka kontrol edilir.",
+    "Çarpımın logaritması toplama, bölümün logaritması çıkarmaya dönüşür: log_a(x · y) = log_a x + log_a y ve log_a(x / y) = log_a x − log_a y. Üs kuralı da buna eşlik eder: log_a(xⁿ) = n · log_a x. Sadeleştirme sorularında bu üç kural birlikte kullanılır.",
+    "Taban değiştirme formülü farklı tabanlı ifadeleri ortak tabana getirir: log_a x = (log_b x) / (log_b a). Tabanı ve sayıyı aynı sayının kuvveti olarak yazmak mümkün olduğunda en hızlı yoldur: log₄ 8 = (log₂ 8) / (log₂ 4) = 3/2.",
+    "Tabanı yazılmayan log x ifadesi 10 tabanını, ln x ise e ≈ 2,718 tabanını gösterir. log_a a = 1 ve log_a 1 = 0 değerlerini ezbere bilmek, sadeleştirmeyi birçok adım kısaltır. Ayrıca a^(log_a x) = x özdeşliği, taban ve logaritma tabanı aynı olduğunda ifadeyi doğrudan x'e indirir; örneğin 5^(log₅ 7) = 7'dir."
+   ],
+   "ornekler": [
+    {
+     "soru": "log₂ 8 + log₃ 9 − log₅ 1 ifadesinin değeri kaçtır?",
+     "cozum": [
+      "log₂ 8 = 3, çünkü 2³ = 8.",
+      "log₃ 9 = 2, çünkü 3² = 9.",
+      "log₅ 1 = 0 olduğundan sonuç 3 + 2 − 0 = 5."
+     ],
+     "cevap": "5"
+    },
+    {
+     "soru": "log 2 + log 50 ifadesinin değeri kaçtır? (log, 10 tabanındadır.)",
+     "cozum": [
+      "Toplam, çarpımın logaritmasıdır: log 2 + log 50 = log(2 · 50).",
+      "log 100 olur.",
+      "10² = 100 olduğundan log 100 = 2."
+     ],
+     "cevap": "2"
+    },
+    {
+     "soru": "log₂ 3 = a ise log₈ 9 değerini a türünden bul.",
+     "cozum": [
+      "Tabanı 2'ye çevirelim: log₈ 9 = (log₂ 9) / (log₂ 8).",
+      "log₂ 9 = log₂ 3² = 2a ve log₂ 8 = 3.",
+      "Sonuç 2a / 3 olur."
+     ],
+     "cevap": "2a / 3"
+    }
+   ],
+   "sik_hatalar": [
+    "log(x + y) = log x + log y yazmak; ayrılan, toplamın değil çarpımın logaritmasıdır.",
+    "(log_a x) / (log_a y) ifadesini log_a(x / y) ile karıştırmak.",
+    "Tanım şartını kontrol etmemek: log(x − 3) için x > 3 olmalıdır; bu şartı sağlamayan kök çözüm değildir.",
+    "log_a 1 = 1 sanmak; doğrusu log_a 1 = 0 ve log_a a = 1'dir.",
+    "Tabanı yazılmamış log'u e tabanında okumak; log 10 tabanında, ln e tabanındadır."
+   ],
+   "ilgili": [
+    "uslu-sayilar",
+    "koklu-sayilar"
+   ]
+  },
+  {
+   "slug": "ucgende-temel-bagintilar",
+   "ders": "Geometri",
+   "seviye": "TYT-AYT",
+   "konu": "Üçgen",
+   "baslik": "Üçgende Temel Bağıntılar",
+   "ozet": "Üçgenin açı, alan ve kenar ilişkileri.",
+   "maddeler": [
+    "İç açılar toplamı = 180°",
+    "Dış açılar toplamı = 360°",
+    "Pisagor (dik üçgen): a² + b² = c² (c hipotenüs)",
+    "Alan = (taban × yükseklik) / 2",
+    "Alan = (1/2) · a · b · sin C (iki kenar ve aralarındaki açı)",
+    "Bir dış açı = komşu olmayan iki iç açının toplamı",
+    "Ağırlık merkezi kenarortayları 2:1 oranında böler"
+   ],
+   "aciklama": [
+    "Üçgende iç açıların toplamı 180°, dış açıların toplamı 360°'dir. Bir dış açı, kendisine komşu olmayan iki iç açının toplamına eşittir; bu özellik birçok açı hesabını kısaltır. Şekil verilmişse önce bilinen açıları işaretle, sonra hangi üçgende hangi özelliği kullanacağına karar ver.",
+    "Dik üçgende Pisagor bağıntısı a² + b² = c², c hipotenüs olmak üzere kenar uzunluklarını bağlar. Temel Pisagor üçlüleri 3-4-5, 5-12-13 ve 8-15-17'dir; bunların katları da (6-8-10 gibi) Pisagor üçlüsüdür. Hipotenüsün her zaman en uzun kenar olduğunu unutma.",
+    "Alan hesabında iki temel yol vardır: tabana ait yükseklik biliniyorsa (taban · yükseklik) / 2, iki kenar ve aralarındaki açı biliniyorsa (1/2) · a · b · sin C. Yükseklik verilmeyen sorularda sinüslü formül işi kısaltır; sin 30° = 1/2 değerini bilmek birçok soruya yeter.",
+    "Ağırlık merkezi, üç kenarortayın kesiştiği noktadır ve her kenarortayı köşeden itibaren 2:1 oranında böler. Köşeye uzaklığı kenarortayın 2/3'ü, kenarın orta noktasına uzaklığı 1/3'üdür. Kenarortay uzunluğu verilen sorularda bu oran doğrudan kullanılır."
+   ],
+   "ornekler": [
+    {
+     "soru": "ABC üçgeninde A açısı 50° ve B köşesindeki dış açı 120° ise C açısı kaç derecedir?",
+     "cozum": [
+      "Dış açı, komşu olmayan iki iç açının toplamına eşittir: 120° = A + C.",
+      "A = 50° olduğundan C = 120° − 50° = 70°.",
+      "Kontrol: B iç açısı 180° − 120° = 60° ve 50° + 60° + 70° = 180°."
+     ],
+     "cevap": "70°"
+    },
+    {
+     "soru": "Dik kenarları 9 cm ve 12 cm olan dik üçgenin hipotenüsü ve alanı kaçtır?",
+     "cozum": [
+      "Pisagor: c² = 9² + 12² = 81 + 144 = 225, yani c = 15 cm.",
+      "Dik kenarlar taban ve yükseklik olduğundan alan (9 · 12) / 2 olur.",
+      "Alan = 54 cm²."
+     ],
+     "cevap": "Hipotenüs 15 cm, alan 54 cm²"
+    },
+    {
+     "soru": "ABC üçgeninde |AB| = 8 cm, |AC| = 10 cm ve bu kenarlar arasındaki açı 30° ise alan kaç cm²'dir?",
+     "cozum": [
+      "Alan = (1/2) · |AB| · |AC| · sin A formülü kullanılır.",
+      "sin 30° = 1/2 olduğundan alan = (1/2) · 8 · 10 · (1/2).",
+      "Alan = 20 cm²."
+     ],
+     "cevap": "20 cm²"
+    }
+   ],
+   "sik_hatalar": [
+    "Pisagor bağıntısını dik olmayan üçgene uygulamak; a² + b² = c² yalnız dik üçgende doğrudur.",
+    "Hipotenüsü belirlemeden kenarları yerleştirmek: c, dik açının karşısındaki kenardır.",
+    "Dış açı ile komşu iç açının toplamını 360° almak; bu toplam 180°'dir.",
+    "Alan formülünde yükseklik yerine yan kenarı kullanmak; yükseklik tabana diktir.",
+    "Ağırlık merkezinde 2:1 oranını ters yazmak; büyük parça köşe tarafındadır."
+   ],
+   "ilgili": [
+    "alan-cevre-formulleri",
+    "trigonometri-ozdeslikler"
+   ]
+  },
+  {
+   "slug": "alan-cevre-formulleri",
+   "ders": "Geometri",
+   "seviye": "TYT-AYT",
+   "konu": "Alan ve Çevre",
+   "baslik": "Alan ve Çevre Formülleri",
+   "ozet": "Temel geometrik şekillerin alan ve çevre formülleri.",
+   "maddeler": [
+    "Kare: Alan = a², Çevre = 4a",
+    "Dikdörtgen: Alan = a · b, Çevre = 2(a + b)",
+    "Paralelkenar: Alan = taban × yükseklik",
+    "Eşkenar dörtgen: Alan = (köşegen₁ × köşegen₂) / 2",
+    "Yamuk: Alan = ((alt taban + üst taban) / 2) × yükseklik",
+    "Daire: Alan = π · r², Çevre = 2 · π · r",
+    "Eşkenar üçgen: Alan = (a² · √3) / 4"
+   ],
+   "aciklama": [
+    "Çevre, bir şeklin sınırının toplam uzunluğudur ve cm, m gibi uzunluk birimleriyle ölçülür. Alan ise şeklin kapladığı yüzeydir ve cm², m² gibi birim karelerle ifade edilir. Soruda birimlerin tutarlı olması gerekir: bir kenar metre, diğeri santimetre verilmişse önce ikisini aynı birime çevir.",
+    "Kare, kenarı a olan özel bir dikdörtgendir: alan a², çevre 4a. Dikdörtgende alan a · b, çevre 2(a + b)'dir. Paralelkenarda alan, taban ile o tabana ait yüksekliğin çarpımıdır; yan kenar yüksekliğin yerine geçmez. Eşkenar dörtgende köşegenler birbirini dik keser ve alan köşegen çarpımının yarısıdır.",
+    "Yamukta alan, paralel kenarların aritmetik ortalaması ile yüksekliğin çarpımıdır. Eşkenar üçgenin alanı (a² · √3) / 4, yüksekliği (a · √3) / 2'dir. Bu iki bağıntıyı birlikte bilmek kenar-yükseklik sorularında zaman kazandırır.",
+    "Dairede alan π · r², çevre 2 · π · r'dir. Çap verildiyse önce yarıçapı bul; soruda aksi belirtilmedikçe sonuç π cinsinden bırakılır; π için bir değer verilmişse (ör. π = 3) o değer kullanılır. Daire diliminde merkez açı 360°'nin kaçta kaçıysa dilimin alanı dairenin alanının, yay uzunluğu da çevrenin o kadarıdır."
+   ],
+   "ornekler": [
+    {
+     "soru": "Çevresi 36 cm olan bir karenin alanı kaç cm²'dir?",
+     "cozum": [
+      "Karenin çevresi 4a olduğundan 4a = 36 ve a = 9 cm.",
+      "Alan = a² = 9².",
+      "Alan = 81 cm²."
+     ],
+     "cevap": "81 cm²"
+    },
+    {
+     "soru": "Alt tabanı 12 cm, üst tabanı 8 cm, yüksekliği 5 cm olan yamuğun alanı kaç cm²'dir?",
+     "cozum": [
+      "Alan = ((alt taban + üst taban) / 2) · yükseklik.",
+      "((12 + 8) / 2) · 5 = 10 · 5.",
+      "Alan = 50 cm²."
+     ],
+     "cevap": "50 cm²"
+    },
+    {
+     "soru": "Yarıçapı 6 cm olan dairenin 60°'lik merkez açılı diliminin alanı kaç cm²'dir?",
+     "cozum": [
+      "Dairenin alanı π · 6² = 36π cm².",
+      "60° açı, 360°'nin 1/6'sıdır.",
+      "Dilim alanı = 36π / 6 = 6π cm²."
+     ],
+     "cevap": "6π cm²"
+    }
+   ],
+   "sik_hatalar": [
+    "Alan ile çevreyi karıştırmak ya da alan için cm yazmak; alanın birimi cm²'dir.",
+    "Paralelkenarda yan kenarı yükseklik yerine kullanmak.",
+    "Dairede r yerine çapı yazmak: çap 10 ise r = 5 ve alan 25π'dir, 100π değil.",
+    "Eşkenar dörtgenin alanında köşegen çarpımını 2'ye bölmeyi unutmak.",
+    "Yamukta yükseklik yerine yan kenarı kullanmak."
+   ],
+   "ilgili": [
+    "ucgende-temel-bagintilar",
+    "koklu-sayilar"
+   ]
+  },
+  {
+   "slug": "hareket-kinematik",
+   "ders": "Fizik",
+   "seviye": "TYT-AYT",
+   "konu": "Hareket",
+   "baslik": "Hareket (Kinematik) Formülleri",
+   "ozet": "Düzgün ve düzgün hızlanan hareket bağıntıları.",
+   "maddeler": [
+    "Ortalama sürat = alınan yol / geçen zaman",
+    "Ortalama hız = yer değiştirme / geçen zaman",
+    "Düzgün hızlanan hareket: v = v₀ + a · t",
+    "Yol: x = v₀ · t + (1/2) · a · t²",
+    "v² = v₀² + 2 · a · x",
+    "Yer çekimi ivmesi: g ≈ 10 m/s² (TYT kabulü)"
+   ],
+   "aciklama": [
+    "Kinematik, hareketi nedeni olan kuvveti düşünmeden yalnız konum, hız ve ivme ile inceler. Sürat skaler bir büyüklüktür; ortalama sürat, alınan toplam yolun geçen süreye oranıdır. Hız ise vektörel bir büyüklüktür; ortalama hız, yer değiştirmenin geçen süreye oranıdır. Gidip aynı noktaya dönen cismin yer değiştirmesi sıfırdır, dolayısıyla ortalama hızı da sıfırdır; ortalama sürati ise sıfır değildir.",
+    "Sabit hızlı harekette x = v · t bağıntısı yeterlidir. Grafik sorularında eğim ve alan okunur: konum-zaman grafiğinin eğimi hızı, hız-zaman grafiğinin altında kalan alan ise yer değiştirmeyi verir. Birim dönüşümüne dikkat et: km/h değerini m/s'ye çevirmek için 3,6'ya bölünür.",
+    "İvme sabitse v = v₀ + a · t, x = v₀ · t + (1/2) · a · t² ve v² = v₀² + 2 · a · x denklemleri kullanılır. Hangisini seçeceğini bilinenler belirler: zaman verilmemiş ya da sorulmuyorsa v² = v₀² + 2 · a · x, zaman biliniyorsa diğer ikisi uygundur. Duran cisim için v₀ = 0, durma anı için v = 0 yazılır.",
+    "Serbest düşmede cisim v₀ = 0 ile başlar ve ivmesi g = 10 m/s² alınır. Yukarı atışta ivme yine aşağı yönlüdür; çıkarken hız azalır, en üst noktada sıfır olur. Yönü baştan seçip tüm işaretleri buna göre yazmak karışıklığı önler."
+   ],
+   "ornekler": [
+    {
+     "soru": "Bir araç yolun ilk yarısını 40 km/h, ikinci yarısını 60 km/h hızla alıyor. Ortalama sürati kaç km/h'dir?",
+     "cozum": [
+      "Yolun yarısı d olsun; toplam yol 2d'dir.",
+      "Süreler d/40 ve d/60; toplam süre d · (3 + 2) / 120 = d / 24.",
+      "Ortalama sürat = 2d / (d / 24) = 48 km/h."
+     ],
+     "cevap": "48 km/h"
+    },
+    {
+     "soru": "Durgun halden başlayıp sabit 2 m/s² ivmeyle hızlanan bir araç 5 s sonunda kaç m/s hıza ulaşır ve kaç m yol alır?",
+     "cozum": [
+      "v = v₀ + a · t = 0 + 2 · 5 = 10 m/s.",
+      "x = v₀ · t + (1/2) · a · t² = (1/2) · 2 · 25.",
+      "Alınan yol 25 m olur."
+     ],
+     "cevap": "10 m/s ve 25 m"
+    },
+    {
+     "soru": "Yerden 45 m yükseklikten serbest bırakılan cisim kaç s'de yere çarpar? (g = 10 m/s², sürtünme yoktur.)",
+     "cozum": [
+      "v₀ = 0 olduğundan h = (1/2) · g · t².",
+      "45 = (1/2) · 10 · t² ise t² = 9.",
+      "Süre t = 3 s."
+     ],
+     "cevap": "3 s"
+    }
+   ],
+   "sik_hatalar": [
+    "Sürat ile hızı karıştırmak: gidiş-dönüş hareketinde ortalama hız sıfır, ortalama sürat sıfırdan büyüktür.",
+    "Eşit yolların ortalama sürat sorusunda hızların aritmetik ortalamasını almak; doğru yol, toplam yolu toplam zamana bölmektir.",
+    "km/h ile m/s'yi dönüştürmeden formüle koymak.",
+    "Yavaşlayan harekette ivmenin işaretini yok saymak: hız azalıyorsa ivme hız yönünün tersindedir.",
+    "Serbest düşmede h = (1/2) · g · t² yerine h = g · t yazmak."
+   ],
+   "ilgili": [
+    "kuvvet-is-enerji",
+    "turev-kurallari"
+   ]
+  },
+  {
+   "slug": "kuvvet-is-enerji",
+   "ders": "Fizik",
+   "seviye": "TYT-AYT",
+   "konu": "Kuvvet ve Enerji",
+   "baslik": "Kuvvet, İş ve Enerji",
+   "ozet": "Newton yasaları, iş ve enerji formülleri.",
+   "maddeler": [
+    "Newton 2. yasa: F = m · a",
+    "Ağırlık: G = m · g",
+    "İş: W = F · x · cos θ (kuvvet yönünde ise W = F · x)",
+    "Kinetik enerji: E_k = (1/2) · m · v²",
+    "Çekim potansiyel enerjisi: E_p = m · g · h",
+    "Güç: P = W / t"
+   ],
+   "aciklama": [
+    "Newton'un ikinci yasasına göre net kuvvet, kütle ile ivmenin çarpımıdır: F = m · a. Kuvvet birimi newton (N), kütle birimi kg, ivme birimi m/s²'dir. 'Net kuvvet' ifadesi önemlidir: cisme etki eden tüm kuvvetlerin vektörel toplamı alınır. Kuvvetler dengedeyse ivme sıfırdır: duran cisim durmaya devam eder, hareket eden cisim ise sabit hızla doğrusal hareketini sürdürür.",
+    "Ağırlık, yer çekimi kuvvetidir: G = m · g. Kütle bulunulan yere göre değişmez, ağırlık ise bulunulan yere göre değişir. g = 10 m/s² alındığında 5 kg kütleli cismin ağırlığı 50 N olur. Eğik düzlem ya da asansör sorularında önce kuvvetleri çiz, sonra hareket doğrultusunda net kuvveti m · a'ya eşitle.",
+    "İş, kuvvetin hareket doğrultusundaki bileşeni ile yer değiştirmenin çarpımıdır: W = F · x · cos θ; burada θ, kuvvet ile hareket doğrultusu arasındaki açıdır. Kuvvet harekete dik ise (θ = 90°) iş sıfırdır; bu yüzden yatay hareket eden cisme ağırlık kuvveti iş yapmaz. İş birimi joule (J)'dür. Sürtünme kuvveti harekete zıt yönde olduğundan negatif iş yapar.",
+    "Kinetik enerji E_k = (1/2) · m · v², çekim potansiyel enerjisi E_p = m · g · h'dir. Sürtünmesiz ortamda mekanik enerji korunur: yükseklik azaldıkça potansiyel enerji kinetik enerjiye dönüşür. Güç birim zamanda yapılan iştir: P = W / t ve birimi watt (W)'tır."
+   ],
+   "ornekler": [
+    {
+     "soru": "Kütlesi 4 kg olan cisme sürtünmesiz yatay düzlemde 20 N net kuvvet uygulanıyor. Cismin ivmesi kaç m/s²'dir?",
+     "cozum": [
+      "Newton'un ikinci yasası: F = m · a.",
+      "a = F / m = 20 / 4.",
+      "a = 5 m/s²."
+     ],
+     "cevap": "5 m/s²"
+    },
+    {
+     "soru": "Sürtünmesiz bir eğik düzlemde 5 m yükseklikten serbest bırakılan cisim yere ulaşırken kaç m/s hıza sahip olur? (g = 10 m/s²)",
+     "cozum": [
+      "Mekanik enerji korunur: m · g · h = (1/2) · m · v².",
+      "Kütle sadeleşir: v² = 2 · g · h = 2 · 10 · 5 = 100.",
+      "v = 10 m/s."
+     ],
+     "cevap": "10 m/s"
+    },
+    {
+     "soru": "Yatayla 60° açı yapan 10 N'luk kuvvet, cismi yatay yolda 8 m çekiyor. Kuvvetin yaptığı iş kaç J'dür? (cos 60° = 1/2)",
+     "cozum": [
+      "W = F · x · cos θ formülü kullanılır.",
+      "W = 10 · 8 · (1/2).",
+      "W = 40 J."
+     ],
+     "cevap": "40 J"
+    }
+   ],
+   "sik_hatalar": [
+    "Kütle ile ağırlığı karıştırmak: kütle kg, ağırlık N cinsindendir.",
+    "İş formülünde açıyı unutmak; kuvvet yola dik ise iş sıfırdır.",
+    "Kinetik enerjide hızın karesi yerine hızı kullanmak: hız iki katına çıkarsa kinetik enerji dört katına çıkar.",
+    "Birim dönüşümünü atlamak: gram cinsinden kütleyi kg'a, km/h'yi m/s'ye çevirmeden formüle koymak.",
+    "Net kuvvet yerine tek bir kuvveti m · a'ya eşitlemek."
+   ],
+   "ilgili": [
+    "hareket-kinematik",
+    "trigonometri-ozdeslikler"
+   ]
+  },
+  {
+   "slug": "mol-temel-kimya",
+   "ders": "Kimya",
+   "seviye": "TYT-AYT",
+   "konu": "Mol Kavramı",
+   "baslik": "Mol ve Temel Kimya Bağıntıları",
+   "ozet": "Mol, tanecik sayısı ve yoğunluk hesapları.",
+   "maddeler": [
+    "Mol sayısı: n = kütle / mol kütlesi = m / M",
+    "Avogadro sayısı: N_A = 6,02 × 10²³ tane/mol",
+    "Tanecik sayısı = n × N_A",
+    "Yoğunluk: d = kütle / hacim = m / V",
+    "Normal şartlarda (NŞA) 1 mol gaz = 22,4 litre"
+   ],
+   "aciklama": [
+    "Mol, madde miktarının SI birimidir: 1 mol, 6,02 × 10²³ tane tanecik (Avogadro sayısı kadar) içerir; düzine gibi bir sayma birimi olarak düşünülebilir. Atom, molekül ve iyonlar tek tek sayılamayacak kadar çok olduğundan kimyada kütle, hacim ve tanecik sayısı mol üzerinden birbirine çevrilir.",
+    "Kütle ile mol arasındaki köprü n = m / M bağıntısıdır. M mol kütlesidir ve formüldeki atomların kütleleri sayılarıyla çarpılıp toplanarak bulunur: H₂O için M = 2 · 1 + 16 = 18 g/mol. Soruda atom kütleleri verilir; bu değerleri aynen kullan.",
+    "Tanecik sayısı N = n · N_A ile bulunur. Moleküldeki atom sayısını da hesaba katmak gerekir: 1 mol H₂O molekülünde 2 mol H atomu ve 1 mol O atomu vardır. Soru 'toplam atom sayısı' istiyorsa molekül sayısını atom sayısıyla çarparsın; 'molekül sayısı' istiyorsa çarpmazsın.",
+    "Normal şartlarda (NŞA: 0 °C ve 1 atm) 1 mol gaz 22,4 L hacim kaplar; bu bağıntı yalnız gazlar ve bu şartlar için geçerlidir. Yoğunluk d = m / V ise kütle-hacim problemlerinde kullanılır: aynı maddenin hacmi arttıkça kütlesi orantılı artar, yoğunluk sabit kalır."
+   ],
+   "ornekler": [
+    {
+     "soru": "36 g su (H₂O) kaç moldür? (H: 1, O: 16 g/mol)",
+     "cozum": [
+      "Mol kütlesi M = 2 · 1 + 16 = 18 g/mol.",
+      "n = m / M = 36 / 18.",
+      "n = 2 mol."
+     ],
+     "cevap": "2 mol"
+    },
+    {
+     "soru": "NŞA'da 11,2 L CO₂ gazı kaç gramdır? (C: 12, O: 16 g/mol)",
+     "cozum": [
+      "NŞA'da 1 mol gaz 22,4 L olduğundan n = 11,2 / 22,4 = 0,5 mol.",
+      "CO₂ için M = 12 + 2 · 16 = 44 g/mol.",
+      "m = n · M = 0,5 · 44 = 22 g."
+     ],
+     "cevap": "22 g"
+    },
+    {
+     "soru": "0,5 mol NH₃ molekülünde toplam kaç tane atom vardır? (N_A = 6 × 10²³ al.)",
+     "cozum": [
+      "Bir NH₃ molekülünde 1 + 3 = 4 atom vardır.",
+      "0,5 mol NH₃ içinde 0,5 · 4 = 2 mol atom bulunur.",
+      "Atom sayısı = 2 · 6 × 10²³ = 1,2 × 10²⁴."
+     ],
+     "cevap": "1,2 × 10²⁴ atom"
+    }
+   ],
+   "sik_hatalar": [
+    "Atomun kütlesini molekülün mol kütlesi sanmak: H için 1 g/mol, H₂ için 2 g/mol alınır.",
+    "22,4 L bağıntısını sıvı ve katılara uygulamak ya da şartın NŞA olduğunu kontrol etmemek.",
+    "Molekül sayısı ile atom sayısını karıştırmak: 1 mol CO₂'de 1 mol C atomu, 2 mol O atomu ve toplam 3 mol atom vardır.",
+    "Mol kütlesi g/mol iken kütleyi kg ile formüle koymak; n = m / M'de m gram olmalıdır.",
+    "Üslü çarpımda katsayı ile üssü karıştırmak: 0,2 · 6 × 10²³ = 1,2 × 10²³'tür."
+   ],
+   "ilgili": [
+    "uslu-sayilar",
+    "logaritma"
+   ]
+  },
+  {
+   "slug": "trigonometri-ozdeslikler",
+   "ders": "Matematik",
+   "seviye": "AYT",
+   "konu": "Trigonometri",
+   "baslik": "Trigonometri Temel Özdeşlikler ve Toplam-Fark",
+   "ozet": "Birim çember özdeşlikleri, iki kat açı ve toplam-fark formülleri.",
+   "maddeler": [
+    "sin²x + cos²x = 1, tan x = sin x / cos x, cot x = cos x / sin x",
+    "1 + tan²x = 1 / cos²x, 1 + cot²x = 1 / sin²x",
+    "sin(a ± b) = sin a · cos b ± cos a · sin b",
+    "cos(a ± b) = cos a · cos b ∓ sin a · sin b",
+    "sin(2x) = 2 · sin x · cos x",
+    "cos(2x) = cos²x − sin²x = 2cos²x − 1 = 1 − 2sin²x",
+    "Kosinüs teoremi: a² = b² + c² − 2bc · cos A"
+   ],
+   "aciklama": [
+    "Trigonometri, açılar ile dik üçgenin kenar oranları arasındaki ilişkiyi inceler; AYT'de birim çember üzerinde tanımlanan sinüs ve kosinüs fonksiyonlarıyla çalışılır. Birim çemberde açıya karşılık gelen noktanın koordinatları (cos x, sin x) olduğundan sin²x + cos²x = 1 özdeşliği çemberin denkleminden doğar.",
+    "Temel özdeşlikler sadeleştirme sorularının anahtarıdır: tan x = sin x / cos x (cos x ≠ 0), 1 + tan²x = 1 / cos²x ve 1 + cot²x = 1 / sin²x (sin x ≠ 0). İfadede yalnız sin² ya da cos² varsa diğerine geçilebilir: sin²x = 1 − cos²x. Bu dönüşüm, ifadeyi tek bir fonksiyona indirmenin en kısa yoludur.",
+    "Toplam-fark formülleri 15°, 75° ve 105° gibi özel olmayan açıların değerini bulmak için kullanılır: sin 75° = sin(45° + 30°). İki kat açı formülleri sin 2x = 2 · sin x · cos x ve cos 2x = cos²x − sin²x = 2cos²x − 1 = 1 − 2sin²x'tir. Hangi biçimin işe yarayacağını ifadede hangi terimin bulunduğu belirler.",
+    "Kosinüs teoremi dik olmayan üçgenlerde Pisagor'un genellemesidir: a² = b² + c² − 2bc · cos A. A = 90° iken cos A = 0 olur ve Pisagor teoremine dönülür. İki kenar ile aralarındaki açı verildiğinde üçüncü kenarı bulmak için kullanılır."
+   ],
+   "ornekler": [
+    {
+     "soru": "sin x = 3/5 ve x dar açı ise cos x ile tan x değerleri kaçtır?",
+     "cozum": [
+      "sin²x + cos²x = 1 olduğundan cos²x = 1 − 9/25 = 16/25.",
+      "x dar açı olduğundan cos x pozitiftir: cos x = 4/5.",
+      "tan x = sin x / cos x = (3/5) / (4/5) = 3/4."
+     ],
+     "cevap": "cos x = 4/5 ve tan x = 3/4"
+    },
+    {
+     "soru": "sin 15° · cos 15° çarpımının değeri kaçtır?",
+     "cozum": [
+      "sin 2x = 2 · sin x · cos x olduğundan sin x · cos x = (1/2) · sin 2x.",
+      "x = 15° için çarpım (1/2) · sin 30°.",
+      "sin 30° = 1/2 olduğundan sonuç (1/2) · (1/2) = 1/4."
+     ],
+     "cevap": "1/4"
+    },
+    {
+     "soru": "ABC üçgeninde |AB| = 5, |AC| = 8 ve A açısı 60° ise |BC| kaçtır?",
+     "cozum": [
+      "Kosinüs teoremi: |BC|² = 5² + 8² − 2 · 5 · 8 · cos 60°.",
+      "cos 60° = 1/2 olduğundan |BC|² = 25 + 64 − 40 = 49.",
+      "|BC| = 7."
+     ],
+     "cevap": "7"
+    }
+   ],
+   "sik_hatalar": [
+    "sin(a + b) = sin a + sin b yazmak; toplam formülü çarpımlı iki terim içerir.",
+    "sin²x ile sin(x²) ifadelerini karıştırmak: sin²x, (sin x)² demektir.",
+    "cos 2x için tek bir biçime bağlı kalmak; ifadede yalnız cos varsa 2cos²x − 1, yalnız sin varsa 1 − 2sin²x daha kısadır.",
+    "Kosinüs teoreminde −2bc · cos A terimindeki eksi işaretini unutmak.",
+    "Karekök alırken işareti göz ardı etmek: sin x = 3/5 olup x ikinci bölgede ise cos x = −4/5'tir."
+   ],
+   "ilgili": [
+    "ucgende-temel-bagintilar",
+    "limit-ve-sureklilik"
+   ]
+  },
+  {
+   "slug": "limit-ve-sureklilik",
+   "ders": "Matematik",
+   "seviye": "AYT",
+   "konu": "Limit ve Süreklilik",
+   "baslik": "Limit Kuralları ve Süreklilik Şartları",
+   "ozet": "Sağ-sol limit eşitliği, belirsizlik çarpanlara ayırma ve süreklilik kuralları.",
+   "maddeler": [
+    "Limit varlığı: lim(x→a⁻) f(x) = lim(x→a⁺) f(x) = L",
+    "Süreklilik şartı: lim(x→a⁻) f(x) = lim(x→a⁺) f(x) = f(a)",
+    "Polinom fonksiyonlar her reel sayıda süreklidir: lim(x→a) P(x) = P(a)",
+    "0/0 belirsizliğinde pay ve payda çarpanlara ayrılıp ortak çarpan sadeleştirilir",
+    "lim(x→0) (sin(ax) / (bx)) = a / b ve lim(x→0) (tan(ax) / (bx)) = a / b"
+   ],
+   "aciklama": [
+    "Limit, x değeri a'ya yaklaşırken fonksiyonun yaklaştığı değeri ifade eder; fonksiyonun a noktasındaki değerini değil, a'nın çevresindeki davranışını inceler. Bu yüzden f(a) tanımsız olsa bile limit var olabilir. Limitin var olması için soldan ve sağdan limitlerin eşit olması gerekir.",
+    "Doğrudan yerine koymak her zaman ilk adımdır; fonksiyon o noktada sürekliyse (polinomlar, paydası sıfır olmayan rasyonel ifadeler) çıkan sayı limittir. Parçalı tanımlı fonksiyonlarda ise kritik noktada soldan ve sağdan limit ayrı ayrı bulunur. 0/0 çıkarsa belirsizlik vardır: pay ve payda çarpanlarına ayrılır, ortak çarpan sadeleştirilir ve yeniden yerine konur. Köklü ifadelerde eşlenikle genişletmek aynı amaca hizmet eder.",
+    "Bir fonksiyonun x = a noktasında sürekli olması için üç şart birlikte gerekir: f(a) tanımlı olmalı, limit var olmalı ve limit f(a)'ya eşit olmalıdır. Parçalı fonksiyonlarda kritik noktada soldan limit, sağdan limit ve fonksiyon değeri karşılaştırılarak süreklilik kontrol edilir ya da parametre bulunur.",
+    "Trigonometrik limitlerde lim(x→0) sin(ax) / (bx) = a / b ve lim(x→0) tan(ax) / (bx) = a / b kalıpları kullanılır. Örneğin lim(x→0) sin(3x) / (2x) = 3/2'dir. Kalıp yalnız x → 0 için geçerlidir; x başka bir değere giderken önce değişken değiştirerek 0'a getirmek gerekir."
+   ],
+   "ornekler": [
+    {
+     "soru": "lim(x→3) (x² − 9) / (x² − 5x + 6) değeri kaçtır?",
+     "cozum": [
+      "x = 3 koyunca 0/0 belirsizliği çıkar.",
+      "Pay (x − 3)(x + 3), payda (x − 3)(x − 2) olarak çarpanlarına ayrılır.",
+      "(x − 3) sadeleşince (x + 3) / (x − 2) kalır; x = 3 için 6 / 1 = 6."
+     ],
+     "cevap": "6"
+    },
+    {
+     "soru": "f(x) = x + 3 (x < 1) ve f(x) = ax − 2 (x ≥ 1) biçiminde tanımlanan fonksiyon x = 1'de sürekli ise a kaçtır?",
+     "cozum": [
+      "Soldan limit: lim(x→1⁻) (x + 3) = 4.",
+      "Sağdan limit ve fonksiyon değeri: a · 1 − 2 = a − 2.",
+      "Süreklilik için a − 2 = 4 olmalı; a = 6."
+     ],
+     "cevap": "6"
+    },
+    {
+     "soru": "lim(x→0) sin(4x) / (2x) değeri kaçtır?",
+     "cozum": [
+      "lim(x→0) sin(ax) / (bx) = a / b kalıbı kullanılır.",
+      "Burada a = 4 ve b = 2.",
+      "Limit 4 / 2 = 2 olur."
+     ],
+     "cevap": "2"
+    }
+   ],
+   "sik_hatalar": [
+    "0/0 belirsizliğini 'limit yoktur' ya da 'limit sıfırdır' diye yorumlamak; belirsizlik işlemin sürmesi gerektiğini gösterir.",
+    "Soldan ve sağdan limiti hesaplarken yanlış parçayı kullanmak: x → a⁻ için a'nın solundaki, x → a⁺ için sağındaki tanım alınır.",
+    "Süreklilikte yalnız limitin varlığına bakıp f(a)'nın tanımlı ve limite eşit olduğunu kontrol etmemek.",
+    "sin(ax) / (bx) kalıbında a / b yerine b / a yazmak.",
+    "Payda sıfır olurken pay sıfırdan farklıysa (k/0) ifadeyi belirsizlik sanmak; bu durumda limit ya yoktur ya da sonsuzdur."
+   ],
+   "ilgili": [
+    "turev-kurallari",
+    "trigonometri-ozdeslikler"
+   ]
+  },
+  {
+   "slug": "turev-kurallari",
+   "ders": "Matematik",
+   "seviye": "AYT",
+   "konu": "Türev",
+   "baslik": "Türev Alma Kuralları ve Geometrik Yorum",
+   "ozet": "Kuvvet, çarpım, bölüm, zincir kuralları ile teğet eğimi ve ekstremumlar.",
+   "maddeler": [
+    "(c)' = 0, (xⁿ)' = n · xⁿ⁻¹",
+    "Çarpım türevi: (f · g)' = f' · g + f · g'",
+    "Bölüm türevi: (f / g)' = (f' · g − f · g') / g²",
+    "Bileşke (zincir) kuralı: [f(g(x))]' = f'(g(x)) · g'(x)",
+    "x = a noktasındaki teğetin eğimi: m_teğet = f'(a)",
+    "f'(x) > 0 ise artan, f'(x) < 0 ise azalan; f'(x₀) = 0 ve işaret değişimi → yerel ekstremum"
+   ],
+   "aciklama": [
+    "Türev, bir fonksiyonun anlık değişim hızını verir. Geometrik olarak f'(a), grafiğin x = a noktasındaki teğetinin eğimidir. Bu özette türevin üç kullanımı ele alınır: kuralları uygulayarak türev almak, teğet denklemi ve eğimi bulmak, artan-azalan aralıkları ile ekstremum noktalarını yorumlamak.",
+    "Kuvvet kuralı (xⁿ)' = n · xⁿ⁻¹ polinomlarda ve köklü ifadelerde (√x = x^(1/2)) temel araçtır. Sabitin türevi sıfırdır ve sabit çarpan türevin dışına çıkar. İki fonksiyonun çarpımı ya da bölümü varsa çarpım ve bölüm kuralı, fonksiyonun içinde fonksiyon varsa zincir kuralı gerekir.",
+    "Zincir kuralında önce dıştaki fonksiyonun türevi alınır, içteki aynen yazılır, sonra içteki fonksiyonun türevi ile çarpılır: [(3x + 1)⁵]' = 5 · (3x + 1)⁴ · 3. İçteki türevi çarpmayı unutmak en sık yapılan hatalardan biridir. Çarpım kuralında da iki terim vardır: f' · g + f · g'.",
+    "f'(x) > 0 olan aralıkta fonksiyon artan, f'(x) < 0 olan aralıkta azalandır. f'(x₀) = 0 ve x₀'da türevin işareti değişiyorsa x₀ yerel ekstremum noktasıdır: + → − geçişi yerel maksimum, − → + geçişi yerel minimum verir. Yalnız f'(x₀) = 0 olması ekstremum için yeterli değildir."
+   ],
+   "ornekler": [
+    {
+     "soru": "f(x) = x³ − 6x² + 5 fonksiyonunun x = 2 noktasındaki teğetinin eğimi kaçtır?",
+     "cozum": [
+      "Türev alınır: f'(x) = 3x² − 12x.",
+      "Eğim f'(2) değeridir.",
+      "f'(2) = 3 · 4 − 12 · 2 = 12 − 24 = −12."
+     ],
+     "cevap": "−12"
+    },
+    {
+     "soru": "f(x) = (2x + 1)⁴ ise f'(0) kaçtır?",
+     "cozum": [
+      "Zincir kuralı: f'(x) = 4 · (2x + 1)³ · 2 = 8 · (2x + 1)³.",
+      "x = 0 için (2 · 0 + 1)³ = 1.",
+      "f'(0) = 8."
+     ],
+     "cevap": "8"
+    },
+    {
+     "soru": "f(x) = x² − 6x + 8 fonksiyonunun yerel minimum noktasının apsisi ve bu noktadaki fonksiyon değeri kaçtır?",
+     "cozum": [
+      "f'(x) = 2x − 6 = 0 ise x = 3.",
+      "x < 3 için f' negatif, x > 3 için pozitif; işaret − → + olduğundan minimumdur.",
+      "f(3) = 9 − 18 + 8 = −1."
+     ],
+     "cevap": "x = 3 ve f(3) = −1"
+    }
+   ],
+   "sik_hatalar": [
+    "Çarpımın türevini türevlerin çarpımı sanmak: (f · g)' ≠ f' · g'.",
+    "Zincir kuralında içteki fonksiyonun türevini çarpmamak.",
+    "Bölüm kuralında payın sırasını karıştırmak: pay f' · g − f · g', payda g²'dir.",
+    "f'(x) = 0 olan her noktayı ekstremum saymak; türevin işaret değiştirdiğini kontrol et (f(x) = x³ için x = 0'da ekstremum yoktur).",
+    "Sabitin türevini 1 ya da sabitin kendisi almak: (5)' = 0'dır."
+   ],
+   "ilgili": [
+    "limit-ve-sureklilik",
+    "integral-kurallari"
+   ]
+  },
+  {
+   "slug": "integral-kurallari",
+   "ders": "Matematik",
+   "seviye": "AYT",
+   "konu": "İntegral",
+   "baslik": "Belirsiz/Belirli İntegral ve Alan Hesabı",
+   "ozet": "Temel integral alma kuralları, değişken değiştirme ve eğri altı alan.",
+   "maddeler": [
+    "∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C  (n ≠ −1)",
+    "∫ c · f(x) dx = c · ∫ f(x) dx",
+    "Değişken değiştirme: u = g(x) ⇒ du = g'(x) dx",
+    "Newton-Leibniz (Belirli integral): ∫[a→b] f(x) dx = F(b) − F(a)",
+    "Sınır yer değiştirme: ∫[a→b] f(x) dx = −∫[b→a] f(x) dx",
+    "İki eğri arasındaki alan: A = ∫[a→b] |f(x) − g(x)| dx"
+   ],
+   "aciklama": [
+    "İntegral, türevin tersidir: F'(x) = f(x) ise ∫ f(x) dx = F(x) + C yazılır. C sabiti, türev alındığında kaybolan sabit terimi temsil eder ve belirsiz integralde mutlaka yazılmalıdır. Belirli integral ise iki sınır arasında bir sayı verir ve eğri altında kalan alanla ilişkilidir.",
+    "Kuvvet kuralı ∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C (n ≠ −1) integralin temel taşıdır. Toplam ve fark terim terim integrallenir, sabit çarpan dışarı alınır. Sonucun doğruluğunu türev alarak her zaman kontrol edebilirsin: türev, integralin içindeki fonksiyonu vermelidir.",
+    "Değişken değiştirmede integralin içinde bir fonksiyon ile onun türevi birlikte görünür: u = g(x) denir, du = g'(x) dx yazılır ve integral u'ya göre alınır. Belirli integralde sınırlar da yeni değişkene dönüştürülebilir ya da integral bulunduktan sonra eski değişkene dönülerek sınırlar yerine konur.",
+    "Newton-Leibniz formülü ∫[a→b] f(x) dx = F(b) − F(a) belirli integrali hesaplar. Eğri ile x ekseni arasındaki alan istendiğinde eksenin altında kalan kısım negatif değer verir; alan için o kısmın mutlak değeri alınır. İki eğri arasındaki alan, üstteki eğri eksi alttaki eğrinin integraliyle bulunur."
+   ],
+   "ornekler": [
+    {
+     "soru": "∫ (3x² + 4x − 5) dx belirsiz integralini bul.",
+     "cozum": [
+      "Her terim kuvvet kuralıyla integrallenir.",
+      "3x² → x³, 4x → 2x², −5 → −5x.",
+      "Sabit C eklenir."
+     ],
+     "cevap": "x³ + 2x² − 5x + C"
+    },
+    {
+     "soru": "∫[1→3] (2x + 1) dx değeri kaçtır?",
+     "cozum": [
+      "Bir ilkel fonksiyon F(x) = x² + x'tir.",
+      "F(3) = 9 + 3 = 12 ve F(1) = 1 + 1 = 2.",
+      "F(3) − F(1) = 12 − 2 = 10."
+     ],
+     "cevap": "10"
+    },
+    {
+     "soru": "y = x² eğrisi ile y = 2x doğrusu arasında kalan sınırlı bölgenin alanı kaç birim karedir?",
+     "cozum": [
+      "x² = 2x denkleminden kesişim noktaları x = 0 ve x = 2'dir.",
+      "[0, 2] aralığında doğru eğrinin üstündedir: A = ∫[0→2] (2x − x²) dx.",
+      "F(x) = x² − x³/3 olduğundan A = (4 − 8/3) − 0 = 4/3."
+     ],
+     "cevap": "4/3 birim kare"
+    }
+   ],
+   "sik_hatalar": [
+    "Belirsiz integralde + C yazmayı unutmak.",
+    "n = −1 iken kuvvet kuralını uygulamak: ∫ x⁻¹ dx için kural geçersizdir, sonuç ln|x| + C'dir.",
+    "Belirli integralde F(b) − F(a) yerine F(a) − F(b) almak.",
+    "Çarpımın integralini integrallerin çarpımı sanmak: ∫ f · g dx ≠ ∫ f dx · ∫ g dx.",
+    "Eksenin altında kalan alanı negatif bırakmak; alan negatif olamaz."
+   ],
+   "ilgili": [
+    "turev-kurallari",
+    "limit-ve-sureklilik"
+   ]
+  }
+ ]
+}

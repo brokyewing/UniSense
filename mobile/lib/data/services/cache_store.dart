@@ -14,6 +14,12 @@ class CacheStore {
   final Map<String, _Entry> _memory = {};
   final Map<String, Future<void>> _queues = {};
 
+  /// Anahtar başına yazım/silme sayacı: süren bir disk okumasının sonucu,
+  /// araya giren değişiklikten eskiyse belleğe yazılmaz.
+  final Map<String, int> _versions = {};
+
+  void _bump(String key) => _versions[key] = (_versions[key] ?? 0) + 1;
+
   /// Süresi dolmamış değeri döndürür; yoksa ya da süresi dolmuşsa null.
   Future<Object?> read(String key) async {
     final entry = await _load(key);
@@ -27,6 +33,7 @@ class CacheStore {
   Future<void> write(String key, Object? value, {required Duration ttl}) async {
     final entry = _Entry(value, _now().add(ttl));
     _memory[key] = entry;
+    _bump(key);
     await _serialized(key, () async {
       try {
         final file = await _file(key);
@@ -42,6 +49,7 @@ class CacheStore {
 
   Future<void> remove(String key) async {
     _memory.remove(key);
+    _bump(key);
     await _serialized(key, () async {
       try {
         final file = await _file(key);
@@ -93,12 +101,16 @@ class CacheStore {
       // Sıra beklerken bir yazım belleğe girmiş olabilir.
       final fresh = _memory[key];
       if (fresh != null) return fresh;
+      final version = _versions[key];
       File? file;
       try {
         file = await _file(key);
         if (!await file.exists()) return null;
         final json = jsonDecode(await file.readAsString());
         final entry = _Entry.fromJson(json);
+        // Disk okunurken aynı anahtara yazım/silme geldiyse bellek daha yeni:
+        // eski diskteki değer belleği ezmemeli.
+        if (_versions[key] != version) return _memory[key];
         _memory[key] = entry;
         return entry;
       } on FileSystemException {

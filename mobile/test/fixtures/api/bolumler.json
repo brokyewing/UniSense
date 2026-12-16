@@ -1,0 +1,131 @@
+{
+ "total": 604,
+ "items": [
+  {
+   "slug": "abaza-dili-ve-edebiyati",
+   "name": "Abaza Dili ve Edebiyatı",
+   "category": "dil",
+   "program_count": 1,
+   "summary": "Bölüm nedir: Abaza Dili ve Edebiyatı, Abazaca’nın dil yapısını, tarihsel gelişimini ve zengin edebiyatını akademik düzeyde inceleyen özel bir programdır. Türkiye’de sadece tek bir üniversitede bulunan…"
+  },
+  {
+   "slug": "acik-deniz-sondaj-teknolojisi",
+   "name": "Açık Deniz Sondaj Teknolojisi",
+   "category": "diger",
+   "program_count": 1,
+   "summary": "Bölüm nedir: Açık Deniz Sondaj Teknolojisi, denizlerde petrol, doğalgaz ve diğer yeraltı kaynaklarını aramak için kullanılan sondaj operasyonlarını yürüten uzmanlar yetiştiren 2 yıllık ön lisans progr…"
+  },
+  {
+   "slug": "acik-deniz-tabani-uygulamalari-teknolojisi",
+   "name": "Açık Deniz Tabanı Uygulamaları Teknolojisi",
+   "category": "diger",
+   "program_count": 1,
+   "summary": "Bölüm nedir: Açık Deniz Tabanı Uygulamaları Teknolojisi, denizlerin ve okyanusların tabanında yürütülen arama, sondaj ve mühendislik projelerinde kullanılan sistemlerin kurulumunu ve bakımını kapsayan…"
+  },
+  {
+   "slug": "acil-yardim-ve-afet-yonetimi",
+   "name": "Acil Yardım ve Afet Yönetimi",
+   "category": "saglik",
+   "program_count": 25,
+   "summary": "Bölüm nedir: Acil Yardım ve Afet Yönetimi; deprem, sel gibi doğal afetler ile her türlü acil durum ve kazalarda insan hayatını kurtarmak, kriz anını yönetmek ve toplumu hazırlamak için uzmanlar yetişt…"
+  },
+  {
+   "slug": "adli-bilimler",
+   "name": "Adli Bilimler",
+   "category": "sosyal_hukuk",
+   "program_count": 5,
+   "summary": "Bölüm nedir: Adli bilimler; suçların aydınlatılması ve adaletin sağlanması için fen ve sosyal bilimleri bir araya getiren multidisipliner bir alandır. Olay yeri incelemesinden laboratuvar analizlerine…"
+  },
+  {
+   "slug": "adli-bilisim-muhendisligi",
+   "name": "Adli Bilişim Mühendisliği",
+   "category": "muhendislik",
+   "program_count": 4,
+   "summary": "Bölüm nedir: Adli bilişim mühendisliği; dijital suçların tespiti, siber kanıtların güvenle toplanması ve bilişim sistemlerinin güvenliğinin sağlanması alanlarında çalışan yeni nesil bir mühendislik da…"
+  },
+  {
+   "slug": "agac-isleri-endustri-muhendisligi",
+   "name": "Ağaç İşleri Endüstri Mühendisliği",
+   "category": "muhendislik",
+   "program_count": 4,
+   "summary": "Bölüm nedir: Ağaç İşleri Endüstri Mühendisliği; orman ürünlerinin mobilya ve inşaat sektörüne yönelik işlenmesini, tasarlanmasını ve seri üretim süreçlerinin optimize edilmesini sağlayan bir mühendisl…"
+  },
+  {
+   "slug": "agiz-ve-dis-sagligi",
+   "name": "Ağız ve Diş Sağlığı",
+   "category": "saglik",
+   "program_count": 141,
+   "summary": "Ağız ve Diş Sağlığı Bölümü Tanıtımı Diş hekimlerimizin en yakın yardımcıları olan, ağız ve diş sağlığı alanında uzmanlaşmış sağlık profesyonelleri yetiştiren bir bölümdür. Bu bölüm, temel diş hekimliğ…"
+  },
+  {
+   "slug": "akilli-tarim-ve-gida-yonetimi",
+   "name": "Akıllı Tarım ve Gıda Yönetimi",
+   "category": "doga",
+   "program_count": 1,
+   "summary": "Bölüm nedir: Akıllı Tarım ve Gıda Yönetimi; tarımda teknoloji kullanımını ve gıda üretim süreçlerinin etkin yönetimini birleştiren yenilikçi bir doğa bilimleri programıdır. Türkiye'de sadece bir ünive…"
+  },
+  {
+   "slug": "aktuerya-bilimleri",
+   "name": "Aktüerya Bilimleri",
+   "category": "iktisat",
+   "program_count": 8,
+   "summary": "Bölüm nedir: Aktüerya Bilimleri; gelecekteki belirsizlikleri, finansal riskleri ve bunların olası ekonomik sonuçlarını matematik, istatistik ve olasılık kullanarak hesaplayan bir bölümdür. Sigorta ve…"
+  },
+  {
+   "slug": "alman-dili-ve-edebiyati",
+   "name": "Alman Dili ve Edebiyatı",
+   "category": "dil",
+   "program_count": 14,
+   "summary": "Bölüm nedir: Alman Dili ve Edebiyatı; Almanca dilini, bu dilde yazılmış edebi eserleri ve Alman kültürünü tarihsel bağlamıyla inceleyen köklü bir lisans programıdır. Türkiye'de toplam 14 programı bulu…"
+  },
+  {
+   "slug": "almanca-ogretmenligi",
+   "name": "Almanca Öğretmenliği",
+   "category": "egitim",
+   "program_count": 17,
+   "summary": "Bölüm nedir: Almanca Öğretmenliği, geleceğin nesillerine Almanca dilini, kültürünü ve iletişim becerilerini modern yöntemlerle aktaran uzmanlar yetiştiren bir eğitim programıdır. Türkiye genelinde 17…"
+  },
+  {
+   "slug": "antropoloji",
+   "name": "Antropoloji",
+   "category": "sosyal_hukuk",
+   "program_count": 18,
+   "summary": "Bölüm nedir: Antropoloji; insanı, insan topluluklarını, kültürleri ve bunların geçmişten günümüze değişimini bütüncül bir bakış açısıyla inceleyen sosyal bilim dalıdır. Türkiye genelinde 18 farklı pro…"
+  },
+  {
+   "slug": "arapca-ogretmenligi",
+   "name": "Arapça Öğretmenliği",
+   "category": "egitim",
+   "program_count": 14,
+   "summary": "Bölüm nedir: Arapça Öğretmenliği, ortaokul ve liselere yönelik Arapça derslerini verebilecek pedagojik donanıma sahip öğretmenler yetiştiren lisans programıdır. Türkiye'de toplam 14 programı bulunmakt…"
+  },
+  {
+   "slug": "ascilik",
+   "name": "Aşçılık",
+   "category": "iktisat",
+   "program_count": 156,
+   "summary": "Türkiye'de üniversite tercihi yapacak sevgili lise öğrencileri, mutfak sanatlarına olan tutkunuzu mesleğe dönüştürmek ister misiniz? Aşçılık bölümü, size lezzet dolu bir kariyerin kapılarını aralıyor!…"
+  },
+  {
+   "slug": "avcilik-ve-yaban-hayati",
+   "name": "Avcılık ve Yaban Hayatı",
+   "category": "doga",
+   "program_count": 12,
+   "summary": "Bölüm nedir: Avcılık ve Yaban Hayatı, doğadaki hayvan popülasyonlarının korunması, doğal yaşam alanlarının sürdürülebilirliği ve yaban hayatı kaynaklarının yönetilmesi üzerine eğitim veren 2 yıllık bi…"
+  },
+  {
+   "slug": "bilgisayar-destekli-tasarim-ve-animasyon",
+   "name": "Bilgisayar Destekli Tasarım ve Animasyon",
+   "category": "sanat",
+   "program_count": 46,
+   "summary": "Bölüm nedir: Bilgisayar Destekli Tasarım ve Animasyon, dijital dünyada görsel fikirleri hayata geçirmeyi sağlayan yaratıcı ve teknik bir ön lisans programıdır. Türkiye genelinde 46 farklı program seçe…"
+  },
+  {
+   "slug": "cizgi-film-ve-animasyon",
+   "name": "Çizgi Film ve Animasyon",
+   "category": "sanat",
+   "program_count": 15,
+   "summary": "Bölüm nedir: Çizgi Film ve Animasyon; hayal gücünü dijital dünyaya taşıyan, karakter ve hikayelere hareket kazandıran sanat ve tasarım dalıdır. Çizimlerin ve dijital modellerin ekranda hayat bulmasını…"
+  }
+ ]
+}

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -60,19 +61,67 @@ void main() {
     }
   });
 
-  test(
-    'eşzamanlı yazımlar diski bozmaz; son yazım kazanır, .tmp kalmaz',
-    () async {
+  test('eşzamanlı yazımlar (büyük/küçük yük karışık) diski bozmaz; '
+      'son yazım kazanır, .tmp kalmaz', () async {
+    // Büyük yük yazımı uzun sürer; kuyruk yoksa sonradan başlayan küçük
+    // yazım önce biter ve ortak .tmp dosyası/yeniden adlandırma çakışır.
+    final big = List.filled(200000, 'x').join();
+    for (var round = 0; round < 40; round++) {
       final store = newStore();
+      final last = round.isEven ? {'r': round, 'v': 'küçük'} : null;
       await Future.wait([
-        for (var i = 0; i < 40; i++)
-          store.write('k', {'i': i}, ttl: const Duration(hours: 1)),
+        for (var i = 0; i < 6; i++)
+          store.write('k', {
+            'r': round,
+            'v': i.isEven ? big : 'küçük',
+            'i': i,
+          }, ttl: const Duration(hours: 1)),
+        if (last != null) store.write('k', last, ttl: const Duration(hours: 1)),
       ]);
-      expect(await newStore().read('k'), {'i': 39});
+      final expected = last ?? {'r': round, 'v': 'küçük', 'i': 5};
+      expect(await newStore().read('k'), expected, reason: 'tur $round');
       final leftovers = dir.listSync().where((e) => e.path.endsWith('.tmp'));
-      expect(leftovers, isEmpty);
-    },
-  );
+      expect(leftovers, isEmpty, reason: 'tur $round');
+    }
+  });
+
+  test('disk okuması sürerken gelen yazım kazanır (bellek eski değerle '
+      'ezilmez)', () async {
+    await newStore().write('k', 'old', ttl: const Duration(hours: 1));
+    final gate = Completer<void>();
+    final store = CacheStore(
+      directoryProvider: () async {
+        await gate.future;
+        return dir;
+      },
+      now: () => clock,
+    );
+    final reading = store.read('k');
+    await Future<void>.delayed(Duration.zero); // okuma diske yöneldi
+    final writing = store.write('k', 'new', ttl: const Duration(hours: 1));
+    gate.complete();
+    await Future.wait([reading, writing]);
+    expect(await store.read('k'), 'new');
+    expect(await newStore().read('k'), 'new');
+  });
+
+  test('disk okuması sürerken gelen silme okumayı geçersiz kılar', () async {
+    await newStore().write('k', 'old', ttl: const Duration(hours: 1));
+    final gate = Completer<void>();
+    final store = CacheStore(
+      directoryProvider: () async {
+        await gate.future;
+        return dir;
+      },
+      now: () => clock,
+    );
+    final reading = store.read('k');
+    await Future<void>.delayed(Duration.zero);
+    final removing = store.remove('k');
+    gate.complete();
+    await Future.wait([reading, removing]);
+    expect(await store.read('k'), isNull);
+  });
 
   test('remove bellekten ve diskten siler', () async {
     final store = newStore();
