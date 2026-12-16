@@ -57,10 +57,10 @@ export default function Ozetler({ embedded = false }) {
   }, [profile, profileLoading])
 
   const filtered = useMemo(() => {
-    const t = q.trim().toLowerCase()
+    const t = q.trim().toLocaleLowerCase('tr')
     return kartlar
       .filter((k) => kartSinavlari(k).includes(sinav))
-      .filter((k) => !t || [k.baslik, k.ders, k.konu, ...(k.maddeler || [])].join(' ').toLowerCase().includes(t))
+      .filter((k) => !t || [k.baslik, k.ders, k.konu, ...(k.maddeler || [])].join(' ').toLocaleLowerCase('tr').includes(t))
   }, [kartlar, q, sinav])
 
   const byDers = useMemo(() => {

@@ -9,6 +9,7 @@ import { addGuestTercih, markEngaged } from './guestTercih'
 import { konuAnahtar, konuBloklari, konuLocal } from './konu'
 import { gorevYap, isoGun, isoHafta, ufukPlanla } from './planlayici'
 import { denemeHesaplaSinav } from './yksHesap'
+import { normPuanTuru } from './trFormat'
 
 export interface CoachAction {
   type:
@@ -388,12 +389,11 @@ async function applyAddDeneme(payload: Record<string, any>, user: any, defaultTr
   const hasAyt = Object.keys(rawGirdi).some((k) => k.startsWith('ayt_'))
   let type: string | undefined
   if (sinav === 'YKS') {
-    const reqType = String(payload.type || '').toUpperCase()
-    const normT = reqType === 'SOZ' ? 'SÖZ' : reqType === 'DIL' ? 'DİL' : reqType
+    const normT = normPuanTuru(payload.type || '')
     type = ['TYT', 'SAY', 'EA', 'SÖZ', 'DİL'].includes(normT) ? normT : (hasAyt ? 'SAY' : 'TYT')
   } else if (sinav === 'DGS') {
-    const reqType = String(payload.type || '').toUpperCase()
-    const normT = reqType === 'SOZ' ? 'SÖZ' : reqType
+    // DGS'de DİL yok: normPuanTuru 'DİL' verse de izinli listede olmadığı için 'SAY'a düşer (bilinçli).
+    const normT = normPuanTuru(payload.type || '')
     type = ['SAY', 'EA', 'SÖZ'].includes(normT) ? normT : 'SAY'
   }
 
@@ -588,9 +588,9 @@ async function applyUpdateProfile(payload: Record<string, any>, user: any, defau
   }
 
   if (typeof payload.puan_turu === 'string' && payload.puan_turu.trim()) {
-    if (sinav === 'YKS') nextProf.scoreType = payload.puan_turu.trim().toUpperCase()
+    if (sinav === 'YKS') nextProf.scoreType = normPuanTuru(payload.puan_turu.trim())
     else if (sinav === 'DGS') {
-      nextProf.dgs = { ...(nextProf.dgs || curProf.dgs || {}), type: payload.puan_turu.trim().toUpperCase(), updatedAt: Date.now() }
+      nextProf.dgs = { ...(nextProf.dgs || curProf.dgs || {}), type: normPuanTuru(payload.puan_turu.trim()), updatedAt: Date.now() }
     }
   }
   if (payload.kpss_duzey && sinav === 'KPSS') {
@@ -611,7 +611,7 @@ async function applyUpdateProfile(payload: Record<string, any>, user: any, defau
     }
   }
   if (Array.isArray(payload.sehirler) && payload.sehirler.length > 0) {
-    nextProf.preferredCities = payload.sehirler.map((c: unknown) => String(c).trim().toUpperCase()).filter(Boolean).slice(0, 10)
+    nextProf.preferredCities = payload.sehirler.map((c: unknown) => String(c).trim().toLocaleUpperCase(TR_LOCALE)).filter(Boolean).slice(0, 10)
     parts.push(nextProf.preferredCities.slice(0, 3).join(', '))
   }
   if (payload.daily_question_goal != null) {

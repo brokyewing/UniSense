@@ -155,7 +155,7 @@ function ProfileAvatar({ user, size = 56 }: any) {
       />
     )
   }
-  const initial = (user.displayName || user.email || 'U')[0].toUpperCase()
+  const initial = (user.displayName || user.email || 'U')[0].toLocaleUpperCase('tr')
   return (
     <div
       className="rounded-full bg-gradient-to-br from-brand-500 to-accent-600 flex items-center justify-center text-white font-display font-bold ring-2 ring-accent-500/30"
@@ -241,7 +241,7 @@ function AccountTab({
               />
             ) : (
               <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-500 to-accent-600 flex items-center justify-center text-white text-3xl font-bold">
-                {(name || user.email || 'U')[0].toUpperCase()}
+                {(name || user.email || 'U')[0].toLocaleUpperCase('tr')}
               </div>
             )}
           </div>
@@ -679,7 +679,7 @@ function YksTab({ user }: any) {
         rank: rank ? parseInt(rank, 10) : null,
         preferredCities: cities
           .split(',')
-          .map((c) => c.trim().toUpperCase())
+          .map((c) => c.trim().toLocaleUpperCase('tr'))
           .filter(Boolean),
         preferredUniType: uniType,
         preferredInterests: interests,

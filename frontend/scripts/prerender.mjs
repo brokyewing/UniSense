@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { clampDesc, bolumTitle, ozetTitle, vsTitle, cityUniTitle, lgsCityTitle, miEki } from './lib/seo-text.mjs'
+import { rehberHtml, rehberOzet } from './lib/rehber.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIST = resolve(__dirname, '../dist')
@@ -36,8 +37,7 @@ const slugify = (name) =>
 
 const esc = (s = '') => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const boldHtml = (t) => esc(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-const stripMd = (s = '') => String(s).replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^[*-]\s*/gm, '').replace(/\s+/g, ' ').trim()
+const stripMd = rehberOzet
 
 function trTitleCase(raw, shortKibris = false) {
   const s = String(raw || '').trim()
@@ -77,19 +77,7 @@ function faqBreadcrumbJsonLd({ hubName, hubPath, pageName, pagePath, faqs }) {
 
 function contentToHtml(name, content) {
   let html = `<article><h1>${esc(name)}</h1>`
-  let inList = false
-  for (const raw of (content || '').split('\n')) {
-    const line = raw.trim()
-    if (!line) { if (inList) { html += '</ul>'; inList = false } continue }
-    if (/^[*-]\s/.test(line)) {
-      if (!inList) { html += '<ul>'; inList = true }
-      html += `<li>${boldHtml(line.replace(/^[*-]\s*/, ''))}</li>`
-    } else {
-      if (inList) { html += '</ul>'; inList = false }
-      html += /\*\*.+\*\*/.test(line) ? `<h2>${boldHtml(line)}</h2>` : `<p>${boldHtml(line)}</p>`
-    }
-  }
-  if (inList) html += '</ul>'
+  html += rehberHtml(content, esc)
   html += `<nav aria-label="İlgili araçlar"><a href="/bolum">Tüm Üniversite Bölümleri</a> · <a href="/oneriler">YKS Tercih Robotu</a> · <a href="/hesap">TYT-AYT Puan Hesaplama</a></nav></article>`
   return html
 }

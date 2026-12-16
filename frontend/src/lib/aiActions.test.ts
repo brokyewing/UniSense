@@ -398,3 +398,66 @@ describe('aiActions (girişli kullanıcı Firestore dalları)', () => {
     expect(mockStudyFns.removeNot).toHaveBeenCalledWith('u-1', 'n-1')
   })
 })
+
+describe('aiActions: Türkçe harf dönüşümü (IE-031)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  const denemeTuru = async (sinav: string, type: string) => {
+    localStorage.clear()
+    const res = await executeCoachActions(
+      [{ type: 'add_deneme', label: 'x', auto_apply: true, payload: { sinav, type, girdi: {} } }],
+      { user: null, defaultTrack: 'YKS' }
+    )
+    expect(res[0].ok).toBe(true)
+    return JSON.parse(localStorage.getItem(`unisense_deneme_${sinav}`) || '[]')[0].type
+  }
+
+  it('YKS deneme: dil/DIL/Dil/DİL → DİL, soz/söz/SOZ → SÖZ', async () => {
+    for (const t of ['dil', 'DIL', 'Dil', 'DİL']) expect(await denemeTuru('YKS', t)).toBe('DİL')
+    for (const t of ['soz', 'söz', 'SOZ', 'SÖZ']) expect(await denemeTuru('YKS', t)).toBe('SÖZ')
+  })
+
+  it('YKS deneme: SAY/EA/TYT korunur, geçersiz tür TYT\'ye düşer', async () => {
+    expect(await denemeTuru('YKS', 'say')).toBe('SAY')
+    expect(await denemeTuru('YKS', 'ea')).toBe('EA')
+    expect(await denemeTuru('YKS', 'tyt')).toBe('TYT')
+    expect(await denemeTuru('YKS', 'xyz')).toBe('TYT')
+  })
+
+  it('DGS deneme: SÖZ kabul, DİL kabul EDİLMEZ (DGS\'de dil yok) → SAY', async () => {
+    expect(await denemeTuru('DGS', 'soz')).toBe('SÖZ')
+    expect(await denemeTuru('DGS', 'SÖZ')).toBe('SÖZ')
+    expect(await denemeTuru('DGS', 'ea')).toBe('EA')
+    expect(await denemeTuru('DGS', 'dil')).toBe('SAY')
+    expect(await denemeTuru('DGS', 'DİL')).toBe('SAY')
+  })
+
+  it('update_profile: puan_turu "dil" → scoreType DİL; DGS "soz" → dgs.type SÖZ (H3)', async () => {
+    await executeCoachActions(
+      [{ type: 'update_profile', label: 'p', auto_apply: true, payload: { sinav: 'YKS', puan_turu: 'dil' } }],
+      { user: null, defaultTrack: 'YKS' }
+    )
+    expect(JSON.parse(localStorage.getItem('unisense_guest_profile') || '{}').scoreType).toBe('DİL')
+    await executeCoachActions(
+      [{ type: 'update_profile', label: 'p', auto_apply: true, payload: { sinav: 'YKS', puan_turu: 'söz' } }],
+      { user: null, defaultTrack: 'YKS' }
+    )
+    expect(JSON.parse(localStorage.getItem('unisense_guest_profile') || '{}').scoreType).toBe('SÖZ')
+    await executeCoachActions(
+      [{ type: 'update_profile', label: 'p', auto_apply: true, payload: { sinav: 'DGS', puan_turu: 'soz' } }],
+      { user: null, defaultTrack: 'DGS' }
+    )
+    expect(JSON.parse(localStorage.getItem('unisense_guest_profile') || '{}').dgs?.type).toBe('SÖZ')
+  })
+
+  it('update_profile: şehirler Türkçe büyütülür (izmir → İZMİR, istanbul → İSTANBUL) (H4)', async () => {
+    await executeCoachActions(
+      [{ type: 'update_profile', label: 'p', auto_apply: true, payload: { sinav: 'YKS', sehirler: ['izmir', ' istanbul ', 'Ankara'] } }],
+      { user: null, defaultTrack: 'YKS' }
+    )
+    expect(JSON.parse(localStorage.getItem('unisense_guest_profile') || '{}').preferredCities)
+      .toEqual(['İZMİR', 'İSTANBUL', 'ANKARA'])
+  })
+})

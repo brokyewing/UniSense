@@ -41,6 +41,17 @@ export function miEki(word: string): 'mı' | 'mi' | 'mu' | 'mü' {
   return 'mi'
 }
 
+/**
+ * Puan türü (SAY/EA/SÖZ/DİL/TYT): Türkçe duyarlı büyütme + ASCII yazımları kanonik biçime çeker.
+ * `dil`/`DIL`/`Dil`/`DİL` → `DİL`; `soz`/`söz`/`SOZ`/`SÖZ` → `SÖZ`; diğerleri `toLocaleUpperCase('tr')`.
+ * İzinli liste (hangi sınavda hangi tür geçerli) çağıranın işidir.
+ */
+export function normPuanTuru(raw: unknown): string {
+  const u = String(raw ?? '').toLocaleUpperCase('tr')
+  if (u === 'DIL' || u === 'DİL') return 'DİL'
+  if (u === 'SOZ' || u === 'SÖZ') return 'SÖZ'
+  return u
+}
 export const POPULAR_VS_SLUGS: Array<[string, string, string, string]> = [
   ['bilgisayar-muhendisligi', 'yazilim-muhendisligi', 'Bilgisayar Mühendisliği', 'Yazılım Mühendisliği'],
   ['bilgisayar-muhendisligi', 'yapay-zeka-muhendisligi', 'Bilgisayar Mühendisliği', 'Yapay Zeka Mühendisliği'],

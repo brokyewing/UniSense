@@ -9,11 +9,12 @@ import { useAdContent } from '../lib/adContent'
 import { POPULAR_VS_SLUGS, miEki } from '../lib/trFormat'
 import { TERCIH_YILI } from '../lib/donem'
 import { bolumTitle, clampDesc } from '../lib/seoTitle'
+import { satirTipi, satirParcalari, rehberOzet } from '../../scripts/lib/rehber.mjs'
 
 // İçerik içi reklam yuvası: program tablosunun bu kadar satırından sonra.
 const AD_AFTER = 8
 
-/** Basit markdown → JSX: **kalın**, * madde, satır başlıkları. AI içeriği hafif biçimli. */
+/** Rehber metni → JSX. Satır sınıflaması ve satır içi ayrıştırma prerender ile ORTAK (scripts/lib/rehber.mjs). */
 function renderContent(content: any) {
   const lines = (content || '').split('\n')
   const out: any[] = []
@@ -25,32 +26,30 @@ function renderContent(content: any) {
     }
   }
   lines.forEach((raw: any, i: number) => {
-    const line = raw.trim()
-    if (!line) { flush(i); return }
-    // Madde işareti sonrası boşluk ister: `**🎓 Başlık:**` madde değil, başlık satırıdır.
-    if (/^[*-]\s/.test(line)) {
-      list.push(<li key={i}>{bold(line.replace(/^[*-]\s*/, ''))}</li>)
+    const { tip, metin } = satirTipi(raw)
+    if (tip === 'bos') { flush(i); return }
+    if (tip === 'madde') {
+      list.push(<li key={i}>{inline(metin)}</li>)
       return
     }
     flush(i)
-    // Emoji + **Başlık:** satırı → alt başlık
-    if (/^\S{0,3}\s*\*\*.+\*\*/.test(line)) {
-      out.push(<h2 key={i} className="text-sm font-semibold text-white mt-4 mb-1">{bold(line)}</h2>)
+    if (tip === 'hr') {
+      out.push(<hr key={i} className="border-white/10 my-3" />)
+    } else if (tip === 'baslik') {
+      out.push(<h2 key={i} className="text-sm font-semibold text-white mt-4 mb-1">{inline(metin)}</h2>)
     } else {
-      out.push(<p key={i} className="text-sm text-slate-300 leading-relaxed my-1">{bold(line)}</p>)
+      out.push(<p key={i} className="text-sm text-slate-300 leading-relaxed my-1">{inline(metin)}</p>)
     }
   })
   flush('end')
   return out
 }
-function bold(text: any) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g)
-  return parts.map((p: any, i: number) =>
-    p.startsWith('**') && p.endsWith('**')
-      ? <strong key={i} className="text-white">{p.slice(2, -2)}</strong>
-      : p)
+function inline(text: string) {
+  return satirParcalari(text).map((p, i) =>
+    p.t === 'b' ? <strong key={i} className="text-white">{p.v}</strong>
+      : p.t === 'em' ? <em key={i}>{p.v}</em>
+        : p.v)
 }
-
 export default function BolumDetay() {
   const { slug } = useParams()
   const [data, setData] = useState<any>(null)
@@ -108,7 +107,7 @@ export default function BolumDetay() {
   const seoTitle = bolumTitle(data.name, TERCIH_YILI)
   const rawDesc = `${data.name} ${TERCIH_YILI} taban puanları, başarı sıralamaları ve kontenjanları (${data.program_count} program). Bölüm dersleri, ne iş yapar ve mezun çalışma alanları.`
   const seoDesc = clampDesc(rawDesc)
-  const cleanSummary = String(data.content || '').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/^[*-]\s*/gm, '').replace(/\s+/g, ' ').trim().slice(0, 320) || seoDesc
+  const cleanSummary = rehberOzet(data.content).slice(0, 320) || seoDesc
   const bolumLd = {
     '@context': 'https://schema.org',
     '@graph': [

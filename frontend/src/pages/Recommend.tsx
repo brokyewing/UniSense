@@ -15,6 +15,7 @@ import {
 import { api } from '@/services/api'
 import { dgsLevel, kpssLevel } from '../lib/riskLevels'
 import { TR_ILLER } from '../lib/iller'
+import { normPuanTuru } from '../lib/trFormat'
 import { getGuestTercih, addGuestTercih, removeGuestTercih, markEngaged } from '../lib/guestTercih'
 import MiniTrend from '../components/MiniTrend'
 import { LgsRobot } from './LGS'
@@ -22,6 +23,10 @@ import { TusRobot } from './TusDus'
 import { TERCIH_LIMITS, MAX_DGS_TERCIH, MAX_KPSS_TERCIH } from '@/services/constants'
 
 // ===== Shared Components =====
+
+// Eski profillerde Türkçe harf hatasıyla yazılmış il adları (IZMIR) listedeki biçime (İZMİR) çevrilir.
+const ilFold = (s: string) => String(s).toLocaleUpperCase('tr').replace(/İ/g, 'I')
+const ilKanonik = (c: string) => TR_ILLER.find((il) => ilFold(il) === ilFold(c)) ?? c
 
 const SCORE_TYPES = [
   { v: 'SAY', label: 'Sayısal', color: 'from-blue-500 to-cyan-400' },
@@ -307,7 +312,7 @@ const KpssOneriPanel = ({ user, profile }: any) => {
   const { tercihIds, busyCode, setBusyCode } = useKpssTercih()
   const { show: showToast } = useToast()
 
-  useEffect(() => { if (!profile) return; if (profile.kpss?.score != null) setPuan(String(profile.kpss.score)); if (profile.kpss?.duzey) setDuzey(profile.kpss.duzey); if (Array.isArray(profile.preferredCities) && profile.preferredCities.length) setSecliIller(prev => prev.length ? prev : profile.preferredCities) }, [profile])
+  useEffect(() => { if (!profile) return; if (profile.kpss?.score != null) setPuan(String(profile.kpss.score)); if (profile.kpss?.duzey) setDuzey(profile.kpss.duzey); if (Array.isArray(profile.preferredCities) && profile.preferredCities.length) setSecliIller(prev => prev.length ? prev : profile.preferredCities.map(ilKanonik)) }, [profile])
 
   function ilEkle(v: any) { if (!v) return; setSecliIller(prev => prev.includes(v) ? prev : [...prev, v]) }
 
@@ -491,7 +496,8 @@ export default function Recommend() {
     const qPuan = searchParams.get('puan')
     if (qSira || qPuan) {
       urlInitDone.current = true
-      const validTur = qTur && ['SAY', 'EA', 'SÖZ', 'DİL', 'TYT'].includes(qTur.toUpperCase()) ? qTur.toUpperCase() : 'SAY'
+      const normTur = qTur ? normPuanTuru(qTur) : ''
+      const validTur = ['SAY', 'EA', 'SÖZ', 'DİL', 'TYT'].includes(normTur) ? normTur : 'SAY'
       setScoreType(validTur)
       if (qSira) setRank(qSira)
       if (qPuan) setScore(qPuan)
