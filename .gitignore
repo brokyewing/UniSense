@@ -100,3 +100,4 @@ backend/data/raw/**/*.partial.json
 /mobile/**/*.keystore
 /mobile/android/build/
 /mobile/android/app/build/
+backend/logs/

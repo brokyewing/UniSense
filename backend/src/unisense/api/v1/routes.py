@@ -4,6 +4,7 @@
 # sarmalayıcının __globals__'ında çözülemez ve FastAPI body parametrelerini
 # query param sanır (tüm istekler 422 döner).
 import re
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi import Query as ApiQuery  # domain.models.Query ile ad çakışmasın
@@ -14,6 +15,7 @@ from unisense.api.middleware.rate_limit import (
     ASK_LIMIT,
     DEFAULT_LIMIT,
     _global_key,
+    _real_client_ip,
     limiter,
 )
 from unisense.api.v1.dependencies import (
@@ -51,6 +53,7 @@ from unisense.api.v1.schemas import (
     GuideDetailResponse,
     GuideListResponse,
     HealthResponse,
+    HesapSilResponse,
     KariyerBolumlerResponse,
     KariyerFiltrelerResponse,
     KariyerIlanlarResponse,
@@ -80,16 +83,18 @@ from unisense.application.services import (
     CompareService,
     CompassService,
     RecommendationService,
+    account_deletion_service,
 )
 from unisense.application.services.coach_action_service import detect_preference_add_intent
 from unisense.application.services.employment_service import EmploymentService
 from unisense.application.services.scholarship_service import ScholarshipService
 from unisense.core.di import get_vector_store
 from unisense.core.logging import get_logger
+from unisense.domain.exceptions import DomainError
 from unisense.domain.models import CoachAction, Query, StudentProfile
 from unisense.security.audit_log import audit
 from unisense.security.auth import require_api_key
-from unisense.security.firebase_auth import require_user
+from unisense.security.firebase_auth import require_recent_user, require_user
 from unisense.security.input_sanitizer import sanitize_history_text, sanitize_query
 
 router = APIRouter(prefix="/api/v1", tags=["v1"])
@@ -670,6 +675,56 @@ def hesap_siralama(
     if r is None:
         raise HTTPException(status_code=404, detail="Bu puan türü için sıralama verisi yok")
     return SiralamaResponse(**r)
+
+
+# === Hesap silme (ADR-8) ===
+# Kalıcı veri silme → sıkı limit: kullanıcı başına VE IP başına (saatte).
+HESAP_SIL_USER_LIMIT = "5/hour"
+HESAP_SIL_IP_LIMIT = "10/hour"
+
+
+@router.post(
+    "/hesap/sil",
+    response_model=HesapSilResponse,
+    dependencies=[Depends(require_api_key)],
+)
+@limiter.limit(HESAP_SIL_USER_LIMIT)
+@limiter.limit(HESAP_SIL_IP_LIMIT, key_func=_real_client_ip)
+def hesap_sil(
+    request: Request,
+    uid: str = Depends(require_recent_user),
+) -> HesapSilResponse:
+    """Hesabı kalıcı sil: users/{uid} (özyinelemeli) → siralama/{uid} → Auth kullanıcısı.
+
+    Taze giriş (auth_time ≤ 5 dk) ZORUNLU; eski oturum → 401 `yeniden_giris_gerekli`.
+    Tekrarlanabilir: zaten silinmişse yine 200. Admin yapılandırılmamış/yanlış projedeyse 503.
+    İptal edilmiş token / devre dışı kullanıcı → 401 `oturum_gecersiz`. Silme sonrası doğrulama
+    veri kalmışsa 502 (Auth silinmez).
+    Denetim kaydı ham uid/e-posta içermez (yalnız kısa özet).
+    """
+    started = time.perf_counter()
+    uid_ozet = account_deletion_service.uid_hash(uid)
+    client_ip = _real_client_ip(request)
+    sonuc = "basarili"
+    try:
+        account_deletion_service.delete_account(uid, request.state.id_token)
+    except DomainError as e:
+        sonuc = getattr(e, "audit_sonuc", e.code)
+        raise
+    except Exception:
+        sonuc = "internal_error"
+        raise
+    finally:
+        audit(
+            "hesap_sil",
+            ip=client_ip,
+            extra={
+                "uid_hash": uid_ozet,
+                "sonuc": sonuc,
+                "sure_ms": int((time.perf_counter() - started) * 1000),
+            },
+        )
+    return HesapSilResponse(silindi=True)
 
 
 _konular_cache: dict | None = None

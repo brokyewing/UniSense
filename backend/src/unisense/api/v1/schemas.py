@@ -195,6 +195,11 @@ class StudentProfileRequest(BaseModel):
     preferred_departments: list[str] = Field(default_factory=list, max_length=50)
 
 
+class HesapSilResponse(BaseModel):
+    """POST /hesap/sil — hesap ve veriler silindi (tekrarlanabilir)."""
+    silindi: bool
+
+
 class SiralamaResponse(BaseModel):
     """Hesap makinesi: yerleştirme puanından tahmini başarı sırası."""
     puan: float

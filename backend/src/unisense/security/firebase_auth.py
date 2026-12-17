@@ -20,7 +20,7 @@ from fastapi import Header, Request
 
 from unisense.core.config import get_settings
 from unisense.core.logging import get_logger
-from unisense.domain.exceptions import AuthenticationError
+from unisense.domain.exceptions import AuthenticationError, AuthorizationError
 
 logger = get_logger(__name__)
 
@@ -68,23 +68,22 @@ def _verify_token(token: str, project_id: str) -> dict:
     return claims
 
 
-def require_user(
+def _verified_claims(
     request: Request,
-    authorization: str | None = Header(default=None),
-) -> str | None:
-    """Doğrulanmış Firebase kullanıcısının uid'ini döner.
+    authorization: str | None,
+    *,
+    login_message: str,
+) -> dict:
+    """Bearer token'ı doğrula, claim'leri döndür; request.state.uid'i yaz.
 
-    - SECURITY_REQUIRE_AUTH=false → None (doğrulama yok, local dev)
-    - Token geçersiz/eksik → 401
-    - uid ayrıca request.state.uid'e yazılır (rate limit key'i için)
+    `require_user` ve `require_recent_user` ortak kullanır. Hata mesajları ve
+    log olayları `require_user`'ın eski davranışıyla birebir aynıdır.
     """
     settings = get_settings()
-    if not settings.security_require_auth:
-        return None
 
     if not authorization or not authorization.startswith("Bearer "):
         raise AuthenticationError(
-            "Bu özellik için giriş yapmalısın",
+            login_message,
             details={"header": "Authorization"},
         )
     token = authorization[len("Bearer "):].strip()
@@ -100,6 +99,80 @@ def require_user(
         logger.warning("auth_token_invalid", ip=client_ip, error=str(e)[:120])
         raise AuthenticationError("Geçersiz veya süresi dolmuş oturum") from None
 
+    request.state.uid = claims["sub"]
+    return claims
+
+
+def require_user(
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> str | None:
+    """Doğrulanmış Firebase kullanıcısının uid'ini döner.
+
+    - SECURITY_REQUIRE_AUTH=false → None (doğrulama yok, local dev)
+    - Token geçersiz/eksik → 401
+    - uid ayrıca request.state.uid'e yazılır (rate limit key'i için)
+    """
+    if not get_settings().security_require_auth:
+        return None
+
+    claims = _verified_claims(
+        request, authorization, login_message="Bu özellik için giriş yapmalısın"
+    )
     uid: str = claims["sub"]
-    request.state.uid = uid
+    return uid
+
+
+# --- Taze giriş (hesap silme gibi kalıcı işlemler için) -----------------------
+
+# Token'daki auth_time en fazla bu kadar önce olmalı (yeniden doğrulama penceresi)
+RECENT_LOGIN_MAX_AGE_S = 300
+# Saat kayması toleransı: auth_time sunucu saatinden bu kadar İLERİDE olabilir
+RECENT_LOGIN_CLOCK_SKEW_S = 30
+
+
+class RecentLoginRequiredError(AuthenticationError):
+    """Oturum eski — istemci yeniden doğrulayıp tekrar denemeli (401)."""
+
+    code = "yeniden_giris_gerekli"
+
+
+def _now() -> float:
+    return time.time()
+
+
+def is_recent_login(auth_time: object, now: float | None = None) -> bool:
+    """auth_time (epoch sn) taze mi? Eksik/geçersiz/gelecekteki değer → False."""
+    if isinstance(auth_time, bool) or not isinstance(auth_time, (int, float)):
+        return False
+    age = (now if now is not None else _now()) - float(auth_time)
+    return -RECENT_LOGIN_CLOCK_SKEW_S <= age <= RECENT_LOGIN_MAX_AGE_S
+
+
+def require_recent_user(
+    request: Request,
+    authorization: str | None = Header(default=None),
+) -> str:
+    """Token'ı ZORUNLU doğrula ve girişin taze olduğunu garanti et; uid döndür.
+
+    `require_user`'dan bağımsızdır (onun davranışı değişmedi):
+    - SECURITY_REQUIRE_AUTH=false → 403 (doğrulamasız silme asla yapılmaz)
+    - Token yok/geçersiz → 401 `auth_required`
+    - auth_time eski/eksik → 401 `yeniden_giris_gerekli`
+    """
+    if not get_settings().security_require_auth:
+        raise AuthorizationError("Bu işlem için kimlik doğrulama etkin olmalı")
+
+    claims = _verified_claims(
+        request, authorization, login_message="Bu işlem için giriş yapmalısın"
+    )
+    uid: str = claims["sub"]
+    # Ham token yalnız bu uçta (hesap silme: iptal/devre dışı kontrolü) taşınır
+    request.state.id_token = (authorization or "")[len("Bearer "):].strip()
+
+    if not is_recent_login(claims.get("auth_time")):
+        raise RecentLoginRequiredError(
+            "Bu işlem için yeniden giriş yapmalısın",
+            details={"max_age_seconds": RECENT_LOGIN_MAX_AGE_S},
+        )
     return uid

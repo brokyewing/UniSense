@@ -1,56 +1,18 @@
-import json
-import os
-
 from unisense.core.logging import get_logger
+from unisense.infrastructure.firebase_admin_app import (
+    FIREBASE_ADMIN_AVAILABLE as _FIREBASE_ADMIN_AVAILABLE,
+)
+from unisense.infrastructure.firebase_admin_app import get_firebase_app
 
 logger = get_logger(__name__)
 
-# Firebase Admin SDK — opsiyonel bağımlılık
-try:
-    import firebase_admin
-    from firebase_admin import credentials, messaging
-    _FIREBASE_ADMIN_AVAILABLE = True
-except ImportError:
-    _FIREBASE_ADMIN_AVAILABLE = False
-    logger.warning("firebase_admin not installed — push notifications disabled")
+if _FIREBASE_ADMIN_AVAILABLE:
+    from firebase_admin import messaging
 
-# Service account key yolu (env veya default)
-_SERVICE_ACCOUNT_PATH = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH", "firebase-service-account.json")
-_SERVICE_ACCOUNT_JSON = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
-
-_firebase_app = None
 
 def _init_firebase():
-    global _firebase_app
-    if _firebase_app is not None:
-        return _firebase_app
-    if not _FIREBASE_ADMIN_AVAILABLE:
-        return None
-
-    cred = None
-    if _SERVICE_ACCOUNT_JSON:
-        try:
-            cred = credentials.Certificate(json.loads(_SERVICE_ACCOUNT_JSON))
-        except Exception as e:
-            logger.error("firebase_admin json parse error", error=str(e))
-            return None
-    elif os.path.exists(_SERVICE_ACCOUNT_PATH):
-        try:
-            cred = credentials.Certificate(_SERVICE_ACCOUNT_PATH)
-        except Exception as e:
-            logger.error("firebase_admin cert error", error=str(e))
-            return None
-    else:
-        logger.warning("firebase_admin service account not found", path=_SERVICE_ACCOUNT_PATH)
-        return None
-
-    try:
-        _firebase_app = firebase_admin.initialize_app(cred)
-        logger.info("firebase_admin initialized")
-        return _firebase_app
-    except Exception as e:
-        logger.error("firebase_admin init error", error=str(e))
-        return None
+    """Ortak Admin başlatması (infrastructure/firebase_admin_app.py)."""
+    return get_firebase_app()
 
 
 def _get_user_tokens(uid: str) -> list[str]:
