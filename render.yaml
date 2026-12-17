@@ -27,9 +27,11 @@ services:
     # Yalnız backend'i (veya deploy'u) etkileyen değişikliklerde deploy et.
     # Frontend-only push'lar (Vercel'e giden) Render backend'ini YENİDEN deploy
     # ETMESİN → gereksiz "unisense-api failed to deploy" kırmızıları biter.
+    # Mobil uygulama (Flutter, mobile/) da backend'i etkilemez.
     buildFilter:
       ignoredPaths:
         - frontend/**
+        - mobile/**
 
     envVars:
       - key: APP_ENV
