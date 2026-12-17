@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../data/models/bolum.dart';
 import '../../../data/repositories/bolum_repository.dart';
 import '../../../routing/routes.dart';
+import '../../ads/consent_screen.dart';
 import '../../core/content_states.dart';
 import '../../core/tr_text.dart';
 import '../view_models/bolum_view_models.dart';
@@ -33,7 +34,10 @@ class _BolumCatalogScreenState extends State<BolumCatalogScreen> {
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: const Text('Bölüm Rehberi')),
+        appBar: AppBar(
+          title: const Text('Bölüm Rehberi'),
+          actions: const [AdsMenuButton()],
+        ),
         body: Column(
           children: [
             Padding(

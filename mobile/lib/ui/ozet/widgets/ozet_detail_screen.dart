@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../../data/repositories/ozet_repository.dart';
 import '../../../routing/routes.dart';
+import '../../ads/consent_screen.dart';
+import '../../ads/content_banner.dart';
 import '../../core/content_states.dart';
 import '../../core/tr_text.dart';
 import '../view_models/ozet_view_models.dart';
@@ -37,7 +39,14 @@ class _OzetDetailScreenState extends State<OzetDetailScreen> {
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: Text(_viewModel.data?.kart.baslik ?? 'Özet')),
+        appBar: AppBar(
+          title: Text(_viewModel.data?.kart.baslik ?? 'Özet'),
+          actions: const [AdsMenuButton()],
+        ),
+        bottomNavigationBar: ContentBanner(
+          location: '/ozet/${Uri.encodeComponent(widget.slug)}',
+          contentReady: _viewModel.contentReady,
+        ),
         body: ContentBody<OzetDetailData>(
           viewModel: _viewModel,
           notFoundTitle: 'Özet bulunamadı',

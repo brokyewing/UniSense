@@ -76,6 +76,18 @@ class TakvimViewModel extends ContentViewModel<TakvimData> {
     notifyListeners();
   }
 
+  /// Gün değişti (gece yarısı): veriyi yeniden yüklemeden günleri yeniden
+  /// hesaplatmak için yeniden çizdirir.
+  void onDayChanged() => notifyListeners();
+
+  /// Bir sonraki yerel gece yarısına kalan süre (gün değişimi zamanlayıcısı).
+  Duration untilNextDay() {
+    final now = _clock();
+    final next = DateTime(now.year, now.month, now.day + 1);
+    final delta = next.difference(now);
+    return delta.isNegative ? Duration.zero : delta;
+  }
+
   /// Web ile aynı: gösterilecek etkinlik yoksa boş sayfa içerik sayılmaz.
   @override
   bool get contentReady => super.contentReady && events.isNotEmpty;

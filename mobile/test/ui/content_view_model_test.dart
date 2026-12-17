@@ -123,6 +123,57 @@ void main() {
     });
   });
 
+  // Reklam kapısı (contentReady) tazelemeye dayanır: tazeleme iskelete dönmez.
+  group('refresh: içeriği korur (iskelete dönmez)', () {
+    test('tazeleme sürerken contentReady true, içerik yerinde', () async {
+      vm.load('a');
+      source.last.add('A içeriği');
+      await _settle();
+      expect(vm.contentReady, isTrue);
+
+      var loadingSeen = false;
+      vm.addListener(() {
+        if (vm.status == ContentStatus.loading || !vm.contentReady) {
+          loadingSeen = true;
+        }
+      });
+
+      vm.refresh(); // yeni akış açıldı, henüz hiçbir şey yayımlamadı
+      expect(source.calls, ['a', 'a']);
+      expect(vm.status, ContentStatus.content);
+      expect(vm.contentReady, isTrue);
+      expect(vm.data, 'A içeriği');
+      expect(loadingSeen, isFalse, reason: 'hiçbir anda iskelet/hazır değil yok');
+
+      source.last.add('A taze');
+      await _settle();
+      expect(vm.data, 'A taze');
+      expect(vm.contentReady, isTrue);
+      expect(loadingSeen, isFalse);
+    });
+
+    test('tazeleme hatası: içerik ve hazır sinyali bozulmaz', () async {
+      vm.load('a');
+      source.last.add('A içeriği');
+      await _settle();
+      vm.refresh();
+      source.last.addError(const RepositoryException(FailureKind.network));
+      await _settle();
+      expect(vm.status, ContentStatus.content);
+      expect(vm.contentReady, isTrue);
+      expect(vm.data, 'A içeriği');
+    });
+
+    test('retry ise (hata ekranından) iskelete döner — refresh\'ten farklı', () async {
+      vm.load('a');
+      source.last.add('A içeriği');
+      await _settle();
+      vm.retry();
+      expect(vm.status, ContentStatus.loading);
+      expect(vm.contentReady, isFalse);
+    });
+  });
+
   group('slug değişimi', () {
     test(
       'yeni slug yüklenirken bayat içerik ve hazır sinyali kalmaz',

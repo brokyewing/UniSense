@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../data/models/takvim.dart';
 import '../../../data/repositories/takvim_repository.dart';
+import '../../../routing/routes.dart';
+import '../../ads/consent_screen.dart';
+import '../../ads/content_banner.dart';
 import '../../core/content_states.dart';
 import '../view_models/takvim_view_model.dart';
 
@@ -21,20 +26,37 @@ class _TakvimScreenState extends State<TakvimScreen>
     clock: context.read<DateTime Function()>(),
   );
 
+  Timer? _dayTimer;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scheduleDayChange();
+  }
+
+  /// Uygulama ön plandayken gün değişirse (gece yarısı) günleri yeniden çizer;
+  /// sekmeler `IndexedStack`'te canlı kaldığından sekmeye dönüşte de güncel olur.
+  void _scheduleDayChange() {
+    _dayTimer?.cancel();
+    _dayTimer = Timer(_viewModel.untilNextDay(), () {
+      _viewModel.onDayChanged();
+      _scheduleDayChange();
+    });
   }
 
   /// Ön plana dönünce takvimi tazele ve kalan günleri yeniden hesapla.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _viewModel.onResume();
+    if (state == AppLifecycleState.resumed) {
+      _viewModel.onResume();
+      _scheduleDayChange(); // saat/saat dilimi değişmiş olabilir
+    }
   }
 
   @override
   void dispose() {
+    _dayTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _viewModel.dispose();
     super.dispose();
@@ -45,7 +67,14 @@ class _TakvimScreenState extends State<TakvimScreen>
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: const Text('Sınav Takvimi')),
+        appBar: AppBar(
+          title: const Text('Sınav Takvimi'),
+          actions: const [AdsMenuButton()],
+        ),
+        bottomNavigationBar: ContentBanner(
+          location: Routes.calendar,
+          contentReady: _viewModel.contentReady,
+        ),
         body: ContentBody<TakvimData>(
           viewModel: _viewModel,
           builder: (context, data) {

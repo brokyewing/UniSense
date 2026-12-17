@@ -55,6 +55,20 @@ void main() {
     }
   });
 
+  test('banner birimi kimlikleri: varsayılan boş, kırpılarak okunur', () {
+    final empty = AppConfig.fromValues();
+    expect(empty.admobBannerAndroid, '');
+    expect(empty.admobBannerIos, '');
+    expect(AppConfig.fromEnvironment().admobBannerAndroid, '');
+
+    final c = AppConfig.fromValues(
+      admobBannerAndroid: ' ca-app-pub-1/2 ',
+      admobBannerIos: 'ca-app-pub-3/4',
+    );
+    expect(c.admobBannerAndroid, 'ca-app-pub-1/2');
+    expect(c.admobBannerIos, 'ca-app-pub-3/4');
+  });
+
   test('geçersiz değerler varsayılana düşer', () {
     for (final bad in ['', 'abc', 'ftp://x.y', 'https://', '   ']) {
       final c = AppConfig.fromValues(

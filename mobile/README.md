@@ -1,8 +1,27 @@
 # UniSense mobil (Flutter, Android)
 
 Faz 2b F1a iskeleti: katmanlar, router, `AppConfig`, `ApiClient`, `CacheStore`,
-koyu tema, Sentry (DSN boşsa kapalı). İçerik ekranları yer tutucudur (F1b);
-Firebase ve AdMob bu sürümde yoktur.
+koyu tema, Sentry (DSN boşsa kapalı), içerik ekranları (F1b) ve AdMob banner +
+KVKK rıza akışı (F1c). Firebase bu sürümde yoktur.
+
+## Reklam (F1c) — varsayılan KAPALI
+
+- Açılması için `ADS_ENABLED=true` **ve** `https://www.unisense.com.tr/mobil-ayar.json`
+  içinde `{"ads": true}` gerekir (dosya yok/hata → son bilinen değer, o da yoksa kapalı).
+  Web'de dosya şimdilik `{"ads": false}`.
+- Uzaktan kapatma: dosyaya `{"ads": false}` yazılır. Dosyayı SİLMEK reklamı kapatmaz (SPA 200 HTML döner →
+  ayrıştırılamaz → son bilinen değer kullanılır). Açılış son bilinen değerle hemen başlar; taze değer arkada
+  gelir (kapatma canlı uygulanır, açma bir sonraki açılışta).
+- Geliştirmede (`!kReleaseMode`) `ADS_REMOTE_OVERRIDE=on|off` uzaktan anahtarı geçersiz kılar
+  (`config/dev-ads.json`: `on`). Release'te YOK SAYILIR.
+- KVKK rızası yokken `google_mobile_ads`/UMP'ye HİÇ dokunulmaz. Rıza → `updateRequestConfiguration`
+  (teen + `maxAdContentRating=G`) → UMP → `initialize` (ilk reklam gerektiğinde) → banner.
+- İstek kişiselleştirilmemiştir; yalnız `/bolum/:slug`, `/ozet/:slug`, `/takvim`; ekran örneği başına tek `load()`.
+- `!kReleaseMode` iken HER ZAMAN Google test kimlikleri. Gerçek kimlikler yalnız release'te:
+  `ADMOB_BANNER_ANDROID` (dart-define) ve `ADMOB_APP_ID` (ortam değişkeni ya da `-PADMOB_APP_ID`).
+  Release + `ADS_ENABLED=true` iken örnek App ID kalırsa gradle derlemesi hata verir.
+- Elle deneme: `flutter run --dart-define-from-file=config/dev-ads.json` (test reklamı; dosya sır içermez).
+- AdMob biriminde **otomatik yenileme kapalı** olmalı (hesap ayarı).
 
 - Paket adı / `applicationId`: `tr.com.unisense.app` — yayından sonra değiştirilemez.
 - Yalnız Android (iOS F6). `minSdk` 24.

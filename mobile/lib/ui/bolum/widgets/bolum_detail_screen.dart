@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../../data/models/bolum.dart';
 import '../../../data/repositories/bolum_repository.dart';
 import '../../../routing/routes.dart';
+import '../../ads/consent_screen.dart';
+import '../../ads/content_banner.dart';
 import '../../core/content_states.dart';
 import '../../core/tr_text.dart';
 import '../view_models/bolum_view_models.dart';
@@ -39,7 +41,14 @@ class _BolumDetailScreenState extends State<BolumDetailScreen> {
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: Text(_viewModel.data?.name ?? 'Bölüm')),
+        appBar: AppBar(
+          title: Text(_viewModel.data?.name ?? 'Bölüm'),
+          actions: const [AdsMenuButton()],
+        ),
+        bottomNavigationBar: ContentBanner(
+          location: '${Routes.departments}/${Uri.encodeComponent(widget.slug)}',
+          contentReady: _viewModel.contentReady,
+        ),
         body: ContentBody<BolumDetail>(
           viewModel: _viewModel,
           notFoundTitle: 'Rehber yok',

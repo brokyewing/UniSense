@@ -1,10 +1,28 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Reklam kimliği (AD_ID) kullanılmaz: istekler kişiselleştirilmemiş (NPA) ve teen
+         muameleli. play-services-ads bu izni kütüphane manifestinden birleştirir; burada
+         kaldırılır. Kaynak: Google AdMob "Data safety" sayfası (reklam kimliği toplama
+         isteğe bağlıdır; uygulama manifesti güncellenerek engellenebilir) ve Play
+         "Advertising ID" yardımı. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+    <!-- Privacy Sandbox (AdServices) izinleri: SDK bunları varsayılan olarak birleştirir; kişiselleştirilmemiş
+         + teen istekle tutarlı olarak kaldırılır. Kaynak: developers.google.com/admob/android/privacy/sandbox
+         ("prevent the permissions from being merged into your app manifest"). -->
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_TOPICS" tools:node="remove"/>
     <application
         android:label="UniSense"
         android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- AdMob App ID: gradle manifestPlaceholders (android/app/build.gradle.kts).
+             Her zaman bulunur; yoksa SDK "Missing application ID" ile çöker. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

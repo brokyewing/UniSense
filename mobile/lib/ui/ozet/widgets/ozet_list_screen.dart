@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../data/models/ozet.dart';
 import '../../../data/repositories/ozet_repository.dart';
+import '../../ads/consent_screen.dart';
 import '../../core/content_states.dart';
 import '../../core/tr_text.dart';
 import '../view_models/ozet_view_models.dart';
@@ -32,7 +33,10 @@ class _OzetListScreenState extends State<OzetListScreen> {
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: const Text('Formül Özetleri')),
+        appBar: AppBar(
+          title: const Text('Formül Özetleri'),
+          actions: const [AdsMenuButton()],
+        ),
         body: ContentBody<OzetListe>(
           viewModel: _viewModel,
           builder: (context, liste) =>
