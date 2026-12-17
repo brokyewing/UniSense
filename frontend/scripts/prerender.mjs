@@ -12,6 +12,7 @@ import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { clampDesc, bolumTitle, ozetTitle, vsTitle, cityUniTitle, lgsCityTitle, miEki } from './lib/seo-text.mjs'
 import { rehberHtml, rehberOzet } from './lib/rehber.mjs'
+import { jsonGom } from './lib/prerender-data.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIST = resolve(__dirname, '../dist')
@@ -202,7 +203,7 @@ function bolumJsonLd({ name, count, summary, path }) {
   }
 }
 
-function pageHtml({ title, description, path, contentHtml = '', noindex = false, jsonLd = null, keywords = '' }) {
+function pageHtml({ title, description, path, contentHtml = '', noindex = false, jsonLd = null, keywords = '', embed = '' }) {
   const url = SITE + path
   const headParts = [
     `<title>${esc(title)}</title>`,
@@ -232,7 +233,8 @@ function pageHtml({ title, description, path, contentHtml = '', noindex = false,
     html = html.replace(KEYWORDS_RE, `<meta name="keywords" content="${esc(keywords)}" />`)
   }
   if (contentHtml) {
-    html = html.replace('<div id="root"></div>', `<div id="root">${contentHtml}</div>`)
+    // `embed` (gömülü JSON) #root'un DIŞINDA kalır: React kökü değiştirince silinmez.
+    html = html.replace('<div id="root"></div>', `<div id="root">${contentHtml}</div>${embed}`)
   }
   return html
 }
@@ -570,6 +572,8 @@ try {
   for (const r of rankingsRaw) {
     rankByCode.set(r.department_code, r)
   }
+  // API ile aynı: ilk 500 sıralama kaydındaki en büyük yıl.
+  const dataYili = Math.max(0, ...rankingsRaw.slice(0, 500).map((r) => r.year || 0)) || null
 
   const deptsByCity = new Map()
   const deptsByGroup = new Map()
@@ -627,7 +631,41 @@ try {
         },
       ],
     })
-    writePage(path, pageHtml({ title, description: desc, path, contentHtml, jsonLd }))
+    // İstemci başlangıç durumu: `/api/v1/universiteler/:il` yanıtıyla AYNI biçim (Universiteler.tsx bunu okur).
+    const embedData = {
+      slug,
+      city: group.city,
+      data_yili: dataYili,
+      uni_count: unis.length,
+      devlet_count: devlet,
+      vakif_count: vakif,
+      total_programs: cityDepts.length,
+      universities: unis.map((u) => ({
+        code: u.code || '', name: u.name || '', type: u.type || '', district: u.district || '',
+        founded_year: u.founded_year ?? null, department_count: u.department_count || 0,
+        accreditation: u.accreditation || '', website: u.website || null,
+      })),
+      top_programs: cityDepts
+        .map((d) => ({ d, r: rankByCode.get(d.code), u: uniLookup.get(d.university_code) }))
+        .sort((a, b) => (b.r?.base_score ?? -1) - (a.r?.base_score ?? -1))
+        .slice(0, 40)
+        .map(({ d, r, u }) => {
+          const gname = d.group_name || d.name || ''
+          return {
+            department_code: d.code,
+            department_name: gname,
+            dept_slug: guideBySlug.has(slugify(gname)) ? slugify(gname) : null,
+            university_name: u?.name || '',
+            university_type: u?.type || '',
+            score_type: d.score_type || '',
+            base_score: r?.base_score ?? null,
+            base_rank: r?.base_rank ?? null,
+            quota: r?.quota ?? null,
+            scholarship: d.scholarship || '',
+          }
+        }),
+    }
+    writePage(path, pageHtml({ title, description: desc, path, contentHtml, jsonLd, embed: jsonGom('prerender-uni', embedData) }))
     sitemapUrls.push({ loc: SITE + path, priority: '0.7', changefreq: 'monthly' })
     uniCityCount++
   }

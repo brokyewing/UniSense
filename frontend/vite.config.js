@@ -26,9 +26,9 @@ export default defineConfig({
       output: {
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'three-core': ['three'],
-          'three-fiber': ['@react-three/fiber'],
-          'three-drei': ['@react-three/drei'],
+          // three / @react-three BİLEREK listelenmez: yalnız tembel `BackgroundScene` parçasına girer.
+          // Nesne biçimli manualChunks ile ayrı `three-*` parçası paylaşılan yardımcıları (`_extends` vb.)
+          // da içine çekiyor ve giriş betiği onu statik import ederek three'yi kritik yola sokuyordu.
           'firebase-app': ['firebase/app'],
           'firebase-auth': ['firebase/auth'],
           'firebase-firestore': ['firebase/firestore'],

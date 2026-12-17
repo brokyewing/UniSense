@@ -13,6 +13,7 @@ import { safeHref } from '../lib/safeUrl'
 import { TERCIH_YILI } from '../lib/donem'
 import { trTitleCase, trIcerir } from '../lib/trFormat'
 import { cityUniTitle, clampDesc, ilAdiFromSlug } from '../lib/seoTitle'
+import { jsonOku } from '../lib/prerenderData'
 
 // İçerik içi reklam yuvası konumları (öğe sayısına göre).
 const AD_AFTER_UNI = 11
@@ -20,31 +21,50 @@ const AD_AFTER_CITY = 14
 
 export default function Universiteler() {
   const { ilSlug } = useParams<{ ilSlug?: string }>()
+  // Prerender'ın gömdüğü il verisi (yalnız bu ilin sayfasında geçerli): spinner'sız başlangıç durumu.
+  const embedded = useMemo(() => {
+    if (!ilSlug) return null
+    const d = jsonOku('prerender-uni')
+    return d && d.slug === ilSlug ? d : null
+  }, [ilSlug])
   const [citiesData, setCitiesData] = useState<any>(null)
-  const [cityDetail, setCityDetail] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
+  const [cityDetail, setCityDetail] = useState<any>(() => embedded)
+  const [loading, setLoading] = useState(() => !embedded)
   const [error, setError] = useState('')
   const [notFound, setNotFound] = useState(false)
   // Verinin hangi ilSlug için yüklendiği (hub = undefined); eski ilin verisi reklam sinyali açmasın.
-  const [loadedIl, setLoadedIl] = useState<string | undefined>()
+  const [loadedIl, setLoadedIl] = useState<string | undefined>(() => (embedded ? ilSlug : undefined))
   const [q, setQ] = useState('')
   const [tur, setTur] = useState<'ALL' | 'DEVLET' | 'VAKIF'>('ALL')
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
     setError('')
     setNotFound(false)
     if (ilSlug) {
+      // Gömülü veri varsa içerik hemen görünür; ağ yalnızca arkada tazeler (ağ hatası içeriği bozmaz).
+      if (embedded) {
+        setCityDetail(embedded)
+        setLoadedIl(ilSlug)
+        setLoading(false)
+      } else {
+        setLoading(true)
+      }
       apiFetch(`/api/v1/universiteler/${encodeURIComponent(ilSlug)}`)
-        .then((d) => { if (!cancelled) { setCityDetail(d); setLoadedIl(ilSlug) } })
-        .catch((e) => {
+        .then((d) => {
           if (cancelled) return
+          // İçerik değişmediyse aynı nesneyi koru: yeniden çizim ve kayma olmasın.
+          setCityDetail((prev: any) => (prev && JSON.stringify(prev) === JSON.stringify(d) ? prev : d))
+          setLoadedIl(ilSlug)
+        })
+        .catch((e) => {
+          if (cancelled || embedded) return
           setNotFound(e?.status === 404)
           setError(e?.status === 404 ? 'Bu şehir için üniversite kaydı bulunamadı.' : (e?.message || 'Veri alınamadı'))
         })
         .finally(() => { if (!cancelled) setLoading(false) })
     } else {
+      setLoading(true)
       setCityDetail(null)
       apiFetch('/api/v1/universiteler')
         .then((d) => { if (!cancelled) { setCitiesData(d); setLoadedIl(undefined) } })
@@ -52,8 +72,7 @@ export default function Universiteler() {
         .finally(() => { if (!cancelled) setLoading(false) })
     }
     return () => { cancelled = true }
-  }, [ilSlug])
-
+  }, [ilSlug, embedded])
   const filteredCities = useMemo(() => {
     const items = citiesData?.items || []
     const needle = q.trim().toLocaleLowerCase('tr')
