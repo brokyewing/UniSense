@@ -14,6 +14,7 @@ from pathlib import Path
 
 from unisense.core.config import get_settings
 from unisense.core.text import fold_tr
+from unisense.domain.exceptions import ServiceNotReadyError
 
 
 def slugify(name: str) -> str:
@@ -27,7 +28,10 @@ def slugify(name: str) -> str:
 def _load_guides() -> dict[str, dict]:
     p = Path(get_settings().project_root) / "data" / "processed" / "dept_guides.json"
     if not p.exists():
-        return {}
+        # lru_cache istisnayı saklamaz → dosya sonradan gelirse ilk çağrıda çalışır.
+        raise ServiceNotReadyError(
+            "Bölüm rehberi verisi yüklenemedi — geçici kesinti. Biraz sonra tekrar dene."
+        )
     guides = json.load(open(p, encoding="utf-8"))
     return {slugify(g["name"]): g for g in guides}
 

@@ -492,8 +492,10 @@ export default function LGS() {
       .then((d) => { if (!cancelled) setIlData(d) })
       .catch((e) => {
         if (cancelled) return
-        setIlNotFound(e?.status === 404)
-        setIlError(e?.status === 404 ? 'Bu il için LGS lise verisi bulunamadı.' : (e?.message || 'Veri alınamadı'))
+        // Kodsuz 404 = API dışı/proxy 404'ü — "kayıt yok" sayma, noindex yok.
+        const yok = e?.status === 404 && e?.code === 'not_found'
+        setIlNotFound(yok)
+        setIlError(yok ? 'Bu il için LGS lise verisi bulunamadı.' : (e?.message || 'Veri alınamadı'))
       })
       .finally(() => { if (!cancelled) setIlLoading(false) })
     return () => { cancelled = true }

@@ -68,8 +68,10 @@ export default function BolumDetay() {
       .then((d) => { if (!cancelled) { setData(d); setLoadedSlug(slug) } })
       .catch((e) => {
         if (cancelled) return
-        setNotFound(e.status === 404)
-        setError(e.status === 404 ? 'Bu bölüm için henüz rehber yok.' : e.message)
+        // Kodsuz 404 = API dışı/proxy 404'ü — "kayıt yok" sayma, noindex yok.
+        const yok = e?.status === 404 && e?.code === 'not_found'
+        setNotFound(yok)
+        setError(yok ? 'Bu bölüm için henüz rehber yok.' : e.message)
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }

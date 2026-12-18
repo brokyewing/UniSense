@@ -43,8 +43,10 @@ export default function BolumVs() {
         .then((d) => { if (!cancelled) { setDetail(d); setLoadedVs(vsSlug) } })
         .catch((e) => {
           if (cancelled) return
-          setNotFound(e?.status === 404)
-          setError(e?.status === 404 ? 'Karşılaştırılacak bölüm çifti bulunamadı.' : (e?.message || 'Veri alınamadı'))
+          // Kodsuz 404 = API dışı/proxy 404'ü — "kayıt yok" sayma, noindex yok.
+          const yok = e?.status === 404 && e?.code === 'not_found'
+          setNotFound(yok)
+          setError(yok ? 'Karşılaştırılacak bölüm çifti bulunamadı.' : (e?.message || 'Veri alınamadı'))
         })
         .finally(() => { if (!cancelled) setLoading(false) })
     } else {

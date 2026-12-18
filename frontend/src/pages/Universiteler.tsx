@@ -67,7 +67,8 @@ export default function Universiteler() {
         })
         .catch((e) => {
           if (cancelled || embedded) return
-          const yok = e?.status === 404
+          // Kodsuz 404 = API dışı/proxy 404'ü — "kayıt yok" sayma, noindex yok.
+          const yok = e?.status === 404 && e?.code === 'not_found'
           setHata({
             il: ilSlug,
             error: yok ? 'Bu şehir için üniversite kaydı bulunamadı.' : (e?.message || 'Veri alınamadı'),

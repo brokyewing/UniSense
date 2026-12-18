@@ -15,6 +15,7 @@ from unisense.domain.exceptions import (
     PromptInjectionError,
     QuotaExceededError,
     RateLimitError,
+    ServiceNotReadyError,
     UpstreamError,
     ValidationError,
 )
@@ -40,6 +41,6 @@ __all__ = [
     "Query", "QueryIntent", "QuotaExceededError",
     "Ranking", "RankingRange", "RateLimitError",
     "Recommendation", "RecommendationList", "ScoreType",
-    "StudentProfile", "University", "UniversityType",
+    "ServiceNotReadyError", "StudentProfile", "University", "UniversityType",
     "UpstreamError", "ValidationError",
 ]

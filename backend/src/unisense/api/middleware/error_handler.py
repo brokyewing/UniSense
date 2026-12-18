@@ -38,6 +38,8 @@ def install(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.http_status,
             content={
+                # `detail`: mobil ve apiFetch istemcileri mesajı buradan okur (geriye uyumluluk).
+                "detail": exc.message,
                 "error": {
                     "code": exc.code,
                     "message": exc.message,

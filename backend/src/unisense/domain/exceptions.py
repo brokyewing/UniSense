@@ -37,6 +37,13 @@ class QuotaExceededError(UpstreamError):
     http_status = 503
 
 
+class ServiceNotReadyError(DomainError):
+    """Servis verisi/yapılandırması hazır değil — geçici kesinti (503)."""
+
+    code = "hizmet_hazir_degil"
+    http_status = 503
+
+
 class AuthenticationError(DomainError):
     code = "auth_required"
     http_status = 401

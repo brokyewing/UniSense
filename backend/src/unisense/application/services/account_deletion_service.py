@@ -23,7 +23,11 @@ from hashlib import sha256
 
 from unisense.core.config import get_settings
 from unisense.core.logging import get_logger
-from unisense.domain.exceptions import AuthenticationError, DomainError, UpstreamError
+from unisense.domain.exceptions import (
+    AuthenticationError,
+    ServiceNotReadyError,
+    UpstreamError,
+)
 from unisense.infrastructure.firebase_admin_app import get_firebase_app
 
 logger = get_logger(__name__)
@@ -32,13 +36,6 @@ logger = get_logger(__name__)
 # Sapma testi (tests/test_hesap_sil.py) kurallarla bu listeyi karşılaştırır.
 # `users` özyinelemeli silindiği için alt koleksiyonları burada TUTULMAZ.
 UID_KOLEKSIYONLARI: tuple[str, ...] = ("users", "siralama")
-
-
-class ServiceNotReadyError(DomainError):
-    """Firebase Admin yapılandırılmamış/yanlış proje — silmeye başlanmaz (503)."""
-
-    code = "hizmet_hazir_degil"
-    http_status = 503
 
 
 class SessionInvalidError(AuthenticationError):

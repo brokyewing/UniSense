@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import pytest
-from fastapi import HTTPException
 from starlette.requests import Request
 
 from unisense.api.v1.routes import (
@@ -15,6 +14,7 @@ from unisense.api.v1.routes import (
 )
 from unisense.application.services.guide_service import GuideService
 from unisense.application.services.lgs_service import LgsService
+from unisense.domain.exceptions import NotFoundError
 
 
 def _req(path: str) -> Request:
@@ -71,22 +71,25 @@ def test_seo_routes_return_200_and_404():
 
     assert len(lgs_sehirler(_req("/api/v1/lgs/sehirler"), svc=lgs_svc)["items"]) == 81
     assert lgs_il_detay(_req("/api/v1/lgs/il/ankara"), "ankara", svc=lgs_svc)["slug"] == "ankara"
-    with pytest.raises(HTTPException) as exc1:
+    with pytest.raises(NotFoundError) as exc1:
         lgs_il_detay(_req("/api/v1/lgs/il/yok"), "yok", svc=lgs_svc)
-    assert exc1.value.status_code == 404
+    assert exc1.value.http_status == 404
+    assert exc1.value.code == "not_found"
 
     assert universiteler_sehirler(_req("/api/v1/universiteler"), svc=guide_svc)["total_cities"] >= 81
     assert universiteler_il_detay(_req("/api/v1/universiteler/izmir"), "izmir", svc=guide_svc)["slug"] == "izmir"
-    with pytest.raises(HTTPException) as exc2:
+    with pytest.raises(NotFoundError) as exc2:
         universiteler_il_detay(_req("/api/v1/universiteler/yok"), "yok", svc=guide_svc)
-    assert exc2.value.status_code == 404
+    assert exc2.value.http_status == 404
+    assert exc2.value.code == "not_found"
 
     assert len(bolum_karsilastir_liste(_req("/api/v1/bolum-karsilastir"), svc=guide_svc)["items"]) == 20
     vs_out = bolum_karsilastir_detay(_req("/api/v1/bolum-karsilastir/tip-vs-dis-hekimligi"), "tip-vs-dis-hekimligi", svc=guide_svc)
     assert vs_out["a"]["name"] == "Tıp"
-    with pytest.raises(HTTPException) as exc3:
+    with pytest.raises(NotFoundError) as exc3:
         bolum_karsilastir_detay(_req("/api/v1/bolum-karsilastir/x"), "x", svc=guide_svc)
-    assert exc3.value.status_code == 404
+    assert exc3.value.http_status == 404
+    assert exc3.value.code == "not_found"
 
 
 def test_live_data_router_regressions():

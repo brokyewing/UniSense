@@ -90,7 +90,7 @@ from unisense.application.services.employment_service import EmploymentService
 from unisense.application.services.scholarship_service import ScholarshipService
 from unisense.core.di import get_vector_store
 from unisense.core.logging import get_logger
-from unisense.domain.exceptions import DomainError
+from unisense.domain.exceptions import DomainError, NotFoundError
 from unisense.domain.models import CoachAction, Query, StudentProfile
 from unisense.security.audit_log import audit
 from unisense.security.auth import require_api_key
@@ -863,8 +863,7 @@ def bolum_detay(
     """Tek bölüm: tanıtım içeriği + o bölümü veren tüm üniversitelerin canlı tabanı."""
     detail = svc.get_guide(slug)
     if detail is None:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=404, detail="Bölüm rehberi bulunamadı")
+        raise NotFoundError("Bölüm rehberi bulunamadı")
     return GuideDetailResponse(**detail)
 
 
@@ -888,7 +887,7 @@ def universiteler_il_detay(
     """Tek ildeki üniversiteler ve en yüksek taban puanlı 40 bölüm."""
     detail = svc.get_university_city(il_slug)
     if detail is None:
-        raise HTTPException(status_code=404, detail="Şehir bulunamadı")
+        raise NotFoundError("Şehir bulunamadı")
     return detail
 
 
@@ -912,7 +911,7 @@ def bolum_karsilastir_detay(
     """İki bölümün yan yana taban sıra/puan, kontenjan ve tanıtım karşılaştırması."""
     detail = svc.compare_guides(vs_slug)
     if detail is None:
-        raise HTTPException(status_code=404, detail="Karşılaştırılacak bölüm çifti bulunamadı")
+        raise NotFoundError("Karşılaştırılacak bölüm çifti bulunamadı")
     return detail
 
 
@@ -967,7 +966,7 @@ def lgs_il_detay(
     """Tek ilin tüm LGS sınavlı liseleri ve yüzdelik tabanları."""
     detail = svc.il_detay(il_slug)
     if detail is None:
-        raise HTTPException(status_code=404, detail="İl bulunamadı")
+        raise NotFoundError("İl bulunamadı")
     return detail
 
 

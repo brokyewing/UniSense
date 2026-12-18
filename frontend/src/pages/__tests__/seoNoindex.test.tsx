@@ -31,7 +31,8 @@ function renderAt(path: string, pattern: string, el: JSX.Element) {
   )
 }
 
-const err = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status })
+const err = (status: number, code?: string) =>
+  Object.assign(new Error(`HTTP ${status}`), { status, ...(code ? { code } : {}) })
 
 beforeEach(() => {
   apiFetch.mockReset()
@@ -54,8 +55,8 @@ describe('soft-404: yalnız gerçek 404\'te noindex', () => {
     expect(robots()).not.toBe('noindex, nofollow')
   })
 
-  it('BolumDetay: API 404 → noindex, nofollow', async () => {
-    apiFetch.mockRejectedValue(err(404))
+  it('BolumDetay: API 404 (not_found) → noindex, nofollow', async () => {
+    apiFetch.mockRejectedValue(err(404, 'not_found'))
     renderAt('/bolum/yok', '/bolum/:slug', <BolumDetay />)
     await screen.findByText('Bu bölüm için henüz rehber yok.')
     await waitFor(() => expect(robots()).toBe('noindex, nofollow'))
@@ -68,8 +69,8 @@ describe('soft-404: yalnız gerçek 404\'te noindex', () => {
     await waitFor(() => expect(robots()).toBe('index, follow'))
   })
 
-  it('BolumVs: 404 → noindex; 500 → index', async () => {
-    apiFetch.mockRejectedValue(err(404))
+  it('BolumVs: 404 (not_found) → noindex; 500 → index', async () => {
+    apiFetch.mockRejectedValue(err(404, 'not_found'))
     const a = renderAt('/bolum-karsilastir/a-vs-b', '/bolum-karsilastir/:vsSlug', <BolumVs />)
     await screen.findByText('Karşılaştırılacak bölüm çifti bulunamadı.')
     await waitFor(() => expect(robots()).toBe('noindex, nofollow'))
@@ -81,8 +82,8 @@ describe('soft-404: yalnız gerçek 404\'te noindex', () => {
     await waitFor(() => expect(robots()).toBe('index, follow'))
   })
 
-  it('Universiteler: 404 → noindex; 500 → index', async () => {
-    apiFetch.mockRejectedValue(err(404))
+  it('Universiteler: 404 (not_found) → noindex; 500 → index', async () => {
+    apiFetch.mockRejectedValue(err(404, 'not_found'))
     const a = renderAt('/universiteler/yok', '/universiteler/:ilSlug', <Universiteler />)
     await screen.findByText('Bu şehir için üniversite kaydı bulunamadı.')
     await waitFor(() => expect(robots()).toBe('noindex, nofollow'))
@@ -94,8 +95,8 @@ describe('soft-404: yalnız gerçek 404\'te noindex', () => {
     await waitFor(() => expect(robots()).toBe('index, follow'))
   })
 
-  it('LGS: il 404 → noindex; 500 → index', async () => {
-    apiFetch.mockImplementation((u: string) => (u.includes('/lgs/il/') ? Promise.reject(err(404)) : Promise.resolve({ items: [] })))
+  it('LGS: il 404 (not_found) → noindex; 500 → index', async () => {
+    apiFetch.mockImplementation((u: string) => (u.includes('/lgs/il/') ? Promise.reject(err(404, 'not_found')) : Promise.resolve({ items: [] })))
     const a = renderAt('/lgs/yok', '/lgs/:ilSlug', <LGS />)
     await screen.findByText('Bu il için LGS lise verisi bulunamadı.')
     await waitFor(() => expect(robots()).toBe('noindex, nofollow'))
@@ -104,6 +105,46 @@ describe('soft-404: yalnız gerçek 404\'te noindex', () => {
     apiFetch.mockImplementation((u: string) => (u.includes('/lgs/il/') ? Promise.reject(err(500)) : Promise.resolve({ items: [] })))
     renderAt('/lgs/yok', '/lgs/:ilSlug', <LGS />)
     await screen.findByText('HTTP 500')
+    await waitFor(() => expect(robots()).toBe('index, follow'))
+  })
+
+  it('BolumDetay: kodsuz 404 (HTML/proxy) → noindex YOK, hata mesajı', async () => {
+    apiFetch.mockRejectedValue(err(404))
+    renderAt('/bolum/yok', '/bolum/:slug', <BolumDetay />)
+    await screen.findByText('HTTP 404')
+    expect(screen.queryByText('Bu bölüm için henüz rehber yok.')).toBeNull()
+    await waitFor(() => expect(robots()).toBe('index, follow'))
+  })
+
+  it('BolumVs: kodsuz 404 (HTML/proxy) → noindex YOK, hata mesajı', async () => {
+    apiFetch.mockRejectedValue(err(404))
+    renderAt('/bolum-karsilastir/a-vs-b', '/bolum-karsilastir/:vsSlug', <BolumVs />)
+    await screen.findByText('HTTP 404')
+    expect(screen.queryByText('Karşılaştırılacak bölüm çifti bulunamadı.')).toBeNull()
+    await waitFor(() => expect(robots()).toBe('index, follow'))
+  })
+
+  it('Universiteler: kodsuz 404 (HTML/proxy) → noindex YOK, hata mesajı', async () => {
+    apiFetch.mockRejectedValue(err(404))
+    renderAt('/universiteler/yok', '/universiteler/:ilSlug', <Universiteler />)
+    await screen.findByText('HTTP 404')
+    expect(screen.queryByText('Bu şehir için üniversite kaydı bulunamadı.')).toBeNull()
+    await waitFor(() => expect(robots()).toBe('index, follow'))
+  })
+
+  it('LGS: kodsuz 404 (HTML/proxy) → noindex YOK, hata mesajı', async () => {
+    apiFetch.mockImplementation((u: string) => (u.includes('/lgs/il/') ? Promise.reject(err(404)) : Promise.resolve({ items: [] })))
+    renderAt('/lgs/yok', '/lgs/:ilSlug', <LGS />)
+    await screen.findByText('HTTP 404')
+    expect(screen.queryByText('Bu il için LGS lise verisi bulunamadı.')).toBeNull()
+    await waitFor(() => expect(robots()).toBe('index, follow'))
+  })
+
+  it('503 hizmet_hazir_degil → index, follow (kayıt yok sayılmaz)', async () => {
+    apiFetch.mockRejectedValue(err(503, 'hizmet_hazir_degil'))
+    renderAt('/bolum/tip', '/bolum/:slug', <BolumDetay />)
+    await screen.findByText('HTTP 503')
+    expect(screen.queryByText('Bu bölüm için henüz rehber yok.')).toBeNull()
     await waitFor(() => expect(robots()).toBe('index, follow'))
   })
 })

@@ -21,6 +21,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from unisense.core.config import get_settings
+from unisense.domain.exceptions import ServiceNotReadyError
 
 _FOLD = {"ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u", "â": "a", "î": "i", "û": "u"}
 
@@ -40,7 +41,10 @@ def _fold(s: str) -> str:
 def _load() -> dict:
     p = Path(get_settings().project_root) / "data" / "processed" / "lgs_liseler.json"
     if not p.exists():
-        return {"liseler": []}
+        # lru_cache istisnayı saklamaz → dosya sonradan gelirse ilk çağrıda çalışır.
+        raise ServiceNotReadyError(
+            "LGS lise verisi yüklenemedi — geçici kesinti. Biraz sonra tekrar dene."
+        )
     return json.load(open(p, encoding="utf-8"))
 
 
