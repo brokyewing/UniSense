@@ -43,7 +43,47 @@ export const query = _query
 export const where = _where
 export const orderBy = _orderBy
 export const limit = _limit
-export const onSnapshot = _onSnapshot
+
+// Açık onSnapshot dinleyicileri izlenir: hesap silme çağrısından önce hepsi
+// kapatılır ve silme bitene kadar yenisi açılmaz (silinen belgeyi yeniden yaratmasınlar).
+const openListeners = new Set<Unsubscribe>()
+let listenersFrozen = false
+
+export const onSnapshot = ((...args: any[]): Unsubscribe => {
+  if (listenersFrozen) return () => {}
+  const unsub = (_onSnapshot as any)(...args) as Unsubscribe
+  const tracked: Unsubscribe = () => {
+    openListeners.delete(tracked)
+    unsub()
+  }
+  openListeners.add(tracked)
+  return tracked
+}) as typeof _onSnapshot
+
+/** Tüm dinleyicileri kapatır ve `thawListeners` çağrılana kadar yenisini açtırmaz. */
+export function freezeAndDetachListeners(): void {
+  listenersFrozen = true
+  for (const unsub of [...openListeners]) {
+    try { unsub() } catch { /* zaten kapalı */ }
+  }
+  openListeners.clear()
+}
+
+export function thawListeners(): void {
+  listenersFrozen = false
+}
+
+// Silinmiş hesabın uid'i: kapanışta çalışan zamanlayıcılar (kullanım süresi vb.) belgeyi yeniden yaratmasın.
+const deletedUids = new Set<string>()
+
+export function markUidDeleted(uid: string): void {
+  if (uid) deletedUids.add(uid)
+}
+
+/** Silme sürerken ya da hesap silindikten sonra arka plan yazmaları bu uid için yapılmaz. */
+export function isWriteBlocked(uid: string): boolean {
+  return listenersFrozen || deletedUids.has(uid)
+}
 export const deleteDoc = _deleteDoc
 export const serverTimestamp = _serverTimestamp
 export const writeBatch = _writeBatch

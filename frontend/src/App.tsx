@@ -10,6 +10,7 @@ import { useAuth } from './contexts/AuthContext'
 import { apiFetch } from './lib/api'
 import { initAnalytics, identify, capturePageview } from './lib/analytics'
 import { useAppTime } from './lib/usage'
+import { donusAl } from './services/girisDonusu'
 import ThemeToggle from './components/ThemeToggle'
 import Logo from './components/Logo'
 import Seo from './components/Seo'
@@ -42,6 +43,7 @@ const ROUTE_SEO = {
   '/kariyer': { title: 'Kamu Personel Alımı, Kariyer Kapısı & İş İlanları | UniSense', description: 'Günlük güncellenen Resmî Gazete kamu personel alımı, Kariyer Kapısı, BİK, savunma sanayii, KPSS şartlı/şartsız memur ve özel sektör iş/staj ilanları.' },
   '/gizlilik': { title: 'Gizlilik Politikası ve KVKK Aydınlatma Metni | UniSense', description: 'UniSense kullanıcı verilerinin korunması, çerez/yerel depolama kullanımı, hesap silme hakları ve 6698 sayılı KVKK kapsamındaki aydınlatma metni.' },
   '/kullanim-kosullari': { title: 'Kullanım Koşulları ve Yasal Uyarı | UniSense', description: 'UniSense kullanım koşulları, ÖSYM, YÖK Atlas ve MEB resmi veri uyarısı, yapay zekâ ve puan hesaplama sorumluluk sınırı.' },
+  '/hesap-silme': { title: 'Hesap Silme — Hesabını ve Verilerini Sil | UniSense', description: 'UniSense hesabını ve verilerini nasıl sileceğini öğren: profil, tercih listeleri, notlar ve sohbetler anında silinir. Giriş yap ya da e-postayla talep et.' },
   '/tercih': { title: 'Tercih Listem | UniSense', description: 'Kişisel tercih listen.', noindex: true },
   '/profil': { title: 'Sınav Profilim | UniSense', description: 'Kişisel sınav profili ve hedeflerin.', noindex: true },
   '/siralama': { title: 'Sıralama | UniSense', description: 'Çalışma sıralaması.', noindex: true },
@@ -82,6 +84,13 @@ export default function App() {
   useEffect(() => { capturePageview(loc.pathname) }, [loc.pathname])
   useEffect(() => { if (user?.uid) identify(user.uid) }, [user])
 
+  // /hesap-silme "Giriş yap ve sil": Login '/' adresine yönlendirir; işaret varsa sayfaya geri dön.
+  useEffect(() => {
+    if (!isAuthed || loc.pathname !== '/') return
+    const to = donusAl()
+    if (to) nav(to, { replace: true })
+  }, [isAuthed, loc.pathname, nav])
+
   // Uygulamada geçirilen aktif süre → XP/seviye
   useAppTime(user)
 
@@ -93,7 +102,7 @@ export default function App() {
     loc.pathname.startsWith('/lgs/')
   const seo = (ROUTE_SEO as any)[loc.pathname] || ROUTE_SEO['/']
   const routePath = loc.pathname === '/' ? '/' : loc.pathname
-  const routeJsonLd = seo.noindex || routePath === '/gizlilik' || routePath === '/kullanim-kosullari'
+  const routeJsonLd = seo.noindex || routePath === '/gizlilik' || routePath === '/kullanim-kosullari' || routePath === '/hesap-silme'
     ? null
     : routePath === '/'
       ? {
@@ -385,6 +394,10 @@ export default function App() {
           <span className="text-slate-700">•</span>
           <Link to="/kullanim-kosullari" className="text-slate-400 hover:text-accent-300 transition">
             Kullanım Koşulları
+          </Link>
+          <span className="text-slate-700">·</span>
+          <Link to="/hesap-silme" className="text-slate-400 hover:text-accent-300 transition">
+            Hesap Silme
           </Link>
           {adsConfigured() && (
             <>

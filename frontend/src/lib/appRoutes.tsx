@@ -64,6 +64,7 @@ const loadPusula: Loader = () => import('../pages/Pusula.jsx')
 const loadHesap: Loader = () => import('../pages/Hesap.jsx')
 const loadPrivacy: Loader = () => import('../pages/Privacy.jsx')
 const loadTerms: Loader = () => import('../pages/Terms.jsx')
+const loadHesapSilme: Loader = () => import('../pages/HesapSilme.jsx')
 const loadCompare: Loader = () => import('../pages/Compare.jsx')
 const loadBolumKatalog: Loader = () => import('../pages/BolumKatalog.jsx')
 const loadBolumDetay: Loader = () => import('../pages/BolumDetay.jsx')
@@ -140,6 +141,7 @@ const PAGES: Array<[string, Loader, Record<string, unknown>?]> = [
   ['/hesap', loadHesap],
   ['/gizlilik', loadPrivacy],
   ['/kullanim-kosullari', loadTerms],
+  ['/hesap-silme', loadHesapSilme],
   ['/karsilastir', loadCompare],
   ['/bolum', loadBolumKatalog],
   ['/bolum/:slug', loadBolumDetay],

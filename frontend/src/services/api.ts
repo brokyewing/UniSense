@@ -12,19 +12,32 @@ if (!API_BASE && import.meta.env.PROD) {
 
 export class ApiError extends Error {
   status: number
-  constructor(message: string, status: number) {
+  /** Sunucunun `{"error": {"code": ...}}` gövdesindeki kod (yoksa undefined). */
+  code?: string
+  constructor(message: string, status: number, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
 }
 
-async function authHeaders(): Promise<Record<string, string>> {
+/** `{"error": {"code": "..."}}` gövdesinden kodu güvenle çıkarır. */
+function errorCodeOf(body: any): string | undefined {
+  const c = body?.error?.code
+  return typeof c === 'string' && c ? c : undefined
+}
+
+async function authHeaders(token?: string): Promise<Record<string, string>> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (auth?.currentUser) {
+  if (token !== undefined) {
+    // Hesap silme gibi tek kullanımlık akışlar token'ı doğruladıkları user'dan alır;
+    // kontrol ile gönderim arasında currentUser değişse bile bu token kullanılır.
+    headers['Authorization'] = `Bearer ${token}`
+  } else if (auth?.currentUser) {
     try {
-      const token = await auth.currentUser.getIdToken()
-      headers['Authorization'] = `Bearer ${token}`
+      const t = await auth.currentUser.getIdToken()
+      headers['Authorization'] = `Bearer ${t}`
     } catch { /* token alınamazsa anonim dene */ }
   }
   return headers
@@ -56,6 +69,8 @@ export async function apiFetch(
     timeout?: number
     retries?: number
     retryDelayMs?: number
+    /** Verilirse Authorization bu token ile kurulur; currentUser'a bakılmaz. */
+    token?: string
   } = {},
 ): Promise<any> {
   const {
@@ -65,13 +80,14 @@ export async function apiFetch(
     timeout = 65000,
     retries = path.startsWith('/api/v1/push/') ? 0 : 2,
     retryDelayMs = 1500,
+    token,
   } = options
   const controller = new AbortController()
   const id = setTimeout(() => controller.abort(), timeout)
   const finalSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal
 
   try {
-    const headers = await authHeaders()
+    const headers = await authHeaders(token)
     const payload = body !== undefined ? JSON.stringify(body) : undefined
 
     for (let attempt = 0; ; attempt++) {
@@ -96,7 +112,11 @@ export async function apiFetch(
         continue
       }
 
-      if (res.status === 401) throw new ApiError('Bu özellik için giriş yapmalısın.', 401)
+      if (res.status === 401) {
+        let body401: unknown = null
+        try { body401 = await res.json() } catch { /* gövde JSON değil */ }
+        throw new ApiError('Bu özellik için giriş yapmalısın.', 401, errorCodeOf(body401))
+      }
       if (res.status === 429) throw new ApiError('Çok fazla istek gönderildi — biraz bekleyip tekrar dene.', 429)
       if (!res.ok) {
         const errBody = await res.json().catch(() => null)
@@ -110,7 +130,7 @@ export async function apiFetch(
             .join('; ')
           if (joined) msg = joined
         }
-        throw new ApiError(msg, res.status)
+        throw new ApiError(msg, res.status, errorCodeOf(errBody))
       }
       return res.json()
     }

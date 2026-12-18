@@ -3,10 +3,12 @@ import { useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   User, Lock, GraduationCap, Camera, Check, Loader2,
-  Save, AlertCircle, Eye, EyeOff, Trash2,
+  Save, AlertCircle, Eye, EyeOff,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { getAuthProvider, deleteAccountAndData } from '@/services/auth'
+import { getAuthProvider } from '@/services/auth'
+import { authHataMetni } from '@/services/hesapSilme'
+import HesapSilmeKarti from '../components/HesapSilmeKarti'
 import { PRESET_AVATARS } from '@/services/constants'
 import { useUserProfile, useIstatistik } from '@/services/hooks'
 import { getIstatistik } from '@/services/firestore-plan'
@@ -26,13 +28,28 @@ export default function Profile() {
   const nav = useNavigate()
   const { user, isAuthed, loading } = useAuth()
   const deletingAccountRef = useRef(false)
+  // Silme sırasında sunucu oturumu geçersiz bulup çıkış yaptırırsa: /giris'e sessizce atmak yerine
+  // nedenini göster (ref değişimi effect'i yeniden çalıştırmadığı için state kullanılır).
+  const [oturumMesaji, setOturumMesaji] = useState<string | null>(null)
 
   // Tab
   const [tab, setTab] = useState('account') // account | password | yks
 
   useEffect(() => {
-    if (!loading && !isAuthed && !deletingAccountRef.current) nav('/giris')
-  }, [loading, isAuthed, nav])
+    if (!loading && !isAuthed && !deletingAccountRef.current && !oturumMesaji) nav('/giris')
+  }, [loading, isAuthed, nav, oturumMesaji])
+
+  if (oturumMesaji && !isAuthed) {
+    return (
+      <div className="card max-w-md mx-auto my-12 space-y-4 text-center" role="alert">
+        <p className="text-sm text-slate-200">{oturumMesaji}</p>
+        <p className="text-xs text-slate-400">Hesabın silinmedi.</p>
+        <Link to="/giris" className="btn-primary inline-flex items-center justify-center text-sm">
+          Giriş yap
+        </Link>
+      </div>
+    )
+  }
 
   if (!isAuthed || !user) return null
 
@@ -81,6 +98,7 @@ export default function Profile() {
                 deletingAccountRef.current = active
               }}
               onAccountDeleted={() => nav('/anasayfa', { replace: true })}
+              onSessionEnded={setOturumMesaji}
             />
           )}
           {tab === 'password' && <PasswordTab key="password" user={user} />}
@@ -173,10 +191,12 @@ function AccountTab({
   user,
   onDeletingChange,
   onAccountDeleted,
+  onSessionEnded,
 }: {
   user: any
   onDeletingChange: (active: boolean) => void
   onAccountDeleted: () => void
+  onSessionEnded: (message: string) => void
 }) {
   const [name, setName] = useState(user.displayName || '')
   const [photoURL, setPhotoURL] = useState(user.photoURL || '')
@@ -184,13 +204,6 @@ function AccountTab({
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState<any>(null)
 
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [deletePassword, setDeletePassword] = useState('')
-  const [deleteConfirmText, setDeleteConfirmText] = useState('')
-  const [deleting, setDeleting] = useState(false)
-  const [deleteMsg, setDeleteMsg] = useState<any>(null)
-
-  const isGoogle = getAuthProvider(user) === 'google'
 
   async function handleSelectPreset(url: any) {
     setPhotoURL(url)
@@ -348,117 +361,8 @@ function AccountTab({
         Kaydet
       </button>
 
-      {/* Tehlike Bölgesi — Hesap Silme */}
-      <div className="card border-rose-500/30 bg-rose-500/5 space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="font-semibold text-rose-300 flex items-center gap-2">
-              <Trash2 size={16} /> Hesabı ve Verileri Kalıcı Sil
-            </h3>
-            <p className="text-xs text-slate-400 mt-1">
-              Firebase hesabın, tüm sınav profillerin, tercih listelerin, çalışma kayıtların, notların,
-              sohbet geçmişin ve yerel verilerin kalıcı olarak silinir. Bu işlem geri alınamaz.
-            </p>
-          </div>
-          {!showDeleteConfirm && (
-            <button
-              type="button"
-              onClick={() => {
-                setDeleteMsg(null)
-                setShowDeleteConfirm(true)
-              }}
-              className="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition shrink-0"
-            >
-              Hesabımı Sil
-            </button>
-          )}
-        </div>
-
-        {showDeleteConfirm && (
-          <div className="pt-3 border-t border-rose-500/20 space-y-3">
-            {isGoogle ? (
-              <div>
-                <label htmlFor="delete-account-confirm" className="text-xs text-slate-300 mb-1 block">
-                  Onaylamak için aşağıya <strong className="text-rose-300">SİL</strong> yaz
-                  (sonraki adımda Google ile yeniden doğrulama penceresi açılır)
-                </label>
-                <input
-                  id="delete-account-confirm"
-                  type="text"
-                  autoComplete="off"
-                  value={deleteConfirmText}
-                  onChange={(e) => setDeleteConfirmText(e.target.value)}
-                  placeholder="SİL"
-                  className="input-glass border-rose-500/30 focus:border-rose-400"
-                />
-              </div>
-            ) : (
-              <div>
-                <label htmlFor="delete-account-password" className="text-xs text-slate-300 mb-1 block">
-                  Güvenlik için mevcut şifreni gir
-                </label>
-                <input
-                  id="delete-account-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={deletePassword}
-                  onChange={(e) => setDeletePassword(e.target.value)}
-                  placeholder="Mevcut şifren"
-                  className="input-glass border-rose-500/30 focus:border-rose-400"
-                />
-              </div>
-            )}
-
-            {deleteMsg && <Banner msg={deleteMsg} />}
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={async () => {
-                  setDeleteMsg(null)
-                  if (isGoogle && deleteConfirmText.trim().toLocaleUpperCase('tr-TR') !== 'SİL') {
-                    setDeleteMsg({ type: 'error', text: 'Onaylamak için SİL yazmalısın' })
-                    return
-                  }
-                  if (!isGoogle && !deletePassword) {
-                    setDeleteMsg({ type: 'error', text: 'Mevcut şifreni girmelisin' })
-                    return
-                  }
-                  setDeleting(true)
-                  onDeletingChange(true)
-                  try {
-                    await deleteAccountAndData(user, isGoogle ? undefined : deletePassword)
-                    onAccountDeleted()
-                  } catch (e: any) {
-                    onDeletingChange(false)
-                    setDeleteMsg({ type: 'error', text: parseAuthErr(e) })
-                  } finally {
-                    setDeleting(false)
-                  }
-                }}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white inline-flex items-center gap-2 transition disabled:opacity-50"
-              >
-                {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                Kalıcı Olarak Sil
-              </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => {
-                  setShowDeleteConfirm(false)
-                  setDeletePassword('')
-                  setDeleteConfirmText('')
-                  setDeleteMsg(null)
-                }}
-                className="btn-ghost text-xs px-4 py-2 disabled:opacity-50"
-              >
-                Vazgeç
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Tehlike Bölgesi — Hesap Silme (Profil ve /hesap-silme ortak bileşen) */}
+      <HesapSilmeKarti user={user} onDeletingChange={onDeletingChange} onDeleted={onAccountDeleted} onSessionEnded={onSessionEnded} />
     </motion.div>
   )
 }
@@ -521,7 +425,7 @@ function PasswordTab({ user }: any) {
       setPw('')
       setPwc('')
     } catch (e: any) {
-      setMsg({ type: 'error', text: parseAuthErr(e) })
+      setMsg({ type: 'error', text: authHataMetni(e) })
     } finally {
       setSaving(false)
     }
@@ -1082,16 +986,4 @@ function Banner({ msg }: any) {
       {msg.text}
     </motion.div>
   )
-}
-
-
-function parseAuthErr(e: any) {
-  const m = e?.message || String(e)
-  if (m.includes('wrong-password') || m.includes('invalid-credential')) return 'Mevcut şifren yanlış'
-  if (m.includes('weak-password')) return 'Yeni şifre çok zayıf'
-  if (m.includes('requires-recent-login')) return 'Yeniden giriş yapman gerek (güvenlik)'
-  if (m.includes('popup-closed-by-user') || m.includes('cancelled-popup-request')) {
-    return 'Google doğrulama penceresi kapatıldı'
-  }
-  return m.slice(0, 200)
 }

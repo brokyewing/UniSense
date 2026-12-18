@@ -137,7 +137,8 @@ async function deleteRefsInBatches(refs: DocumentReference[]): Promise<void> {
   }
 }
 
-export async function deleteAccountAndData(
+/** Hesap silme öncesi yeniden doğrulama: Google açılır penceresi ya da mevcut şifre. */
+export async function reauthenticateForDelete(
   user: User,
   currentPassword?: string,
 ): Promise<void> {
@@ -157,7 +158,10 @@ export async function deleteAccountAndData(
     const cred = EmailAuthProvider.credential(user.email, currentPassword)
     await reauthenticateWithCredential(user, cred)
   }
+}
 
+/** İstemci tarafı silme (yedek yol): alt koleksiyonlar, siralama, users belgesi, Auth hesabı. */
+export async function deleteAccountDataClientSide(user: User): Promise<void> {
   if (db) {
     for (const sub of USER_SUBCOLLECTIONS) {
       if (sub === 'sessions') {
@@ -180,7 +184,10 @@ export async function deleteAccountAndData(
   }
 
   await deleteUser(user)
+}
 
+/** Hesaba ait yerel/oturum depolama anahtarlarını temizler. */
+export function clearLocalAccountData(): void {
   if (typeof window !== 'undefined') {
     for (const storage of [window.localStorage, window.sessionStorage]) {
       if (!storage) continue
@@ -196,6 +203,16 @@ export async function deleteAccountAndData(
       }
     }
   }
+}
+
+/** Eski (istemci tarafı) akış: yeniden doğrula → sil → yerel temizlik. */
+export async function deleteAccountAndData(
+  user: User,
+  currentPassword?: string,
+): Promise<void> {
+  await reauthenticateForDelete(user, currentPassword)
+  await deleteAccountDataClientSide(user)
+  clearLocalAccountData()
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {

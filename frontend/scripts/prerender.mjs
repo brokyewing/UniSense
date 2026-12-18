@@ -101,11 +101,14 @@ const NAV_LINKS_HTML = `<nav aria-label="UniSense Araçları"><ul>`
   + `<li><a href="/kariyer">Kamu Personel Alımı ve Kariyer Kapısı İş İlanları</a></li>`
   + `</ul></nav>`
 
-function staticContentHtml({ h1, description, bullets = [] }) {
+function staticContentHtml({ h1, description, bullets = [], mailto = '' }) {
   const listHtml = bullets.length
     ? `<ul>${bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`
     : ''
-  return `<main><h1>${esc(h1)}</h1><p>${esc(description)}</p>${listHtml}${NAV_LINKS_HTML}</main>`
+  const mailHtml = mailto
+    ? `<p>Giriş yapamıyorsan <a href="mailto:${esc(mailto)}?subject=Hesap%20Silme%20Talebi">${esc(mailto)}</a> adresine yazabilirsin.</p>`
+    : ''
+  return `<main><h1>${esc(h1)}</h1><p>${esc(description)}</p>${listHtml}${mailHtml}${NAV_LINKS_HTML}</main>`
 }
 
 function homepageJsonLd() {
@@ -360,6 +363,18 @@ const STATIC_ROUTES = {
     h1: 'Kullanım Koşulları ve Yasal Uyarı',
     bullets: [],
   },
+  '/hesap-silme': {
+    title: 'Hesap Silme — Hesabını ve Verilerini Sil | UniSense',
+    description: 'UniSense hesabını ve verilerini nasıl sileceğini öğren: profil, tercih listeleri, notlar ve sohbetler anında silinir. Giriş yap ya da e-postayla talep et.',
+    h1: 'Hesabını ve Verilerini Sil',
+    bullets: [
+      'Hesap nasıl silinir: Profil → Hesap → Hesabımı Sil',
+      'Silinenler: profil, tercih listeleri, çalışma kayıtları, notlar, yapay zekâ sohbetleri, sıralama kaydı ve giriş hesabı',
+      'Silme anında yapılır; güvenlik ve hata kayıtları sınırlı süre saklanır, ayrıntılar Gizlilik Politikası\'nda',
+      'Giriş yapamıyorsan iletisim@unisense.com.tr adresine yazarak silme talebi gönderebilirsin',
+    ],
+    mailto: 'iletisim@unisense.com.tr',
+  },
 }
 
 const sitemapUrls = []
@@ -379,7 +394,7 @@ const TAKVIM_LASTMOD = dataLastmod('exam_calendar.json')
 for (const [path, meta] of Object.entries(STATIC_ROUTES)) {
   const jsonLd = meta.isHome
     ? homepageJsonLd()
-    : (path === '/gizlilik' || path === '/kullanim-kosullari')
+    : (path === '/gizlilik' || path === '/kullanim-kosullari' || path === '/hesap-silme')
       ? null
       : toolJsonLd({ name: meta.h1, description: meta.description, path })
   writePage(path, pageHtml({
@@ -391,7 +406,7 @@ for (const [path, meta] of Object.entries(STATIC_ROUTES)) {
   }))
   sitemapUrls.push({
     loc: SITE + path,
-    priority: path === '/' ? '1.0' : (path === '/gizlilik' || path === '/kullanim-kosullari') ? '0.4' : '0.8',
+    priority: path === '/' ? '1.0' : (path === '/gizlilik' || path === '/kullanim-kosullari' || path === '/hesap-silme') ? '0.4' : '0.8',
     changefreq: 'weekly',
     lastmod: path === '/lgs' ? LGS_LASTMOD : path === '/takvim' ? TAKVIM_LASTMOD : undefined,
   })

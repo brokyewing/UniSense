@@ -4,7 +4,7 @@
 import {
   db,
   watchSubcollection, getSubcollectionDoc, addSubcollectionDoc, updateSubcollectionDoc, deleteSubcollectionDoc,
-  setSubcollectionDoc, increment, serverTimestamp,
+  setSubcollectionDoc, increment, serverTimestamp, isWriteBlocked,
 } from './firestore-core'
 import { FIRESTORE_COLLECTIONS } from './constants'
 
@@ -96,5 +96,7 @@ async function sureEkle(uid: string, dk: number, ders: string): Promise<void> {
 
 export async function kullanimEkle(uid: string, dk: number): Promise<void> {
   if (!db || !uid || !dk) return
+  // Hesap silinirken/silindikten sonra zamanlayıcı yazması belgeyi yeniden yaratmasın.
+  if (isWriteBlocked(uid)) return
   await setSubcollectionDoc(uid, FIRESTORE_COLLECTIONS.ISTATISTIK, 'genel', { kullanimDk: increment(dk), updatedAt: serverTimestamp() }, true)
 }

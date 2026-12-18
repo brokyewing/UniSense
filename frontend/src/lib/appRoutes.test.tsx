@@ -15,8 +15,8 @@ const ornek = (p: string) => p
   .replace(':slug', 'ornek-slug').replace(':ilSlug', 'istanbul').replace(':vsSlug', 'a-vs-b')
 
 describe('appRoutes: rota tablosu tek kaynak', () => {
-  it('30 sayfa rotası (25+ benzersiz sayfa yolu), her biri bir yükleyiciye eşleşir', () => {
-    expect(PAGE_PATHS.length).toBe(30)
+  it('31 sayfa rotası (25+ benzersiz sayfa yolu), her biri bir yükleyiciye eşleşir', () => {
+    expect(PAGE_PATHS.length).toBe(31)
     for (const p of PAGE_PATHS) {
       const load = loadOf(ornek(p))
       expect(load, `yükleyici yok: ${p}`).toBeTypeOf('function')

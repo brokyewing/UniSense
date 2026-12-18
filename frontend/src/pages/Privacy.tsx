@@ -334,6 +334,11 @@ export default function Privacy() {
               </div>
             ))}
           </div>
+          <p className="text-xs mt-3">
+            <Link to="/hesap-silme" className="text-accent-300 hover:underline">
+              Hesap silme sayfası →
+            </Link>
+          </p>
         </Section>
 
         {/* 8. Güvenlik */}
