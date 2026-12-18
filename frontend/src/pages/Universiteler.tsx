@@ -28,19 +28,27 @@ export default function Universiteler() {
     return d && d.slug === ilSlug ? d : null
   }, [ilSlug])
   const [citiesData, setCitiesData] = useState<any>(null)
-  const [cityDetail, setCityDetail] = useState<any>(() => embedded)
-  const [loading, setLoading] = useState(() => !embedded)
-  const [error, setError] = useState('')
-  const [notFound, setNotFound] = useState(false)
+  const [detay, setCityDetail] = useState<any>(() => embedded)
+  const [yukleniyorState, setLoading] = useState(() => !embedded)
+  // Hata/404 hangi ile ait: il değişiminde (SPA: istanbul → ankara) eski ilin durumu bir kare bile görünmesin.
+  const [hata, setHata] = useState<{ il?: string; error: string; notFound: boolean }>({ il: ilSlug, error: '', notFound: false })
   // Verinin hangi ilSlug için yüklendiği (hub = undefined); eski ilin verisi reklam sinyali açmasın.
   const [loadedIl, setLoadedIl] = useState<string | undefined>(() => (embedded ? ilSlug : undefined))
   const [q, setQ] = useState('')
   const [tur, setTur] = useState<'ALL' | 'DEVLET' | 'VAKIF'>('ALL')
 
+  // Türetilmiş durum (render anında, effect beklemeden): veri/hata/404/loading YALNIZ kendi iline ait.
+  // İl değişince (`istanbul → ankara`) eski ilin içeriği/başlığı bir kare bile çizilmez.
+  const cityDetail = ilSlug && detay && detay.slug && detay.slug !== ilSlug ? null : detay
+  const error = hata.il === ilSlug ? hata.error : ''
+  const notFound = hata.il === ilSlug ? hata.notFound : false
+  const loading = ilSlug
+    ? yukleniyorState || (!cityDetail && !error && !notFound)
+    : yukleniyorState || detay != null // hub: önceki ilin detayı temizlenene dek bekle
+
   useEffect(() => {
     let cancelled = false
-    setError('')
-    setNotFound(false)
+    setHata({ il: ilSlug, error: '', notFound: false })
     if (ilSlug) {
       // Gömülü veri varsa içerik hemen görünür; ağ yalnızca arkada tazeler (ağ hatası içeriği bozmaz).
       if (embedded) {
@@ -59,8 +67,12 @@ export default function Universiteler() {
         })
         .catch((e) => {
           if (cancelled || embedded) return
-          setNotFound(e?.status === 404)
-          setError(e?.status === 404 ? 'Bu şehir için üniversite kaydı bulunamadı.' : (e?.message || 'Veri alınamadı'))
+          const yok = e?.status === 404
+          setHata({
+            il: ilSlug,
+            error: yok ? 'Bu şehir için üniversite kaydı bulunamadı.' : (e?.message || 'Veri alınamadı'),
+            notFound: yok,
+          })
         })
         .finally(() => { if (!cancelled) setLoading(false) })
     } else {
@@ -68,7 +80,7 @@ export default function Universiteler() {
       setCityDetail(null)
       apiFetch('/api/v1/universiteler')
         .then((d) => { if (!cancelled) { setCitiesData(d); setLoadedIl(undefined) } })
-        .catch((e) => { if (!cancelled) setError(e?.message || 'Veri alınamadı') })
+        .catch((e) => { if (!cancelled) setHata({ il: undefined, error: e?.message || 'Veri alınamadı', notFound: false }) })
         .finally(() => { if (!cancelled) setLoading(false) })
     }
     return () => { cancelled = true }
@@ -134,7 +146,7 @@ export default function Universiteler() {
             <>
               <div className="text-center space-y-2">
                 <h1 className="text-2xl sm:text-4xl font-display font-bold text-white">
-                  {displayCity} <span className="gradient-text">Üniversiteleri ve Taban Puanları</span>
+                  {displayCity} <span className="gradient-text">Üniversiteleri ve YKS Taban Puanları</span>
                 </h1>
                 <p className="text-sm text-slate-400 max-w-2xl mx-auto">
                   {displayCity} genelinde yer alan {cityDetail.uni_count} üniversite ({cityDetail.devlet_count} Devlet, {cityDetail.vakif_count} Vakıf) ve {cityDetail.total_programs} program için geçmiş yıl YÖK Atlas referans taban verileri.

@@ -25,6 +25,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          // `react/jsx-runtime` BİLEREK listede değil: nesne biçimli manualChunks runtime'ı react-vendor'a taşımıyor,
+          // yalnız react-vendor → ui-vendor importu ekliyordu (döngü). Kazanç zaten @dnd-kit'in ui-vendor'dan çıkması.
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           // three / @react-three BİLEREK listelenmez: yalnız tembel `BackgroundScene` parçasına girer.
           // Nesne biçimli manualChunks ile ayrı `three-*` parçası paylaşılan yardımcıları (`_extends` vb.)
@@ -34,7 +36,8 @@ export default defineConfig({
           'firebase-firestore': ['firebase/firestore'],
           'firebase-storage': ['firebase/storage'],
           'firebase-messaging': ['firebase/messaging'],
-          'ui-vendor': ['framer-motion', 'lucide-react', '@dnd-kit/core', '@dnd-kit/sortable'],
+          // @dnd-kit BİLEREK listede değil: yalnız `TercihList` kullanıyor; kendi sayfa parçasıyla yüklensin.
+          'ui-vendor': ['framer-motion', 'lucide-react'],
         },
       },
     },

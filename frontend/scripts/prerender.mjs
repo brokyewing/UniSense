@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { clampDesc, bolumTitle, ozetTitle, vsTitle, cityUniTitle, lgsCityTitle, miEki } from './lib/seo-text.mjs'
 import { rehberHtml, rehberOzet } from './lib/rehber.mjs'
 import { jsonGom } from './lib/prerender-data.mjs'
+import { slugify, siralaUniversiteler, siralaProgramlar, ilVerisiKur } from './lib/uni-city.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIST = resolve(__dirname, '../dist')
@@ -29,12 +30,6 @@ if (!existsSync(resolve(DIST, 'index.html'))) {
   process.exit(0)
 }
 const template = readFileSync(resolve(DIST, 'index.html'), 'utf-8')
-
-const FOLD = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' }
-const slugify = (name) =>
-  String(name || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase()
-    .replace(/[çğıöşüâîû]/g, (c) => FOLD[c] || c)
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 const esc = (s = '') => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -566,12 +561,13 @@ try {
   const procDir = resolve(__dirname, '../../backend/data/processed')
   const unisRaw = JSON.parse(readFileSync(resolve(procDir, 'universities.json'), 'utf-8'))
   const rankingsRaw = JSON.parse(readFileSync(resolve(procDir, 'rankings.json'), 'utf-8'))
-  const slimDept = resolve(procDir, 'departments_slim.json')
-  const deptsRaw = JSON.parse(readFileSync(existsSync(slimDept) ? slimDept : resolve(procDir, 'departments.json'), 'utf-8'))
+  // Güncel veri: departments.json (slim repo'daki kopya eski; API de Docker'da slim'i bundan üretir).
+  const deptsRaw = JSON.parse(readFileSync(resolve(procDir, 'departments.json'), 'utf-8'))
   const guidesRaw = JSON.parse(readFileSync(resolve(procDir, 'dept_guides.json'), 'utf-8'))
 
   const guideBySlug = new Map()
   for (const g of guidesRaw) guideBySlug.set(slugify(g.name), g)
+  const guideSlugs = new Set(guideBySlug.keys())
 
   const uniLookup = new Map()
   const unisByCity = new Map()
@@ -592,18 +588,28 @@ try {
 
   const deptsByCity = new Map()
   const deptsByGroup = new Map()
-  const seenCodes = new Set()
+  const seenGroupCodes = new Set()
+  // API `get_university_city` ile aynı: `seen` çağrı (il) başına — kod ancak il eşleşince sete girer.
+  const seenByCity = new Map()
   for (const d of deptsRaw) {
-    if (!d.code || seenCodes.has(d.code)) continue
-    seenCodes.add(d.code)
+    // Ağır alanlar bu sayfalarda kullanılmıyor; bellekte tutma (departments.json ~56 MB).
+    delete d.osym_conditions
+    delete d.accreditation_full
+    if (!d.code) continue
     const u = uniLookup.get(d.university_code)
     const c = (d.city || u?.city || '').trim()
     if (c) {
       const cs = slugify(c)
-      if (!deptsByCity.has(cs)) deptsByCity.set(cs, [])
-      deptsByCity.get(cs).push(d)
+      if (!seenByCity.has(cs)) seenByCity.set(cs, new Set())
+      const seen = seenByCity.get(cs)
+      if (!seen.has(d.code)) {
+        seen.add(d.code)
+        if (!deptsByCity.has(cs)) deptsByCity.set(cs, [])
+        deptsByCity.get(cs).push(d)
+      }
     }
-    if (d.group_name) {
+    if (d.group_name && !seenGroupCodes.has(d.code)) {
+      seenGroupCodes.add(d.code)
       const gs = slugify(d.group_name)
       if (!deptsByGroup.has(gs)) deptsByGroup.set(gs, [])
       deptsByGroup.get(gs).push(d)
@@ -614,14 +620,15 @@ try {
   for (const [slug, group] of unisByCity.entries()) {
     const cityLabel = trTitleCase(group.city)
     const shortCity = trTitleCase(group.city, true)
-    const unis = group.unis.slice().sort((a, b) => (b.department_count || 0) - (a.department_count || 0))
+    // Sıralama API `get_university_city` ile birebir: (-department_count, fold_tr(name)).
+    const unis = siralaUniversiteler(group.unis)
     const devlet = unis.filter((u) => String(u.type || '').toUpperCase().startsWith('DEVLET')).length
     const vakif = unis.filter((u) => String(u.type || '').toUpperCase().includes('VAKIF')).length
     const cityDepts = deptsByCity.get(slug) || []
-    const topProgs = cityDepts
-      .map((d) => ({ d, r: rankByCode.get(d.code), u: uniLookup.get(d.university_code) }))
-      .sort((a, b) => (b.r?.base_score ?? -1) - (a.r?.base_score ?? -1))
-      .slice(0, 15)
+    // Program sırası API ile birebir: base_score yoksa sona, eşitlikte orijinal sıra.
+    const topProgs = siralaProgramlar(
+      cityDepts.map((d) => ({ d, r: rankByCode.get(d.code), u: uniLookup.get(d.university_code) })),
+    ).slice(0, 15)
 
     const path = `/universiteler/${slug}`
     const title = cityUniTitle(shortCity, TERCIH_YILI)
@@ -647,39 +654,17 @@ try {
       ],
     })
     // İstemci başlangıç durumu: `/api/v1/universiteler/:il` yanıtıyla AYNI biçim (Universiteler.tsx bunu okur).
-    const embedData = {
+    // Sıralama/süzgeç kuralları `scripts/lib/uni-city.mjs` — API `get_university_city` ile birebir.
+    const embedData = ilVerisiKur({
       slug,
       city: group.city,
-      data_yili: dataYili,
-      uni_count: unis.length,
-      devlet_count: devlet,
-      vakif_count: vakif,
-      total_programs: cityDepts.length,
-      universities: unis.map((u) => ({
-        code: u.code || '', name: u.name || '', type: u.type || '', district: u.district || '',
-        founded_year: u.founded_year ?? null, department_count: u.department_count || 0,
-        accreditation: u.accreditation || '', website: u.website || null,
-      })),
-      top_programs: cityDepts
-        .map((d) => ({ d, r: rankByCode.get(d.code), u: uniLookup.get(d.university_code) }))
-        .sort((a, b) => (b.r?.base_score ?? -1) - (a.r?.base_score ?? -1))
-        .slice(0, 40)
-        .map(({ d, r, u }) => {
-          const gname = d.group_name || d.name || ''
-          return {
-            department_code: d.code,
-            department_name: gname,
-            dept_slug: guideBySlug.has(slugify(gname)) ? slugify(gname) : null,
-            university_name: u?.name || '',
-            university_type: u?.type || '',
-            score_type: d.score_type || '',
-            base_score: r?.base_score ?? null,
-            base_rank: r?.base_rank ?? null,
-            quota: r?.quota ?? null,
-            scholarship: d.scholarship || '',
-          }
-        }),
-    }
+      unis: group.unis,
+      depts: cityDepts,
+      rankByCode,
+      uniLookup,
+      guideSlugs,
+      dataYili,
+    })
     writePage(path, pageHtml({ title, description: desc, path, contentHtml, jsonLd, embed: jsonGom('prerender-uni', embedData) }))
     sitemapUrls.push({ loc: SITE + path, priority: '0.7', changefreq: 'monthly' })
     uniCityCount++

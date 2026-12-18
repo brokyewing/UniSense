@@ -12,19 +12,30 @@ import App from '../App'
 
 type Loader = () => Promise<{ default: ComponentType<any> }>
 
-const CHUNK_RELOAD_KEY = 'unisense_chunk_reload'
+export const CHUNK_RELOAD_KEY = 'unisense_chunk_reload'
 
-/** Parça yüklenemezse (yeni dağıtım sonrası eski dosya 404) sayfayı bir kez yenile; döngüye girme. */
-function withReload(load: Loader): Loader {
-  return () => load().catch((err) => {
-    try {
-      if (typeof window !== 'undefined' && !sessionStorage.getItem(CHUNK_RELOAD_KEY)) {
-        sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
-        window.location.reload()
-      }
-    } catch { /* sessionStorage yok */ }
-    throw err
-  })
+/**
+ * Parça yüklenemezse (yeni dağıtım sonrası eski dosya 404) sayfayı bir kez yenile; döngüye girme.
+ * Başarılı yüklemede anahtar temizlenir: sonraki dağıtımda reload hakkı yeniden doğar.
+ */
+export function withReload(load: Loader): Loader {
+  return () => load().then(
+    (mod) => {
+      try {
+        if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(CHUNK_RELOAD_KEY)
+      } catch { /* sessionStorage yok */ }
+      return mod
+    },
+    (err) => {
+      try {
+        if (typeof window !== 'undefined' && !sessionStorage.getItem(CHUNK_RELOAD_KEY)) {
+          sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+          window.location.reload()
+        }
+      } catch { /* sessionStorage yok */ }
+      throw err
+    },
+  )
 }
 
 // Çözülmüş sayfa bileşenleri. `React.lazy` KULLANILMAZ: lazy, modül önceden yüklenmiş olsa bile ilk

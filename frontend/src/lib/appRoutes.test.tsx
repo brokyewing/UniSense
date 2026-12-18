@@ -1,9 +1,9 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { matchRoutes } from 'react-router-dom'
 
 vi.mock('../components/three/LazyBackgroundScene', () => ({ default: () => null }))
 
-import { appRoutes, PAGE_PATHS, LEGACY_ROUTES, preloadRoute } from './appRoutes'
+import { appRoutes, PAGE_PATHS, LEGACY_ROUTES, preloadRoute, withReload, CHUNK_RELOAD_KEY } from './appRoutes'
 
 const loadOf = (path: string) => {
   const m = matchRoutes(appRoutes, path) || []
@@ -39,5 +39,64 @@ describe('appRoutes: rota tablosu tek kaynak', () => {
     await expect(preloadRoute('/universiteler/istanbul')).resolves.toBeUndefined()
     await expect(preloadRoute('/yok-boyle-bir-sayfa')).resolves.toBeUndefined()
     await expect(preloadRoute('/home')).resolves.toBeUndefined()
+  })
+})
+
+describe('appRoutes: parça yükleme reload döngü koruması', () => {
+  const reload = vi.fn()
+  const hata = new Error('ChunkLoadError')
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    reload.mockReset()
+    vi.stubGlobal('location', { ...window.location, reload })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('ilk parça hatasında anahtar yazılır ve reload 1 kez çağrılır; hata yukarı fırlar', async () => {
+    const load = withReload(() => Promise.reject(hata))
+
+    await expect(load()).rejects.toBe(hata)
+
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBe('1')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('anahtar varken ikinci hatada reload ÇAĞRILMAZ, hata yukarı fırlar', async () => {
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+    const load = withReload(() => Promise.reject(hata))
+
+    await expect(load()).rejects.toBe(hata)
+
+    expect(reload).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBe('1')
+  })
+
+  it('başarılı yüklemeden sonra koruma anahtarı temizlenir', async () => {
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+    const mod = { default: () => null }
+    const load = withReload(() => Promise.resolve(mod))
+
+    await expect(load()).resolves.toBe(mod)
+
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull()
+  })
+
+  it('hata → reload → yeniden yüklemede başarı → anahtar temizlenir; yeni hata yine reload hakkı kazanır', async () => {
+    let kirik = true
+    const load = withReload(() => (kirik ? Promise.reject(hata) : Promise.resolve({ default: () => null })))
+
+    await expect(load()).rejects.toBe(hata)
+    expect(reload).toHaveBeenCalledTimes(1)
+
+    kirik = false
+    await load()
+    expect(sessionStorage.getItem(CHUNK_RELOAD_KEY)).toBeNull()
+
+    kirik = true
+    await expect(load()).rejects.toBe(hata)
+    expect(reload).toHaveBeenCalledTimes(2)
   })
 })
