@@ -1,8 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:unisense/config/app_config.dart';
 import 'package:unisense/domain/ad_policy.dart';
 
 import '../support/ads_fakes.dart';
+
+Future<void> _settle() async {
+  for (var i = 0; i < 5; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
 
 void main() {
   group('rıza sırası: KVKK yokken SDK/UMP hiç çağrılmaz', () {
@@ -152,6 +160,61 @@ void main() {
           .started();
       await rig.controller.grant();
       expect(rig.controller.canRequestAds, isFalse);
+    });
+
+    test('hazırlık sırasında uzaktan kapanırsa UMP adımları çalışmaz', () async {
+      final gate = Completer<void>();
+      final remote = RemoteStub.gated(seed: true, result: false);
+      final rig = AdsRig(
+        remote: remote,
+        service: FakeAdsService()..configureGate = gate,
+      );
+      await rig.controller.start(); // tazeleme kapıda asılı kalır
+      expect(rig.controller.active, isTrue);
+
+      final granting = rig.controller.grant(); // configureRequests kapıda bekliyor
+      await _settle();
+      expect(rig.service.calls, ['configureRequests']);
+
+      remote.release(); // {"ads": false} → canlı kapanır
+      await _settle();
+      expect(rig.controller.active, isFalse);
+
+      gate.complete();
+      await granting;
+      expect(rig.service.calls, ['configureRequests']);
+      expect(rig.controller.canRequestAds, isFalse);
+      expect(rig.controller.active, isFalse);
+    });
+
+    test('gatherConsent sürerken uzaktan kapanırsa canRequestAds false, son adım yok', () async {
+      final remote = RemoteStub.gated(seed: true, result: false);
+      final rig = AdsRig(remote: remote);
+      await rig.controller.start(); // tazeleme kapıda asılı kalır
+      expect(rig.controller.active, isTrue);
+      await rig.controller.grant(); // ilk hazırlık: canRequestAds true
+      expect(rig.controller.canRequestAds, isTrue);
+
+      final gate = Completer<void>();
+      rig.service.gatherGate = gate;
+      final granting = rig.controller.grant(); // gatherConsent kapıda bekliyor
+      await _settle();
+      expect(rig.service.count('gatherConsent'), 2);
+
+      remote.release(); // {"ads": false} → canlı kapanır
+      await _settle();
+      expect(rig.controller.active, isFalse);
+
+      gate.complete(); // gatherConsent true döner ama reklam kapandı
+      await granting;
+      expect(rig.service.calls, [
+        'configureRequests',
+        'gatherConsent',
+        'privacyOptionsRequired',
+        'configureRequests',
+        'gatherConsent',
+      ]);
+      expect(rig.controller.canRequestAds, isFalse, reason: 'eski true kalmamalı');
     });
 
     test('UMP/SDK hatası güvenli tarafa düşer (reklam yok), çökmez', () async {

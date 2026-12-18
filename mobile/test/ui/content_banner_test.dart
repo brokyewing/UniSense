@@ -257,6 +257,34 @@ void main() {
       expect(rig.service.loads, 1);
     });
 
+    test('uzaktan anahtar canlı kapanınca banner bırakılır, yeniden istek YOK', () async {
+      final remote = RemoteStub.gated(seed: true, result: false);
+      final (rig, vm) = await _ready(remote: remote);
+      addTearDown(vm.dispose);
+      vm.update(contentReady: true, width: 411);
+      await _settle();
+      final handle = rig.service.handles.single;
+      expect(vm.loaded, isTrue);
+      expect(handle.disposes, 0);
+      expect(rig.controller.active, isTrue);
+
+      remote.release(); // taze yanıt: {"ads": false} → oturum ortasında kapanır
+      await _settle();
+      expect(rig.controller.active, isFalse);
+      expect(rig.controller.remoteEnabled, isFalse);
+      expect(handle.disposes, 1);
+      expect(vm.handle, isNull);
+      expect(vm.loaded, isFalse);
+      expect(vm.reservedHeight, 0);
+
+      // Aynı ekran örneğinde yeniden istek açılmaz.
+      vm.update(contentReady: true, width: 411);
+      await _settle();
+      expect(rig.service.count('createBanner'), 1);
+      expect(rig.service.loads, 1);
+      expect(vm.handle, isNull);
+    });
+
     test('rıza istek sürerken geri alınırsa load edilmez', () async {
       final (rig, vm) = await _ready();
       addTearDown(vm.dispose);

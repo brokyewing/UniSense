@@ -151,7 +151,14 @@ class AdsController extends ChangeNotifier {
     return _preparing ??= () async {
       try {
         await _service.configureRequests();
-        _canRequestAds = await _service.gatherConsent();
+        if (!active) return; // arada uzaktan kapatıldı: UMP adımlarına geçme
+        final canRequest = await _service.gatherConsent();
+        if (!active) {
+          // gatherConsent sürerken kapatıldı: "izin var" değeri kalmasın.
+          _canRequestAds = false;
+          return;
+        }
+        _canRequestAds = canRequest;
         _privacyOptionsRequired = await _service.privacyOptionsRequired();
       } catch (e) {
         // UMP/SDK hatası: güvenli taraf = reklam yok.
@@ -159,8 +166,8 @@ class AdsController extends ChangeNotifier {
         _canRequestAds = false;
       } finally {
         _preparing = null;
+        _notify(); // erken çıkışta da dinleyiciler haberdar olur
       }
-      _notify();
     }();
   }
 

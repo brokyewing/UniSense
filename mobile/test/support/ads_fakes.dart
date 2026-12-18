@@ -72,6 +72,12 @@ class FakeAdsService implements AdsService {
   Object? loadError;
   int bannerHeight = 60;
 
+  /// Verilirse `configureRequests` bu kapı açılana dek bekler (hazırlık ortası anı).
+  Completer<void>? configureGate;
+
+  /// Verilirse `gatherConsent` bu kapı açılana dek bekler (ikinci adım ortası).
+  Completer<void>? gatherGate;
+
   String? lastAdUnitId;
   String? lastContentUrl;
   int? lastWidth;
@@ -81,11 +87,17 @@ class FakeAdsService implements AdsService {
   int get loads => handles.fold(0, (sum, h) => sum + h.loads);
 
   @override
-  Future<void> configureRequests() async => calls.add('configureRequests');
+  Future<void> configureRequests() async {
+    calls.add('configureRequests');
+    final gate = configureGate;
+    if (gate != null) await gate.future;
+  }
 
   @override
   Future<bool> gatherConsent() async {
     calls.add('gatherConsent');
+    final gate = gatherGate;
+    if (gate != null) await gate.future;
     final error = gatherError;
     if (error != null) throw error;
     return canRequest;
@@ -154,17 +166,36 @@ class RemoteStub {
     hangs = true;
   }
 
+  /// Yanıt [release] çağrılana dek kapıda bekler; sonra `{"ads": <result>}`.
+  RemoteStub.gated({this.seed = true, bool result = false})
+    : body = '', status = 200, fail = false {
+    gated = true;
+    _result = result;
+  }
+
   bool hangs = false;
+  bool gated = false;
+  bool _result = false;
+  final Completer<void> _gate = Completer<void>();
   final bool? seed;
   final String body;
   final int status;
   final bool fail;
   int requests = 0;
 
+  /// Kapılı stub'ı serbest bırakır: yanıt `{"ads": <result>}` olarak döner.
+  void release() {
+    if (!_gate.isCompleted) _gate.complete();
+  }
+
   RemoteAdsSwitch build() => RemoteAdsSwitch(
     client: MockClient((request) async {
       requests++;
       if (hangs) await Completer<void>().future;
+      if (gated) {
+        await _gate.future;
+        return http.Response('{"ads": $_result}', status);
+      }
       if (fail) throw http.ClientException('ağ yok');
       return http.Response(body, status);
     }),
@@ -207,7 +238,9 @@ class AdsRig {
     final c = initialConsent;
     if (c != null) await consents.write(c);
     await controller.start();
-    await controller.refreshing; // arka plan tazeleme bitsin (testler belirleyici)
+    // Arka plan tazeleme bitsin (testler belirleyici). Kapılı stub'da tazeleme
+    // test `release()` çağırana dek sürer; burada beklenmez.
+    if (!remote.gated) await controller.refreshing;
     return this;
   }
 }

@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:unisense/domain/ad_policy.dart';
+import 'package:unisense/ui/ads/ads_controller.dart';
+import 'package:unisense/ui/ads/consent_screen.dart';
 import 'package:unisense/ui/core/content_states.dart';
 
 import '../support/ads_fakes.dart';
@@ -38,6 +43,7 @@ void main() {
       expect(_prompt, findsNothing);
       expect(_menu, findsNothing);
       expect(_ad, findsNothing);
+      expect(find.byType(Divider), findsNothing);
       expect(find.text('Sınav Takvimi'), findsOneWidget);
       expect(app.ads.service.calls, isEmpty);
     });
@@ -231,6 +237,101 @@ void main() {
       expect(handle.disposes, 0);
       await tester.pumpWidget(const SizedBox()); // ağaç söküldü: dispose
       expect(handle.disposes, 1);
+    });
+
+    testWidgets('banner ile NavigationBar arasında ≥ 8 dp boşluk + Divider', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final app = granted();
+      await app.pump(tester, '/takvim');
+      await _settle(tester);
+      expect(_ad, findsOneWidget);
+      expect(find.bySemanticsLabel('Reklam'), findsOneWidget);
+
+      final ad = tester.getRect(_ad);
+      final nav = tester.getRect(find.byType(NavigationBar));
+      // Sahte reklam 320 × 50, kutu 411 × 60 ve ortalanmış: kutu alt kenarı
+      // `ad.bottom` değil, kutunun kendi yüksekliğinden hesaplanır (ölçülen ≈11 dp).
+      final boxBottom = ad.center.dy + app.ads.service.bannerHeight / 2;
+      expect(nav.top - boxBottom, greaterThanOrEqualTo(8));
+
+      final divider = find.byType(Divider);
+      expect(divider, findsOneWidget);
+      final line = tester.getRect(divider);
+      expect(line.top, greaterThanOrEqualTo(boxBottom));
+      expect(line.bottom, lessThanOrEqualTo(nav.top));
+      semantics.dispose();
+    });
+
+    testWidgets('banner yüklenmeden önce yer ayrılır ama Divider yok', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final app = AppHarness(
+        ads: AdsRig(
+          consent: AdConsentStatus.granted,
+          service: FakeAdsService()..loadGate = gate,
+        ),
+      );
+      await app.pump(tester, '/takvim');
+      await _settle(tester);
+      expect(_ad, findsNothing);
+      expect(find.byType(Divider), findsNothing);
+      expect(app.ads.service.loads, 1);
+
+      gate.complete();
+      await _settle(tester);
+      expect(_ad, findsOneWidget);
+      expect(find.byType(Divider), findsOneWidget);
+    });
+
+    testWidgets('uzaktan anahtar canlı kapanınca banner ve Divider kalkar', (
+      tester,
+    ) async {
+      final remote = RemoteStub.gated(seed: true, result: false);
+      final app = AppHarness(
+        ads: AdsRig(consent: AdConsentStatus.granted, remote: remote),
+      );
+      await app.pump(tester, '/takvim');
+      await _settle(tester);
+      expect(_ad, findsOneWidget);
+      expect(find.byType(Divider), findsOneWidget);
+      final handle = app.ads.service.handles.single;
+      expect(handle.disposes, 0);
+      expect(app.ads.controller.active, isTrue);
+
+      remote.release(); // taze yanıt: {"ads": false}
+      await _settle(tester);
+
+      expect(app.ads.controller.active, isFalse);
+      expect(app.ads.controller.remoteEnabled, isFalse);
+      expect(_ad, findsNothing);
+      expect(find.byType(Divider), findsNothing);
+      expect(handle.disposes, 1);
+      expect(app.ads.service.loads, 1);
+      expect(app.ads.service.count('createBanner'), 1);
+    });
+  });
+
+  group('Semantics etiketleri', () {
+    testWidgets('rıza kapısı: başlangıç okumaları bitmeden "Yükleniyor"', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final rig = AdsRig(); // started() çağrılmadı: ready == false
+      expect(rig.controller.ready, isFalse);
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AdsController>.value(
+          value: rig.controller,
+          child: const MaterialApp(
+            home: AdsConsentGate(child: SizedBox.shrink()),
+          ),
+        ),
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.bySemanticsLabel('Yükleniyor'), findsOneWidget);
+      semantics.dispose();
     });
   });
 

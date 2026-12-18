@@ -53,7 +53,10 @@ val verifyReleaseAdmobAppId by tasks.registering {
         }
     }
 }
-tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyReleaseAdmobAppId) }
+// Ad deseni: yalnız `preReleaseBuild` değil, ileride eklenecek flavor'ların
+// `preFooReleaseBuild` adımları da denetimi çalıştırır (debug/profile hariç).
+tasks.matching { it.name.startsWith("pre") && it.name.endsWith("ReleaseBuild") }
+    .configureEach { dependsOn(verifyReleaseAdmobAppId) }
 
 android {
     namespace = "tr.com.unisense.app"

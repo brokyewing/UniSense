@@ -205,22 +205,38 @@ class _ContentBannerState extends State<ContentBanner> {
       builder: (context, _) {
         final handle = _viewModel.handle;
         if (handle == null) return const SizedBox.shrink();
-        return Semantics(
-          container: true,
-          label: 'Reklam',
-          child: SizedBox(
-            height: handle.height.toDouble(),
-            width: double.infinity,
-            child: _viewModel.loaded
-                ? Center(
-                    child: SizedBox(
-                      width: handle.width.toDouble(),
-                      height: handle.height.toDouble(),
-                      child: handle.build(context),
-                    ),
-                  )
-                : null,
-          ),
+        final loaded = _viewModel.loaded;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              container: true,
+              label: 'Reklam',
+              child: SizedBox(
+                height: handle.height.toDouble(),
+                width: double.infinity,
+                child: loaded
+                    ? Center(
+                        child: SizedBox(
+                          width: handle.width.toDouble(),
+                          height: handle.height.toDouble(),
+                          child: handle.build(context),
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+            // Banner alt sekme çubuğuna bitişik kalmasın (AdMob yerleşim kuralı):
+            // reklam görünürken 10 dp boşluk + 1 px ayırıcı; yer ayrılmışken yok.
+            if (loaded) ...[
+              const SizedBox(height: 10),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
+              ),
+            ],
+          ],
         );
       },
     );
