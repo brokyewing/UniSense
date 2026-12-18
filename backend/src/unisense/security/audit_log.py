@@ -1,11 +1,13 @@
 """Audit logging."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import logging
+import secrets
 import threading
 from datetime import UTC, datetime
-from hashlib import sha256
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 
@@ -16,6 +18,36 @@ logger = get_logger(__name__)
 
 _HANDLER_LOCK = threading.Lock()
 _HANDLERS: dict[str, TimedRotatingFileHandler] = {}
+_FALLBACK_KEY: bytes | None = None
+_KEY_LOCK = threading.Lock()
+
+
+def _audit_key() -> bytes:
+    """HMAC anahtarı: `audit_hash_secret` doluysa o; boşsa süreç başına rastgele 32 bayt.
+
+    Rastgele anahtar bir kez üretilir ve eksikliği bir kez loglanır (anahtarın
+    kendisi asla loglanmaz). Böylece ayar unutulsa bile denetim kaydına ham uid
+    ya da tuzsuz sha256 yazılmaz.
+    """
+    global _FALLBACK_KEY
+    secret = get_settings().audit_hash_secret
+    if secret:
+        return secret.encode("utf-8")
+    with _KEY_LOCK:
+        if _FALLBACK_KEY is None:
+            _FALLBACK_KEY = secrets.token_bytes(32)
+            logger.warning("audit_hash_secret_missing")
+        return _FALLBACK_KEY
+
+
+def _hmac_hex(value: str) -> str:
+    """Anahtarlı 16 hex özet (takma adla kişisel veri sayılmasın diye)."""
+    return hmac.new(_audit_key(), value.encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+
+
+def uid_hash(uid: str) -> str:
+    """Denetim kaydı için uid'in anahtarlı kısa özeti (ham uid asla yazılmaz)."""
+    return _hmac_hex(uid)
 
 
 def _get_audit_handler(path: Path) -> TimedRotatingFileHandler:
@@ -38,7 +70,7 @@ def _get_audit_handler(path: Path) -> TimedRotatingFileHandler:
 
 
 def _hash_query(query: str) -> str:
-    return sha256(query.encode("utf-8")).hexdigest()[:16]
+    return _hmac_hex(query)
 
 
 def audit(event: str, *, ip=None, user_agent=None, query=None,

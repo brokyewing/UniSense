@@ -8,7 +8,11 @@ Sıra (değişmez):
      görünüyordu). Silmeden sonra DOĞRULANIR: belge yok + alt koleksiyon yok;
      veri kaldıysa 502 ve Auth silinmez;
   2. `siralama/{uid}`;
-  3. Firebase Auth kullanıcısı.
+  3. Firebase Auth kullanıcısı;
+  4. PostHog kişi kaydı (en iyi çaba — yapılandırılmışsa; hata olsa da silme başarılı).
+
+NOT: Firebase Storage `avatars/{uid}/` bugün kullanılmıyor; açılırsa silme
+akışına eklenmeli.
 
 Tekrarlanabilir: belge/kullanıcı zaten yoksa başarıdır; kısmi hatadan sonraki
 çağrı kalanı tamamlar. Firestore adımı başarısız olursa Auth kullanıcısı
@@ -19,8 +23,6 @@ yolu (=uid) içerebildiği için yalnız istisna SINIF adı loglanır.
 """
 from __future__ import annotations
 
-from hashlib import sha256
-
 from unisense.core.config import get_settings
 from unisense.core.logging import get_logger
 from unisense.domain.exceptions import (
@@ -29,6 +31,7 @@ from unisense.domain.exceptions import (
     UpstreamError,
 )
 from unisense.infrastructure.firebase_admin_app import get_firebase_app
+from unisense.security.audit_log import uid_hash as _audit_uid_hash
 
 logger = get_logger(__name__)
 
@@ -51,8 +54,8 @@ class PartialDeletionError(UpstreamError):
 
 
 def uid_hash(uid: str) -> str:
-    """Denetim kaydı için uid'in kısa özeti (ham uid asla yazılmaz)."""
-    return sha256(uid.encode("utf-8")).hexdigest()[:16]
+    """Denetim kaydı için uid'in anahtarlı kısa özeti (tek kaynak: audit_log)."""
+    return _audit_uid_hash(uid)
 
 
 def _firestore_client(app):
@@ -144,8 +147,46 @@ def _kalinti_var_mi(user_ref) -> bool:
     return any(True for _ in user_ref.collections())
 
 
-def delete_account(uid: str, id_token: str) -> None:
-    """Kullanıcının tüm verisini ve Auth kaydını sırayla sil (hata → DomainError)."""
+def _delete_posthog_person(uid: str) -> str:
+    """PostHog kişi kaydını sil (en iyi çaba). Dönüş: atlandi | silindi | hata.
+
+    Yalnız `posthog_project_id` ve `posthog_personal_api_key` birlikte doluysa
+    çağrılır. Hata silmeyi bozmaz (çağıran 200 döner; tekrar çağrı yeniden dener).
+    Loglarda ham uid ve yanıt gövdesi YOK.
+    """
+    import httpx
+
+    settings = get_settings()
+    project_id = settings.posthog_project_id
+    api_key = settings.posthog_personal_api_key
+    if not project_id and not api_key:
+        return "atlandi"
+    if not project_id or not api_key:
+        logger.error("hesap_sil_posthog_yapilandirma_eksik")
+        return "atlandi"
+    url = f"{settings.posthog_api_host.rstrip('/')}/api/projects/{project_id}/persons/bulk_delete/"
+    try:
+        yanit = httpx.post(
+            url,
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={"distinct_ids": [uid], "delete_events": True, "delete_recordings": True},
+            timeout=10,
+        )
+        yanit.raise_for_status()
+        return "silindi"
+    except httpx.HTTPStatusError as e:
+        logger.error("hesap_sil_posthog_hata", status=e.response.status_code)
+        return "hata"
+    except Exception as e:
+        logger.error("hesap_sil_posthog_hata", error_type=type(e).__name__)
+        return "hata"
+
+
+def delete_account(uid: str, id_token: str) -> str:
+    """Kullanıcının tüm verisini ve Auth kaydını sırayla sil (hata → DomainError).
+
+    Dönüş: PostHog adımının sonucu — "atlandi" | "silindi" | "hata".
+    """
     app = ensure_ready()
     claims = _verify_session(id_token, app)
     kullanici_yok = claims is None  # Auth kaydı zaten silinmiş → yalnız veri temizliği
@@ -181,11 +222,12 @@ def delete_account(uid: str, id_token: str) -> None:
         logger.error("hesap_sil_siralama_hata", error_type=type(e).__name__)
         raise UpstreamError("Hesap verileri silinemedi, tekrar dene") from None
 
-    if kullanici_yok:
-        return
+    if not kullanici_yok:
+        try:
+            _delete_auth_user(uid, app)
+        except Exception as e:
+            logger.error("hesap_sil_auth_hata", error_type=type(e).__name__)
+            raise UpstreamError("Hesap silinemedi, tekrar dene") from None
 
-    try:
-        _delete_auth_user(uid, app)
-    except Exception as e:
-        logger.error("hesap_sil_auth_hata", error_type=type(e).__name__)
-        raise UpstreamError("Hesap silinemedi, tekrar dene") from None
+    # Auth kullanıcısı zaten yokken de PostHog kişi kaydı silinir (tekrarlanabilirlik)
+    return _delete_posthog_person(uid)

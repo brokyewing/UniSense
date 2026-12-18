@@ -1,7 +1,9 @@
 // PostHog analitik — retention/funnel/DAU-WAU ölçümü.
 // VITE_POSTHOG_KEY yoksa TAMAMEN dormant: dinamik import sayesinde posthog-js
 // chunk'ı hiç indirilmez, hiçbir ağ isteği yapılmaz, hiçbir çerez/veri yazılmaz.
-// KVKK notu: key ekleyip analitiği açarsan gizlilik metnini analitik kullanımıyla güncelle.
+// KVKK notu: PostHog localStorage kullanır; girişli kullanıcı uid ile eşleştirilir
+// (gizlilik metni bunu anlatır). resetIdentity() yalnız cihaz kimliğini sıfırlar;
+// PostHog kişi kaydı hesap silme akışında backend'de (bulk_delete) silinir.
 const KEY = import.meta.env.VITE_POSTHOG_KEY
 const HOST = import.meta.env.VITE_POSTHOG_HOST || 'https://eu.i.posthog.com'
 let ph: any = null

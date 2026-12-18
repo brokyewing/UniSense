@@ -92,7 +92,7 @@ from unisense.core.di import get_vector_store
 from unisense.core.logging import get_logger
 from unisense.domain.exceptions import DomainError, NotFoundError
 from unisense.domain.models import CoachAction, Query, StudentProfile
-from unisense.security.audit_log import audit
+from unisense.security.audit_log import audit, uid_hash
 from unisense.security.auth import require_api_key
 from unisense.security.firebase_auth import require_recent_user, require_user
 from unisense.security.input_sanitizer import sanitize_history_text, sanitize_query
@@ -292,12 +292,13 @@ def ask(
 
     safe_query = sanitize_query(body.query)
 
+    uid = getattr(request.state, "uid", None)
     audit(
         "ask_query",
         ip=request.client.host if request.client else None,
         user_agent=request.headers.get("user-agent"),
         query=safe_query,
-        extra={"uid": getattr(request.state, "uid", None)},
+        extra={"uid_hash": uid_hash(uid) if uid else None},
     )
 
     # History'i domain'e geçir (max son 8 mesaj — daha fazlası token şişirir).
@@ -706,8 +707,9 @@ def hesap_sil(
     uid_ozet = account_deletion_service.uid_hash(uid)
     client_ip = _real_client_ip(request)
     sonuc = "basarili"
+    posthog_sonuc: str | None = None
     try:
-        account_deletion_service.delete_account(uid, request.state.id_token)
+        posthog_sonuc = account_deletion_service.delete_account(uid, request.state.id_token)
     except DomainError as e:
         sonuc = getattr(e, "audit_sonuc", e.code)
         raise
@@ -721,6 +723,7 @@ def hesap_sil(
             extra={
                 "uid_hash": uid_ozet,
                 "sonuc": sonuc,
+                "posthog": posthog_sonuc,
                 "sure_ms": int((time.perf_counter() - started) * 1000),
             },
         )

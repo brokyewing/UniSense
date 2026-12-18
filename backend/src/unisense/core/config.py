@@ -74,6 +74,16 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173,http://127.0.0.1:5174"
     )
     audit_log_path: str = "./logs/audit.log"
+    # Denetim kaydı özetleri (uid_hash / query_hash) için HMAC-SHA256 anahtarı.
+    # Boşsa süreç başına rastgele 32 bayt üretilir (süreç yeniden başlayınca özetler değişir).
+    audit_hash_secret: str = ""
+
+    # === PostHog (hesap silme) ===
+    # project_id + personal_api_key (person:write) birlikte doluysa hesap silmede
+    # PostHog kişi kaydı silinir; eksikse adım atlanır. Host management API host'udur.
+    posthog_api_host: str = "https://eu.posthog.com"
+    posthog_project_id: str = ""
+    posthog_personal_api_key: str = ""
 
     # === Dış kaynaklar ===
     yok_atlas_base: str = "https://yokatlas.yok.gov.tr"

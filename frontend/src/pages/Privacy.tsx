@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 
-const LAST_UPDATED = '27 Kasım 2026'
+const LAST_UPDATED = '18 Aralık 2026'
 
 const COLLECTED_DATA = [
   {
@@ -87,7 +87,7 @@ const THIRD_PARTIES = [
   },
   {
     name: 'Render (Backend API)',
-    purpose: 'RAG sorgu işleme, YÖK Atlas/ÖSYM veri API\'leri, oran sınırlama (rate limiting) ve 30 gün döndürmeli teknik audit loglar',
+    purpose: 'RAG sorgu işleme, YÖK Atlas/ÖSYM veri API\'leri, oran sınırlama (rate limiting) ve 30 gün saklanan teknik denetim kayıtları (IP adresi, user-agent, anahtarlı özetler)',
     region: 'Render Cloud — EU (Frankfurt) sunucuları',
     link: 'https://render.com/privacy',
   },
@@ -259,7 +259,8 @@ export default function Privacy() {
           </div>
           <div className="mt-4 p-3 rounded-lg bg-amber-500/5 border border-amber-500/20 text-xs text-amber-200">
             <strong>Önemli:</strong> Gemini'ye gönderilen sorgu metnindeki kişisel bilgileri (ör. ad-soyad)
-            içermemeye dikkat et. Audit log'larda hassas alanlar SHA-256 ile hash'lenir.
+            içermemeye dikkat et. Denetim kayıtlarında kullanıcı kimliği ve sorgu metni anahtarlı
+            HMAC-SHA256 özetiyle saklanır; IP adresi ve user-agent ise kayıtta açık yazılır.
           </div>
         </Section>
 
@@ -276,7 +277,11 @@ export default function Privacy() {
             </li>
             <li className="flex gap-2">
               <span className="text-accent-400">•</span>
-              <span><strong className="text-white">Backend audit log:</strong> 30 gün sonra otomatik silinir.</span>
+              <span><strong className="text-white">Backend denetim kaydı:</strong> IP adresi, user-agent ve anahtarlı özetleri (kullanıcı kimliği ve sorgu metni, HMAC-SHA256) içerir; hesap silme kaydında ayrıca sonuç ve süre bilgisi yer alır. 30 gün sonra otomatik silinir.</span>
+            </li>
+            <li className="flex gap-2">
+              <span className="text-accent-400">•</span>
+              <span><strong className="text-white">PostHog analitik kaydı:</strong> Hesabını sildiğinde PostHog&apos;daki kişi kaydın ve olayların silinmesi için silme isteği gönderilir.</span>
             </li>
             <li className="flex gap-2">
               <span className="text-accent-400">•</span>
@@ -303,9 +308,12 @@ export default function Privacy() {
             </li>
           </ul>
           <p className="text-xs text-slate-400 italic mt-3">
-            Reklam çerezleri ve pazarlama takibi yapılmaz; yalnızca çerezsiz anonim sayfa ve performans ölçümü için{' '}
-            <strong className="text-slate-200 not-italic">Vercel Web Analytics</strong> ve (yapılandırılırsa){' '}
-            <strong className="text-slate-200 not-italic">PostHog</strong> kullanılır.
+            Reklam çerezleri ve pazarlama takibi yapılmaz; sayfa ve performans ölçümü için çerezsiz anonim{' '}
+            <strong className="text-slate-200 not-italic">Vercel Web Analytics</strong> kullanılır. Ayrıca
+            (yapılandırıldığında) localStorage tabanlı{' '}
+            <strong className="text-slate-200 not-italic">PostHog</strong> analitiği kullanılır: giriş
+            yaptığında kullanıcı kimliğinle eşleştirilir, reklam amacıyla kullanılmaz ve hesabını sildiğinde
+            PostHog&apos;daki kişi kaydın ve olayların silinmesi için silme isteği gönderilir.
           </p>
         </Section>
 
@@ -348,7 +356,7 @@ export default function Privacy() {
             <li className="flex gap-2"><span className="text-accent-400">✓</span> Firestore Security Rules — kullanıcı yalnızca kendi verisine erişir</li>
             <li className="flex gap-2"><span className="text-accent-400">✓</span> Prompt injection savunması &amp; Gemini öncesi PII maskelemesi</li>
             <li className="flex gap-2"><span className="text-accent-400">✓</span> Rate limiting (20 sorgu/dk/IP)</li>
-            <li className="flex gap-2"><span className="text-accent-400">✓</span> Audit log&apos;larda PII SHA-256 hash&apos;lenir ve 30 gün sonra döner</li>
+            <li className="flex gap-2"><span className="text-accent-400">✓</span> Denetim kayıtlarında kullanıcı kimliği ve sorgu metni anahtarlı HMAC-SHA256 özetiyle tutulur; 30 gün sonra silinir</li>
             <li className="flex gap-2"><span className="text-accent-400">✓</span> Gemini API anahtarları yalnızca backend&apos;de tutulur</li>
           </ul>
         </Section>
