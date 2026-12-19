@@ -2,7 +2,6 @@
  * API Service — Backend ile iletişim.
  * lib/api.js'nin temizlenmiş / genişletilmiş hali.
  */
-import { auth } from './auth'
 
 export const API_BASE: string = import.meta.env.VITE_API_URL || ''
 
@@ -34,11 +33,19 @@ async function authHeaders(token?: string): Promise<Record<string, string>> {
     // Hesap silme gibi tek kullanımlık akışlar token'ı doğruladıkları user'dan alır;
     // kontrol ile gönderim arasında currentUser değişse bile bu token kullanılır.
     headers['Authorization'] = `Bearer ${token}`
-  } else if (auth?.currentUser) {
+  } else {
+    // IE-041: `./auth` (ve Firebase) tembel yüklenir — açılış kritik yolu beklemez.
+    let mod: typeof import('./auth') | null = null
     try {
-      const t = await auth.currentUser.getIdToken()
-      headers['Authorization'] = `Bearer ${t}`
-    } catch { /* token alınamazsa anonim dene */ }
+      mod = await import('./auth')
+    } catch { /* auth modülü yüklenemezse anonim dene */ }
+    const currentUser = mod?.auth?.currentUser
+    if (currentUser) {
+      try {
+        const t = await currentUser.getIdToken()
+        headers['Authorization'] = `Bearer ${t}`
+      } catch { /* token alınamazsa anonim dene */ }
+    }
   }
   return headers
 }

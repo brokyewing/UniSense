@@ -1,0 +1,55 @@
+// IE-041: Firebase Auth açılış kritik yolundan çıktı — kaynak koruması.
+// AuthContext ve api `@/services/auth`ı yalnız dinamik `import()` ile yükler;
+// bootstrap/App grafiği `firebase/*`ı statik import etmez.
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const oku = (yol: string) => readFileSync(resolve(process.cwd(), yol), 'utf-8')
+
+/**
+ * Statik değer import/export kaynakları; `import type` muaf (tip importu derlemede silinir).
+ * İfade başı `satır başı` ya da `;` olabilir (aynı satırda iki import yazılabilsin).
+ */
+function statikKaynaklar(kaynak: string): string[] {
+  const sonuc: string[] = []
+  const re = /(?:^|[;\n])[ \t]*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s*)?['"]([^'"]+)['"]/gm
+  for (const m of kaynak.matchAll(re)) sonuc.push(m[1])
+  return sonuc
+}
+
+const YASAK_AUTH = (k: string) =>
+  k === '@/services/auth' || k === './auth' || k === './services/auth' || k === '../services/auth'
+
+/** Çalışma zamanı dinamik importu (`typeof import(...)` tip ifadesi değil). */
+const dinamikAuth = (modul: string) =>
+  new RegExp(`(?<!typeof\\s)import\\(\\s*['"]${modul.replace(/[/@.]/g, '\\$&')}['"]\\s*\\)`)
+
+describe('kritik yol: Firebase/auth statik import edilmez (IE-041)', () => {
+  it('AuthContext.tsx: @/services/auth ve firebase/* statik değer importu yok; çalışma zamanı dinamik import var', () => {
+    const src = oku('src/contexts/AuthContext.tsx')
+    const kaynaklar = statikKaynaklar(src)
+    expect(kaynaklar.filter((k) => YASAK_AUTH(k) || k.startsWith('firebase/'))).toEqual([])
+    expect(src).toMatch(dinamikAuth('@/services/auth'))
+  })
+
+  it('api.ts: ./auth statik importu yok; çalışma zamanı dinamik import var', () => {
+    const src = oku('src/services/api.ts')
+    const kaynaklar = statikKaynaklar(src)
+    expect(kaynaklar.filter((k) => YASAK_AUTH(k) || k.startsWith('firebase/'))).toEqual([])
+    expect(src).toMatch(dinamikAuth('./auth'))
+  })
+
+  it('bootstrap.tsx ve App.tsx: firebase/* statik importu yok', () => {
+    for (const yol of ['src/lib/bootstrap.tsx', 'src/App.tsx']) {
+      const kaynaklar = statikKaynaklar(oku(yol))
+      expect(kaynaklar.filter((k) => k.startsWith('firebase/'))).toEqual([])
+    }
+  })
+
+  it('kaynak ayrıştırıcı: göreli ../services/auth ve aynı satırdaki ikinci import yakalanır', () => {
+    expect(statikKaynaklar(`import { watchAuth } from '../services/auth'`)).toEqual(['../services/auth'])
+    expect(statikKaynaklar(`import a from 'a'; import { b } from '../services/auth'`)).toEqual(['a', '../services/auth'])
+    expect(statikKaynaklar(`import type { User } from 'firebase/auth'`)).toEqual([])
+  })
+})
