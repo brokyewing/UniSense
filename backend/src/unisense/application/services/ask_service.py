@@ -4,7 +4,6 @@ Intent analizi ve context inşa: intent_router modülüne taşındı.
 """
 from __future__ import annotations
 
-import hashlib
 import re
 import time
 from typing import TYPE_CHECKING
@@ -48,6 +47,7 @@ from unisense.application.services.intent_router import (
 )
 from unisense.application.services.retrieval_service import RetrievalService
 from unisense.application.services.trend_service import has_history, trend_summary
+from unisense.core.hashing import hmac_hex
 from unisense.core.logging import get_logger
 from unisense.domain.models import Answer, Query
 
@@ -64,6 +64,8 @@ _response_cache: TTLCache[str, tuple[str, list]] = TTLCache(maxsize=512, ttl=360
 def _make_cache_key(query: Query, model_pref: str, user_context: dict | None = None) -> str:
     """Sorgu + top_k + history + model (+ profil puanları) → deterministic anahtar.
 
+    Anahtar anahtarlı HMAC özetidir (denetim kaydıyla aynı `audit_hash_secret`
+    anahtarı); loga yalnız özetin ilk 8 hanesi çıkar (ham sorgu yok).
     user_context KPSS/DGS cevabını kişiselleştirir — anahtara girmezse bir
     kullanıcının puanına göre üretilen cevap başkasına servis edilir.
     """
@@ -73,8 +75,7 @@ def _make_cache_key(query: Query, model_pref: str, user_context: dict | None = N
     if query.history:
         for t in query.history[-8:]:  # son 8 mesaj
             parts.append(f"{t.role}:{t.text.strip()}")
-    raw = "|".join(parts).encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()[:32]
+    return hmac_hex("|".join(parts), 32)
 
 
 # === Türkçe-güvenli lowercase ===

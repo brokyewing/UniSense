@@ -24,6 +24,7 @@ yolu (=uid) içerebildiği için yalnız istisna SINIF adı loglanır.
 from __future__ import annotations
 
 from unisense.core.config import get_settings
+from unisense.core.hashing import uid_hash as _audit_uid_hash
 from unisense.core.logging import get_logger
 from unisense.domain.exceptions import (
     AuthenticationError,
@@ -31,7 +32,6 @@ from unisense.domain.exceptions import (
     UpstreamError,
 )
 from unisense.infrastructure.firebase_admin_app import get_firebase_app
-from unisense.security.audit_log import uid_hash as _audit_uid_hash
 
 logger = get_logger(__name__)
 
@@ -54,7 +54,7 @@ class PartialDeletionError(UpstreamError):
 
 
 def uid_hash(uid: str) -> str:
-    """Denetim kaydı için uid'in anahtarlı kısa özeti (tek kaynak: audit_log)."""
+    """Denetim kaydı için uid'in anahtarlı kısa özeti (tek kaynak: core.hashing)."""
     return _audit_uid_hash(uid)
 
 

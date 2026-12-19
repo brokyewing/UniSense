@@ -7,6 +7,11 @@ import hashlib
 import hmac
 import json
 import logging
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -17,7 +22,10 @@ from fastapi.testclient import TestClient
 from unisense.api.middleware import error_handler, rate_limit
 from unisense.api.v1 import routes
 from unisense.application.services import account_deletion_service as svc
+from unisense.application.services import ask_service as ask_mod
+from unisense.core import hashing as hashing_mod
 from unisense.core.config import get_settings
+from unisense.domain.models import Query
 from unisense.security import audit_log, firebase_auth
 
 # google-auth/grpc kurulum uyarısı (üçüncü taraf): firestore içe aktarımı tetikler
@@ -250,6 +258,21 @@ def test_ask_denetimi_uid_hash_tasir_ham_uid_yok(client, env, audit_lines):
     assert SORGU not in audit_lines[0]
 
 
+def test_ask_auth_kapali_denetimde_uid_hash_yok(client, env, audit_lines, monkeypatch):
+    monkeypatch.setenv("SECURITY_REQUIRE_AUTH", "false")
+    get_settings.cache_clear()
+    r = _ask(client, token=None)
+    assert r.status_code == 200
+    ask_kayitlari = [json.loads(s) for s in audit_lines if json.loads(s)["event"] == "ask_query"]
+    assert len(ask_kayitlari) == 1
+    rec = ask_kayitlari[0]
+    assert "uid_hash" not in rec
+    assert "uid" not in rec
+    satir = next(s for s in audit_lines if json.loads(s)["event"] == "ask_query")
+    assert UID not in satir
+    assert SORGU not in satir
+
+
 def test_hesap_sil_denetimi_uid_hash_ham_uid_yok(client, env, audit_lines):
     r = _hesap_sil(client)
     assert r.status_code == 200
@@ -274,12 +297,59 @@ def test_posthog_ayarsiz_atlandi_ve_cagri_yok(client, env, audit_lines, monkeypa
     assert UID not in audit_lines[0]
 
 
-def test_posthog_eksik_yapilandirma_atlandi_ve_cagri_yok(client, env, audit_lines, monkeypatch):
-    _posthog_ayarla(monkeypatch, proje=POSTHOG_PROJ, anahtar=None)
+@pytest.mark.parametrize(
+    ("proje", "anahtar"),
+    [(POSTHOG_PROJ, None), (None, POSTHOG_KEY)],
+    ids=["proje-var-anahtar-yok", "proje-yok-anahtar-var"],
+)
+def test_posthog_eksik_yapilandirma_atlandi_ve_cagri_yok(
+    client, env, audit_lines, monkeypatch, capsys, proje, anahtar
+):
+    _posthog_ayarla(monkeypatch, proje=proje, anahtar=anahtar)
     monkeypatch.setattr(httpx, "post", lambda *a, **k: pytest.fail("httpx.post çağrılmamalı"))
     r = _hesap_sil(client)
     assert r.status_code == 200
     assert json.loads(audit_lines[0])["posthog"] == "atlandi"
+    cikti = capsys.readouterr()
+    loglar = cikti.out + cikti.err
+    assert "hesap_sil_posthog_yapilandirma_eksik" in loglar
+    assert POSTHOG_PROJ not in loglar
+    assert POSTHOG_KEY not in loglar
+
+
+def test_firestore_hatasinda_posthog_cagrilmaz(client, env, audit_lines, monkeypatch):
+    _posthog_ayarla(monkeypatch)
+
+    def patlat(app):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(svc, "_firestore_client", patlat)
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: pytest.fail("httpx.post çağrılmamalı"))
+    r = _hesap_sil(client)
+    assert r.status_code == 502
+    satir = next(s for s in audit_lines if json.loads(s)["event"] == "hesap_sil")
+    rec = json.loads(satir)
+    assert rec["sonuc"] == "upstream_error"
+    assert "posthog" not in rec
+    assert UID not in satir
+
+
+def test_auth_hatasinda_posthog_cagrilmaz(client, env, audit_lines, monkeypatch):
+    _posthog_ayarla(monkeypatch)
+    cagrilar = _posthog_ac(monkeypatch, yanit=_ok202)
+
+    def patlat(uid, app):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(svc, "_delete_auth_user", patlat)
+    r = _hesap_sil(client)
+    assert r.status_code == 502
+    assert cagrilar == []
+    satir = next(s for s in audit_lines if json.loads(s)["event"] == "hesap_sil")
+    rec = json.loads(satir)
+    assert rec["sonuc"] == "upstream_error"
+    assert "posthog" not in rec
+    assert UID not in satir
 
 
 def test_posthog_202_silindi(client, env, audit_lines, monkeypatch):
@@ -351,3 +421,118 @@ def test_auth_kullanici_yokken_tekrar_silme_posthogu_yine_cagirir(
     assert len(cagrilar) == 2
     assert ("auth", UID) not in env.calls
     assert [json.loads(s)["posthog"] for s in audit_lines] == ["silindi", "silindi"]
+
+
+# --- Boş anahtar / HMAC tek kaynak (core.hashing) -----------------------------
+
+
+def test_bos_anahtar_uyarisi_bir_kez_ve_anahtar_loglanmaz(monkeypatch, capsys):
+    monkeypatch.setenv("AUDIT_HASH_SECRET", "")
+    get_settings.cache_clear()
+    monkeypatch.setattr(hashing_mod, "_FALLBACK_KEY", None)
+    ozetler = [audit_log.uid_hash(UID) for _ in range(3)]
+    assert len(set(ozetler)) == 1
+    ozet = ozetler[0]
+    assert len(ozet) == 16
+    assert all(c in "0123456789abcdef" for c in ozet)
+    assert ozet != _tuzsuz_sha16(UID)
+    assert audit_log.uid_hash(UID) == hashing_mod.uid_hash(UID)
+    cikti = capsys.readouterr()
+    loglar = cikti.out + cikti.err
+    assert loglar.count("audit_hash_secret_missing") == 1
+    anahtar_hex = hashing_mod._FALLBACK_KEY.hex()
+    assert anahtar_hex not in loglar
+    assert anahtar_hex[:16] not in loglar
+
+
+def test_onbellek_anahtari_anahtarli_hmac(monkeypatch):
+    monkeypatch.setenv("AUDIT_HASH_SECRET", SECRET)
+    get_settings.cache_clear()
+    q = Query(text=SORGU, top_k=12)
+    raw = f"{SORGU.strip()}|gemini|12"
+    tuzsuz = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+    beklenen = hmac.new(
+        SECRET.encode("utf-8"), raw.encode("utf-8"), hashlib.sha256
+    ).hexdigest()[:32]
+    anahtar = ask_mod._make_cache_key(q, "gemini")
+    assert anahtar == beklenen
+    assert len(anahtar) == 32
+    assert all(c in "0123456789abcdef" for c in anahtar)
+    assert anahtar != tuzsuz
+    assert ask_mod._make_cache_key(q, "gemini") == anahtar
+
+    monkeypatch.setenv("AUDIT_HASH_SECRET", "baska-anahtar")
+    get_settings.cache_clear()
+    assert ask_mod._make_cache_key(q, "gemini") != anahtar
+
+    monkeypatch.setenv("AUDIT_HASH_SECRET", "")
+    get_settings.cache_clear()
+    assert ask_mod._make_cache_key(q, "gemini") != tuzsuz
+
+
+def test_cache_hit_logu_sorgu_ve_tuzsuz_sha_icermez(monkeypatch, capsys):
+    monkeypatch.setenv("AUDIT_HASH_SECRET", SECRET)
+    get_settings.cache_clear()
+    ask_mod._response_cache.clear()
+
+    class FakeRetrieval:
+        def retrieve(self, query):
+            return []
+
+        def build_context(self, docs, max_chars=4000):
+            return "X Üniversitesi kampüsü şehrin merkezindedir."
+
+    class FakeLLM:
+        def __init__(self):
+            self.cagri = 0
+
+        def generate(self, query, context=None, history=None):
+            self.cagri += 1
+            return "X Üniversitesi kampüsü şehir merkezindedir."
+
+    llm = FakeLLM()
+    ask_svc = ask_mod.AskService(retrieval=FakeRetrieval(), llm=llm, recommendation=None)
+    q = Query(text=SORGU, top_k=12)
+    try:
+        assert ask_svc.execute(q).text
+        capsys.readouterr()  # ilk çağrının loglarını at
+        assert ask_svc.execute(q).text
+        assert llm.cagri == 1  # ikinci çağrı önbellekten geldi
+        cikti = capsys.readouterr()
+    finally:
+        ask_mod._response_cache.clear()
+    loglar = cikti.out + cikti.err
+    raw = f"{SORGU.strip()}|gemini|12"
+    beklenen = ask_mod._make_cache_key(q, "gemini")
+    tuzsuz_8 = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8]
+    assert "ask_cache_hit" in loglar
+    # Tam 8 hane: ardından hex gelmemeli (32 haneli anahtarın tamamı loglanmaz)
+    assert re.search(rf"cache_key={beklenen[:8]}(?![0-9a-f])", loglar)
+    assert beklenen not in loglar
+    assert tuzsuz_8 != beklenen[:8]
+    assert SORGU not in loglar
+    assert tuzsuz_8 not in loglar
+
+
+# --- Katman ayrımı: application → security (FastAPI) dolaylı importu yok -------
+
+
+def _importta_fastapi_yuklenir(modul: str) -> subprocess.CompletedProcess:
+    env = os.environ.copy()
+    src = str(Path(__file__).resolve().parents[1] / "src")
+    mevcut = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = src + (os.pathsep + mevcut if mevcut else "")
+    kod = f"import sys; import {modul}; print('fastapi' in sys.modules)"
+    return subprocess.run(
+        [sys.executable, "-c", kod], check=False, capture_output=True, text=True, env=env
+    )
+
+
+def test_katman_ayrimi_application_fastapi_yuklemez():
+    for modul in (
+        "unisense.application.services.account_deletion_service",
+        "unisense.application.services.ask_service",
+    ):
+        sonuc = _importta_fastapi_yuklenir(modul)
+        assert sonuc.returncode == 0, sonuc.stderr
+        assert sonuc.stdout.strip() == "False", modul
