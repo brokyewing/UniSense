@@ -63,16 +63,28 @@ describe('api authHeaders (tembel ./auth)', () => {
     expect(basliklar()['Authorization']).toBeUndefined()
   })
 
-  it('import("./auth") reddederse Authorization olmadan istek gider', async () => {
+  it('import("./auth") reddederse hata yutulur: import denenir, currentUser hiç okunmaz, istek Authorization olmadan gider', async () => {
+    // currentUser dolu + getIdToken çalışır durumda: fabrika patlamasaydı başlık kurulurdu.
+    getIdToken.mockResolvedValue('tok-123')
+    mockAuth.currentUser = { getIdToken }
+    const authDenemesi = vi.fn()
+
     vi.resetModules()
-    vi.doMock('./auth', () => { throw new Error('auth modülü yok') })
+    vi.doMock('./auth', () => {
+      authDenemesi()
+      throw new Error('auth modülü yok')
+    })
     try {
       const { apiFetch: apiFetch2 } = await import('./api')
       const fetch2 = vi.fn().mockImplementation(() => Promise.resolve(basariliYanit()))
       vi.stubGlobal('fetch', fetch2)
 
       await expect(apiFetch2('/api/v1/health')).resolves.toEqual({ ok: true })
+
+      expect(authDenemesi).toHaveBeenCalledTimes(1)
+      expect(fetch2).toHaveBeenCalledTimes(1)
       expect(fetch2.mock.calls[0][1].headers['Authorization']).toBeUndefined()
+      expect(getIdToken).not.toHaveBeenCalled()
     } finally {
       vi.doMock('./auth', () => ({ auth: mockAuth }))
       vi.resetModules()
