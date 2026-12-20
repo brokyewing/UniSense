@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -7,10 +7,12 @@ import {
 } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import PersonalAICoach, { type PersonalCoachMeta } from '../components/PersonalAICoach'
-import StreakBadge from '../components/StreakBadge'
 import { useAuth } from '../contexts/AuthContext'
 import { apiFetch } from '../lib/api'
 import { TERCIH_YILI } from '../lib/donem'
+
+// IE-043 — Firebase anasayfa kritik yolunda değil: StreakBadge yalnız koşul sağlanınca lazy iner.
+const StreakBadge = lazy(() => import('../components/StreakBadge'))
 
 // Yaklaşan sınavlar widget'ı — /takvim'den ilk 3 etkinlik
 function UpcomingExams() {
@@ -347,7 +349,9 @@ export default function Home() {
         {/* Günlük çalışma serisi — yalnızca girişli veya geçmişi olan kullanıcıda göster */}
         {(user || hasLocalStreak) && (
           <section>
-            <StreakBadge />
+            <Suspense fallback={null}>
+              <StreakBadge />
+            </Suspense>
           </section>
         )}
 

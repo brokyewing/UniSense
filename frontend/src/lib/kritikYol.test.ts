@@ -53,3 +53,15 @@ describe('kritik yol: Firebase/auth statik import edilmez (IE-041)', () => {
     expect(statikKaynaklar(`import type { User } from 'firebase/auth'`)).toEqual([])
   })
 })
+
+describe('kritik yol: anasayfa Firebase statik import etmez (IE-043)', () => {
+  it('Home.tsx: StreakBadge/firestore-plan/firebase statik importu yok; StreakBadge lazy; kendi Suspense sınırı var', () => {
+    const src = oku('src/pages/Home.tsx')
+    const kaynaklar = statikKaynaklar(src)
+    const yasak = (k: string) =>
+      k === '../components/StreakBadge' || k.startsWith('firebase/') || k === '@/services/firestore-plan'
+    expect(kaynaklar.filter(yasak)).toEqual([])
+    expect(src).toMatch(dinamikAuth('../components/StreakBadge'))
+    expect(src).toContain('<Suspense')
+  })
+})
