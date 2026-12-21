@@ -1,7 +1,5 @@
 import { useState } from 'react'
 import { Trash2, Loader2, AlertCircle } from 'lucide-react'
-import { getAuthProvider } from '@/services/auth'
-import { hesabiSil, authHataMetni } from '@/services/hesapSilme'
 
 interface Props {
   user: any
@@ -27,7 +25,9 @@ export default function HesapSilmeKarti({ user, onDeletingChange, onDeleted, onS
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const isGoogle = getAuthProvider(user) === 'google'
+  // IE-045: auth.ts'e statik bağımlılık kurmamak için getAuthProvider mantığı (auth.ts:229-235) burada senkron uygulanır.
+  const providers = user?.providerData?.map((p: any) => p.providerId) || []
+  const isGoogle = providers.includes('google.com')
 
   async function handleDelete() {
     setError(null)
@@ -42,11 +42,13 @@ export default function HesapSilmeKarti({ user, onDeletingChange, onDeleted, onS
     setDeleting(true)
     onDeletingChange?.(true)
     try {
-      await hesabiSil(user, isGoogle ? undefined : password)
+      // IE-045: hesapSilme servisi yalnız dinamik import() ile yüklenir.
+      const m = await import('@/services/hesapSilme')
+      await m.hesabiSil(user, isGoogle ? undefined : password)
       onDeleted()
     } catch (e: any) {
       onDeletingChange?.(false)
-      const metin = authHataMetni(e)
+      const metin = await import('@/services/hesapSilme').then((m) => m.authHataMetni(e)).catch(() => 'Hesap silinemedi.')
       setError(metin)
       if (e?.kod === 'oturum') onSessionEnded?.(metin)
     } finally {

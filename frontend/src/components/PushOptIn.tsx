@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Bell, BellRing, Loader2, X } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { pushAvailable, enablePush, disablePush } from '@/services/firestore-push'
 import { track } from '../lib/analytics'
 
 const LS_ON = 'unisense_push_on'
@@ -16,7 +15,8 @@ export default function PushOptIn() {
 
   useEffect(() => {
     let live = true
-    pushAvailable().then((a) => { if (live) setAvail(a) })
+    // IE-045: firestore-push dinamik import; reddedilirse avail=false kalır (kart görünmez).
+    import('@/services/firestore-push').then((m) => m.pushAvailable()).then((a) => { if (live) setAvail(a) }).catch(() => {})
     if (typeof Notification !== 'undefined') {
       if (user?.uid && Notification.permission === 'granted' && localStorage.getItem(lsOnKey(user.uid))) setState('on')
       else if (Notification.permission === 'denied') setState('denied')
@@ -33,14 +33,16 @@ export default function PushOptIn() {
   async function ac() {
     setState('loading')
     try {
-      const r = await enablePush(user!.uid)
+      const m = await import('@/services/firestore-push')
+      const r = await m.enablePush(user!.uid)
       if (r.ok) { localStorage.setItem(lsOnKey(user!.uid), '1'); setState('on'); track('push_acildi') }
       else if (r.reason === 'denied') setState('denied')
       else setState('idle')
     } catch { setState('idle') }
   }
   async function kapat() {
-    await disablePush(user!.uid).catch(() => {})
+    // IE-045: import reddi de aynı .catch'e düşer; localStorage temizliği ve setState aynen devam eder.
+    await import('@/services/firestore-push').then((m) => m.disablePush(user!.uid)).catch(() => {})
     localStorage.removeItem(lsOnKey(user!.uid))
     setState('idle')
   }

@@ -13,10 +13,8 @@ import { useAuth } from '../contexts/AuthContext'
 import {
   useTercihList, useSessionMessages, useToast,
 } from '@/services/hooks'
-import {
-  createSession, addSessionMessage, updateSessionTitle,
-} from '@/services/firestore-push'
 import { api } from '@/services/api'
+// IE-045: firestore-push çağrıları yalnız dinamik import() ile yüklenir.
 import { executeCoachActions } from '../lib/aiActions'
 import { buildUnifiedUserContext } from '../lib/aiUserContext'
 import { safeHref } from '../lib/safeUrl'
@@ -437,7 +435,8 @@ export default function Search() {
     // Kullanıcı login + session yok → yeni session oluştur
     if (isAuthed && !sid) {
       try {
-        sid = await createSession(user!.uid, text)
+        const m = await import('@/services/firestore-push')
+        sid = await m.createSession(user!.uid, text)
         setActiveSessionId(sid)
       } catch (e: any) {
         console.warn('Session oluşturulamadı:', e)
@@ -446,7 +445,7 @@ export default function Search() {
 
     // Kullanıcı mesajını Firestore'a yaz (varsa)
     if (sid && user) {
-      await addSessionMessage(user.uid, sid, { role: 'user', text }).catch((e) => console.warn('Mesaj yazılamadı:', e))
+      await import('@/services/firestore-push').then((m) => m.addSessionMessage(user.uid, sid, { role: 'user', text })).catch((e) => console.warn('Mesaj yazılamadı:', e))
     } else {
       // Anonim kullanıcı: sadece local state
       setMessages((m) => [...m, { role: 'user', text }, { role: 'bot', loading: true }])
@@ -495,10 +494,11 @@ export default function Search() {
 
       if (sid && user) {
         try {
-          await addSessionMessage(user.uid, sid, { ...botMsg, text: String(botMsg.text).slice(0, 10000) })
+          const m = await import('@/services/firestore-push')
+          await m.addSessionMessage(user.uid, sid, { ...botMsg, text: String(botMsg.text).slice(0, 10000) })
           setMessages((m) => m.filter((x) => !x._temp))
           if (messages.length === 0) {
-            await updateSessionTitle(user.uid, sid, text).catch(() => {})
+            await m.updateSessionTitle(user.uid, sid, text).catch(() => {})
           }
         } catch {
           setMessages((m) => [
@@ -518,7 +518,8 @@ export default function Search() {
         : `⚠️ Sunucuya ulaşılamadı: ${e.message}\n\nBackend ayakta mı? (port 8002)`
       if (sid && user) {
         try {
-          await addSessionMessage(user.uid, sid, { role: 'bot', text: errorMsg, docs: [] })
+          const m = await import('@/services/firestore-push')
+          await m.addSessionMessage(user.uid, sid, { role: 'bot', text: errorMsg, docs: [] })
           setMessages((m) => m.filter((x) => !x._temp))
         } catch {
           setMessages((m) => [

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -18,9 +18,11 @@ import { TR_ILLER } from '../lib/iller'
 import { normPuanTuru, ilKanonik, trIcerir } from '../lib/trFormat'
 import { getGuestTercih, addGuestTercih, removeGuestTercih, markEngaged } from '../lib/guestTercih'
 import MiniTrend from '../components/MiniTrend'
-import { LgsRobot } from './LGS'
-import { TusRobot } from './TusDus'
 import { TERCIH_LIMITS, MAX_DGS_TERCIH, MAX_KPSS_TERCIH } from '@/services/constants'
+
+// IE-045: LGS/TUS robotları yalnız ilgili mod seçilince yüklenir (named export → default'a eşlenir).
+const LgsRobot = lazy(() => import('./LGS').then((m) => ({ default: m.LgsRobot })))
+const TusRobot = lazy(() => import('./TusDus').then((m) => ({ default: m.TusRobot })))
 
 // ===== Shared Components =====
 
@@ -520,8 +522,9 @@ export default function Recommend() {
         <div className="flex justify-center gap-2 flex-wrap">{['YKS', 'DGS', 'KPSS', 'TUS', 'LGS'].map(m => <button key={m} onClick={() => { userPickedMode.current = true; setMode(m) }} className={`px-5 py-2 rounded-xl text-sm font-semibold transition ${mode === m ? 'bg-gradient-to-br from-brand-500 to-accent-500 text-white shadow-lg' : 'glass glass-hover text-slate-300'}`}>{m}</button>)}</div>
         {mode === 'DGS' && <DgsOneriPanel user={user} profile={profile} />}
         {mode === 'KPSS' && <KpssOneriPanel user={user} profile={profile} />}
-        {mode === 'TUS' && <TusRobot />}
-        {mode === 'LGS' && <LgsRobot />}
+        {(mode === 'TUS' || mode === 'LGS') && (
+          <Suspense fallback={null}>{mode === 'TUS' ? <TusRobot /> : <LgsRobot />}</Suspense>
+        )}
         {mode === 'YKS' && (
           <>
             {pusulaState?.names?.length > 0 ? (

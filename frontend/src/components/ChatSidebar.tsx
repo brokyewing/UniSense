@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, MessageSquare, Trash2, Clock, X, LogIn } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { watchSessions, deleteSession } from '@/services/firestore-push'
 import { MAX_SESSIONS_PER_USER } from '@/services/constants'
 
 interface ChatSidebarProps {
@@ -40,12 +39,18 @@ export default function ChatSidebar({
       onSessionsCountChange?.(0)
       return
     }
-    const unsub = watchSessions(user.uid, (rows: Session[]) => {
-      const list = Array.isArray(rows) ? rows : []
-      setSessions(list)
-      onSessionsCountChange?.(list.length)
-    })
-    return unsub
+    // IE-045: firestore-push yalnız dinamik import() ile yüklenir; cleanup, modül gelmeden iptal edilirse abonelik hemen kapanır.
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('@/services/firestore-push').then((m) => {
+      if (iptal) return
+      unsub = m.watchSessions(user.uid, (rows: Session[]) => {
+        const list = Array.isArray(rows) ? rows : []
+        setSessions(list)
+        onSessionsCountChange?.(list.length)
+      })
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user, onSessionsCountChange])
 
   async function handleDelete(e: React.MouseEvent, sid: string) {
@@ -53,7 +58,8 @@ export default function ChatSidebar({
     if (!user) return
     if (!confirm('Bu sohbeti silmek istiyor musun?')) return
     try {
-      await deleteSession(user.uid, sid)
+      const m = await import('@/services/firestore-push')
+      await m.deleteSession(user.uid, sid)
       if (activeSessionId === sid) onNewChat()
     } catch (err) {
       console.warn('Sohbet silinemedi:', err)

@@ -1,13 +1,16 @@
+import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { ListTodo, LineChart, CalendarRange, BookMarked, NotebookPen, LayoutDashboard } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
-import PushOptIn from '../components/PushOptIn'
-import Konular from './Konular'
-import Deneme from './Deneme'
-import Planim from './Planim'
-import Ozetler from './Ozetler'
-import Notlar from './Notlar'
-import Pano from './Pano'
+
+// IE-045: alt sayfalar ve PushOptIn yalnız gerektiğinde yüklenen parçalar (default export).
+const PushOptIn = lazy(() => import('../components/PushOptIn'))
+const Konular = lazy(() => import('./Konular'))
+const Deneme = lazy(() => import('./Deneme'))
+const Planim = lazy(() => import('./Planim'))
+const Ozetler = lazy(() => import('./Ozetler'))
+const Notlar = lazy(() => import('./Notlar'))
+const Pano = lazy(() => import('./Pano'))
 
 // Çalışma merkezi: Konular + Deneme + Özetler tek "Çalışma" sekmesi altında (nav ferah).
 // Her biri kendi rotasını korur (/konular, /deneme, /ozetler) → SEO/prerender değişmez;
@@ -50,14 +53,16 @@ export default function Calisma({ tab = 'konular' }) {
             })}
           </div>
         </div>
-        <PushOptIn />
+        <Suspense fallback={null}><PushOptIn /></Suspense>
       </div>
-      {active === 'konular' && <Konular embedded />}
-      {active === 'deneme' && <Deneme embedded />}
-      {active === 'planim' && <Planim embedded />}
-      {active === 'ozetler' && <Ozetler embedded />}
-      {active === 'notlar' && <Notlar embedded />}
-      {active === 'pano' && <Pano embedded />}
+      <Suspense fallback={null}>
+        {active === 'konular' && <Konular embedded />}
+        {active === 'deneme' && <Deneme embedded />}
+        {active === 'planim' && <Planim embedded />}
+        {active === 'ozetler' && <Ozetler embedded />}
+        {active === 'notlar' && <Notlar embedded />}
+        {active === 'pano' && <Pano embedded />}
+      </Suspense>
     </>
   )
 }

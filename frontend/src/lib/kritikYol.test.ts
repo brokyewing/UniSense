@@ -78,3 +78,41 @@ describe('kritik yol: anasayfa Firebase statik import etmez (IE-043)', () => {
     expect(src).toContain('<Suspense')
   })
 })
+
+describe('sayfa parçaları: bileşenler/sayfalar Firestore statik import etmez (IE-045)', () => {
+  it('ChatSidebar/PushOptIn/Search/HesapSilmeKarti/Recommend/Calisma: statik firestore/auth/hesapSilme yok; dinamik import ve lazy sınırları var', () => {
+    // ChatSidebar, PushOptIn, Search: firestore-push yalnız dinamik import()
+    for (const yol of ['src/components/ChatSidebar.tsx', 'src/components/PushOptIn.tsx', 'src/pages/Search.tsx']) {
+      const src = oku(yol)
+      const yasak = (k: string) => k === '@/services/firestore-push' || k.startsWith('firebase/')
+      expect(statikKaynaklar(src).filter(yasak), yol).toEqual([])
+      expect(src, yol).toMatch(dinamikAuth('@/services/firestore-push'))
+    }
+
+    // HesapSilmeKarti: auth ve hesapSilme statik değil; getAuthProvider yerine yerel isGoogle hesabı
+    const hesap = oku('src/components/HesapSilmeKarti.tsx')
+    const hesapYasak = (k: string) =>
+      k === '@/services/auth' || k === '@/services/hesapSilme' || k.startsWith('firebase/')
+    expect(statikKaynaklar(hesap).filter(hesapYasak)).toEqual([])
+    expect(hesap).toMatch(dinamikAuth('@/services/hesapSilme'))
+    expect(hesap).not.toMatch(/getAuthProvider\s*\(/)
+
+    // Recommend: LGS/TusDus lazy + kendi Suspense sınırı
+    const recommend = oku('src/pages/Recommend.tsx')
+    expect(statikKaynaklar(recommend).filter((k) => k === './LGS' || k === './TusDus')).toEqual([])
+    expect(recommend).toContain('lazy(')
+    expect(recommend).toMatch(dinamikAuth('./LGS'))
+    expect(recommend).toMatch(dinamikAuth('./TusDus'))
+    expect(recommend).toContain('<Suspense')
+
+    // Calisma: alt sayfalar ve PushOptIn lazy + Suspense sınırı
+    const calisma = oku('src/pages/Calisma.tsx')
+    const calismaModuller = ['./Konular', './Deneme', './Planim', './Ozetler', './Notlar', './Pano', '../components/PushOptIn']
+    expect(statikKaynaklar(calisma).filter((k) => calismaModuller.includes(k))).toEqual([])
+    for (const modul of calismaModuller) {
+      expect(calisma, modul).toMatch(dinamikAuth(modul))
+    }
+    expect(calisma).toContain('lazy(')
+    expect(calisma).toContain('<Suspense')
+  })
+})

@@ -796,7 +796,14 @@ export function useEmailReminders() {
     if (!user) return
     const v = !emailOn
     setEmailOn(v)
-    const m = await import('./firestore-push')
+    // IE-045: import reddinde de eski değere dön (aşağıdaki .catch ile aynı davranış).
+    let m
+    try {
+      m = await import('./firestore-push')
+    } catch {
+      setEmailOn(!v)
+      return
+    }
     await m.setEmailReminders(user.uid, v).catch(() => setEmailOn(!v))
   }, [user, emailOn])
 
