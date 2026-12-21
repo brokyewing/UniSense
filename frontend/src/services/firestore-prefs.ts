@@ -4,6 +4,7 @@
  */
 import { FIRESTORE_COLLECTIONS, TERCIH_LIMITS } from './constants'
 import { db, query, orderBy, limit as fbLimit, onSnapshot, collection, doc, writeBatch, setDoc, serverTimestamp, deleteDoc, updateDoc } from './firestore-core'
+import { lgsTercihKey } from '../lib/lgsTercihKey'
 
 // === Jeneric Tercih Helpers ===
 
@@ -173,12 +174,8 @@ export const reorderUzmanlikTercih = (uid: string, sinav: string, orderedItems: 
 
 export const MAX_LGS_TERCIH = 25
 
-export function lgsTercihKey(lise: any): string {
-  const raw = `${lise.okul || ''}-${lise.ilce || ''}-${lise.dil || ''}-${lise.yuzdelik ?? ''}`
-  return raw.replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase()
-    .replace(/[çğıöşü]/g, (c: string) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[c] || c))
-    .replace(/[^a-z0-9.]+/g, '-').replace(/^-|-$/g, '').slice(0, 200) || 'lise'
-}
+// IE-046: lgsTercihKey lib/lgsTercihKey.ts'e taşındı (tek kaynak); eski export adı korunur.
+export { lgsTercihKey }
 
 export function watchLgsTercih(uid: string, callback: (items: any[]) => void): () => void {
   return _watchTercih(uid, 'lgs_tercih', TERCIH_LIMITS.LGS, callback)

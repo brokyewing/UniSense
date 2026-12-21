@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -6,15 +6,16 @@ import {
   Save, AlertCircle, Eye, EyeOff,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { getAuthProvider } from '@/services/auth'
-import { authHataMetni } from '@/services/hesapSilme'
-import HesapSilmeKarti from '../components/HesapSilmeKarti'
+// IE-046: getAuthProvider saf lib'de; hesapSilme yalnız dinamik import(); HesapSilmeKarti lazy sınırı.
+import { getAuthProvider } from '../lib/authProvider'
 import { PRESET_AVATARS } from '@/services/constants'
 import { useUserProfile, useIstatistik } from '@/services/hooks'
-import { getIstatistik } from '@/services/firestore-plan'
 import { hesaplaXP, seviyeBilgi, kazanilanRozetler } from '../lib/oyun'
 import { normIlAdi } from '../lib/trFormat'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
+
+// IE-046: HesapSilmeKarti yalnız gerektiğinde yüklenir (sayfa parçası firebase/hesapSilme çekmez).
+const HesapSilmeKarti = lazy(() => import('../components/HesapSilmeKarti'))
 
 const SCORE_TYPES = [
   { v: 'SAY', label: 'Sayısal', color: 'from-blue-500 to-cyan-400' },
@@ -362,7 +363,9 @@ function AccountTab({
       </button>
 
       {/* Tehlike Bölgesi — Hesap Silme (Profil ve /hesap-silme ortak bileşen) */}
-      <HesapSilmeKarti user={user} onDeletingChange={onDeletingChange} onDeleted={onAccountDeleted} onSessionEnded={onSessionEnded} />
+      <Suspense fallback={null}>
+        <HesapSilmeKarti user={user} onDeletingChange={onDeletingChange} onDeleted={onAccountDeleted} onSessionEnded={onSessionEnded} />
+      </Suspense>
     </motion.div>
   )
 }
@@ -425,7 +428,8 @@ function PasswordTab({ user }: any) {
       setPw('')
       setPwc('')
     } catch (e: any) {
-      setMsg({ type: 'error', text: authHataMetni(e) })
+      const metin = await import('@/services/hesapSilme').then((m) => m.authHataMetni(e)).catch(() => 'Bir hata oluştu')
+      setMsg({ type: 'error', text: metin })
     } finally {
       setSaving(false)
     }

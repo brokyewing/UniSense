@@ -5,7 +5,7 @@ import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { useAuth } from '../contexts/AuthContext'
 import { useNotlar } from '@/services/hooks'
-import { recordActivity } from '@/services/firestore-plan'
+// IE-046: firestore-plan yalnız dinamik import() ile yüklenir.
 import { tasimaGerekli, damgala } from '../lib/bulutTasima'
 
 const LS = 'unisense_notlar'
@@ -85,7 +85,7 @@ export default function Notlar({ embedded = false }) {
     try {
       if (user) await import('@/services/firestore-study').then(m => m.addNot(user.uid, n))
       else { const a = [{ ...n, id: 'l' + Date.now(), createdAt: Date.now() }, ...notlar]; saveLocal(a); setNotlar(a) }
-      recordActivity(user?.uid ?? null).catch(() => {})
+      import('@/services/firestore-plan').then((m) => m.recordActivity(user?.uid ?? null)).catch(() => {})
       setMetin('')
       flash('✓ Not eklendi')
     } catch (e: any) { flash(e.message) } finally { setSaving(false) }

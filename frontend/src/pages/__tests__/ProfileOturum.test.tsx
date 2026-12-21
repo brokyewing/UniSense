@@ -54,7 +54,8 @@ describe('Profile — 401 oturum sonrası', () => {
     })
     renderProfile()
 
-    fireEvent.click(screen.getByRole('button', { name: /Hesabımı Sil/ }))
+    // IE-046: HesapSilmeKarti lazy yüklenir; ilk boyamada Suspense fallback görünür.
+    fireEvent.click(await screen.findByRole('button', { name: /Hesabımı Sil/ }))
     fireEvent.change(screen.getByPlaceholderText('Mevcut şifren'), { target: { value: 'gizli' } })
     fireEvent.click(screen.getByRole('button', { name: /Kalıcı Olarak Sil/ }))
 

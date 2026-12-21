@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Trash2, Loader2, AlertCircle } from 'lucide-react'
+import { getAuthProvider } from '../lib/authProvider'
 
 interface Props {
   user: any
@@ -25,9 +26,8 @@ export default function HesapSilmeKarti({ user, onDeletingChange, onDeleted, onS
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // IE-045: auth.ts'e statik bağımlılık kurmamak için getAuthProvider mantığı (auth.ts:229-235) burada senkron uygulanır.
-  const providers = user?.providerData?.map((p: any) => p.providerId) || []
-  const isGoogle = providers.includes('google.com')
+  // IE-046: getAuthProvider saf lib/authProvider.ts'te (tek kaynak); auth.ts'e statik bağımlılık yok.
+  const isGoogle = getAuthProvider(user) === 'google'
 
   async function handleDelete() {
     setError(null)

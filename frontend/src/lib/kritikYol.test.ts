@@ -89,13 +89,13 @@ describe('sayfa parçaları: bileşenler/sayfalar Firestore statik import etmez 
       expect(src, yol).toMatch(dinamikAuth('@/services/firestore-push'))
     }
 
-    // HesapSilmeKarti: auth ve hesapSilme statik değil; getAuthProvider yerine yerel isGoogle hesabı
+    // HesapSilmeKarti: auth ve hesapSilme statik değil; getAuthProvider saf lib/authProvider'dan (IE-046)
     const hesap = oku('src/components/HesapSilmeKarti.tsx')
     const hesapYasak = (k: string) =>
       k === '@/services/auth' || k === '@/services/hesapSilme' || k.startsWith('firebase/')
     expect(statikKaynaklar(hesap).filter(hesapYasak)).toEqual([])
+    expect(statikKaynaklar(hesap)).toContain('../lib/authProvider')
     expect(hesap).toMatch(dinamikAuth('@/services/hesapSilme'))
-    expect(hesap).not.toMatch(/getAuthProvider\s*\(/)
 
     // Recommend: LGS/TusDus lazy + kendi Suspense sınırı
     const recommend = oku('src/pages/Recommend.tsx')
@@ -114,5 +114,55 @@ describe('sayfa parçaları: bileşenler/sayfalar Firestore statik import etmez 
     }
     expect(calisma).toContain('lazy(')
     expect(calisma).toContain('<Suspense')
+  })
+})
+
+describe('sayfa parçaları: kalan sayfalar Firestore/auth statik import etmez (IE-046)', () => {
+  it('TercihList/Siralama/Profile/LGS/TusDus/Deneme/Notlar/Pano: statik firestore/auth yok; dinamik import() var; saf yardımcılar lib\'de', () => {
+    // TercihList: prefs ve core yalnız dinamik import() (import type { User } from 'firebase/auth' muaf)
+    const tercih = oku('src/pages/TercihList.tsx')
+    const tercihYasak = (k: string) =>
+      k === '@/services/firestore-prefs' || k === '@/services/firestore-core' || k.startsWith('firebase/')
+    expect(statikKaynaklar(tercih).filter(tercihYasak)).toEqual([])
+    expect(tercih).toMatch(dinamikAuth('@/services/firestore-prefs'))
+    expect(tercih).toMatch(dinamikAuth('@/services/firestore-core'))
+
+    // Siralama: firestore-plan yalnız dinamik import()
+    const siralama = oku('src/pages/Siralama.tsx')
+    expect(statikKaynaklar(siralama).filter((k) => k === '@/services/firestore-plan' || k.startsWith('firebase/'))).toEqual([])
+    expect(siralama).toMatch(dinamikAuth('@/services/firestore-plan'))
+
+    // Profile: auth/hesapSilme/firestore-plan/HesapSilmeKarti statik yok; HesapSilmeKarti lazy + Suspense
+    const profile = oku('src/pages/Profile.tsx')
+    const profileYasak = (k: string) =>
+      k === '@/services/auth' || k === '@/services/hesapSilme' || k === '@/services/firestore-plan' ||
+      k === '../components/HesapSilmeKarti' || k.startsWith('firebase/')
+    expect(statikKaynaklar(profile).filter(profileYasak)).toEqual([])
+    expect(profile).toContain('lazy(')
+    expect(profile).toContain('<Suspense')
+    expect(profile).toMatch(dinamikAuth('../components/HesapSilmeKarti'))
+    expect(profile).toMatch(dinamikAuth('@/services/hesapSilme'))
+    expect(statikKaynaklar(profile)).toContain('../lib/authProvider')
+
+    // LGS / TusDus: prefs yalnız dinamik; LGS lgsTercihKey saf lib'den
+    for (const yol of ['src/pages/LGS.tsx', 'src/pages/TusDus.tsx']) {
+      const src = oku(yol)
+      expect(statikKaynaklar(src).filter((k) => k === '@/services/firestore-prefs' || k.startsWith('firebase/')), yol).toEqual([])
+      expect(src, yol).toMatch(dinamikAuth('@/services/firestore-prefs'))
+    }
+    expect(statikKaynaklar(oku('src/pages/LGS.tsx'))).toContain('../lib/lgsTercihKey')
+
+    // Deneme / Notlar / Pano: firestore-plan yalnız dinamik import()
+    for (const yol of ['src/pages/Deneme.tsx', 'src/pages/Notlar.tsx', 'src/pages/Pano.tsx']) {
+      const src = oku(yol)
+      expect(statikKaynaklar(src).filter((k) => k === '@/services/firestore-plan' || k.startsWith('firebase/')), yol).toEqual([])
+      expect(src, yol).toMatch(dinamikAuth('@/services/firestore-plan'))
+    }
+
+    // Saf yardımcılar: firebase/firestore importu yok
+    for (const yol of ['src/lib/lgsTercihKey.ts', 'src/lib/authProvider.ts']) {
+      const kaynaklar = statikKaynaklar(oku(yol))
+      expect(kaynaklar.filter((k) => k.startsWith('firebase/') || k.includes('firestore')), yol).toEqual([])
+    }
   })
 })

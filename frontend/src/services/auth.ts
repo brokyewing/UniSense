@@ -33,6 +33,7 @@ import {
   serverTimestamp,
 } from './firestore-core'
 import { ensureUserDoc } from './firestore-user'
+import { getAuthProvider } from '../lib/authProvider'
 
 let auth: Auth | null = null
 let googleProvider: GoogleAuthProvider | null = null
@@ -226,10 +227,5 @@ export async function changePassword(currentPassword: string, newPassword: strin
   await updatePassword(user, newPassword)
 }
 
-export function getAuthProvider(user: User | null): string | null {
-  if (!user) return null
-  const providers = user.providerData?.map((p) => p.providerId) || []
-  if (providers.includes('google.com')) return 'google'
-  if (providers.includes('password')) return 'email'
-  return providers[0] || 'unknown'
-}
+// IE-046: getAuthProvider lib/authProvider.ts'e taşındı (tek kaynak); eski export adı korunur.
+export { getAuthProvider }

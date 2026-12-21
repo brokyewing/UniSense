@@ -7,7 +7,8 @@ import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useUserProfile } from '@/services/hooks'
-import { watchLgsTercih, addToLgsTercih, removeFromLgsTercih, lgsTercihKey } from '@/services/firestore-prefs'
+// IE-046: lgsTercihKey saf lib'de; firestore-prefs yalnız dinamik import() ile yüklenir.
+import { lgsTercihKey } from '../lib/lgsTercihKey'
 import { MAX_LGS_TERCIH } from '@/services/constants'
 import { TERCIH_YILI } from '../lib/donem'
 import { trTitleCase } from '../lib/trFormat'
@@ -194,21 +195,28 @@ export function LgsRobot({ initialIl }: { initialIl?: string } = {}) {
       setTercihCount(0)
       return
     }
-    return watchLgsTercih(user.uid, (items) => {
-      const keys = new Set<string>()
-      const docMap = new Map<string, string>()
-      for (const item of items) {
-        const docId = String(item.id)
-        const key = lgsTercihKey(item)
-        keys.add(docId)
-        keys.add(key)
-        docMap.set(docId, docId)
-        docMap.set(key, docId)
-      }
-      setTercihIds(keys)
-      setTercihDocMap(docMap)
-      setTercihCount(items.length)
-    })
+    // IE-046: firestore-prefs yalnız dinamik import() ile yüklenir.
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('@/services/firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchLgsTercih(user.uid, (items) => {
+        const keys = new Set<string>()
+        const docMap = new Map<string, string>()
+        for (const item of items) {
+          const docId = String(item.id)
+          const key = lgsTercihKey(item)
+          keys.add(docId)
+          keys.add(key)
+          docMap.set(docId, docId)
+          docMap.set(key, docId)
+        }
+        setTercihIds(keys)
+        setTercihDocMap(docMap)
+        setTercihCount(items.length)
+      })
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   function flash(msg: any) { setToast(msg); setTimeout(() => setToast(''), 2500) }
@@ -217,12 +225,13 @@ export function LgsRobot({ initialIl }: { initialIl?: string } = {}) {
     if (!user) { flash('Tercihe eklemek için giriş yap'); return }
     const key = lgsTercihKey(lise)
     try {
+      const m = await import('@/services/firestore-prefs')
       if (tercihIds.has(key)) {
-        await removeFromLgsTercih(user.uid, tercihDocMap.get(key) || key)
+        await m.removeFromLgsTercih(user.uid, tercihDocMap.get(key) || key)
       } else {
         if (tercihCount >= MAX_LGS_TERCIH) { flash(`Liste dolu (en fazla ${MAX_LGS_TERCIH} lise)`); return }
         // order = Date.now(): size+1 silme sonrası çakışıyor; reorder 1..n normalleştirir
-        await addToLgsTercih(user.uid, lise, Date.now())
+        await m.addToLgsTercih(user.uid, lise, Date.now())
         flash('✓ Tercih listene eklendi — Tercihlerim sayfasında')
       }
     } catch (e: any) { flash(e.message) }
@@ -508,32 +517,40 @@ export default function LGS() {
       setTercihCount(0)
       return
     }
-    return watchLgsTercih(user.uid, (items) => {
-      const keys = new Set<string>()
-      const docMap = new Map<string, string>()
-      for (const item of items) {
-        const docId = String(item.id)
-        const key = lgsTercihKey(item)
-        keys.add(docId)
-        keys.add(key)
-        docMap.set(docId, docId)
-        docMap.set(key, docId)
-      }
-      setTercihIds(keys)
-      setTercihDocMap(docMap)
-      setTercihCount(items.length)
-    })
+    // IE-046: firestore-prefs yalnız dinamik import() ile yüklenir.
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('@/services/firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchLgsTercih(user.uid, (items) => {
+        const keys = new Set<string>()
+        const docMap = new Map<string, string>()
+        for (const item of items) {
+          const docId = String(item.id)
+          const key = lgsTercihKey(item)
+          keys.add(docId)
+          keys.add(key)
+          docMap.set(docId, docId)
+          docMap.set(key, docId)
+        }
+        setTercihIds(keys)
+        setTercihDocMap(docMap)
+        setTercihCount(items.length)
+      })
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [ilSlug, user])
 
   async function toggleCityTercih(lise: any) {
     if (!user) { setCityToast('Tercihe eklemek için giriş yap'); setTimeout(() => setCityToast(''), 2400); return }
     const key = lgsTercihKey(lise)
     try {
+      const m = await import('@/services/firestore-prefs')
       if (tercihIds.has(key)) {
-        await removeFromLgsTercih(user.uid, tercihDocMap.get(key) || key)
+        await m.removeFromLgsTercih(user.uid, tercihDocMap.get(key) || key)
       } else {
         if (tercihCount >= MAX_LGS_TERCIH) { setCityToast(`Liste dolu (en fazla ${MAX_LGS_TERCIH} lise)`); setTimeout(() => setCityToast(''), 2400); return }
-        await addToLgsTercih(user.uid, lise, Date.now())
+        await m.addToLgsTercih(user.uid, lise, Date.now())
         setCityToast('✓ Tercih listene eklendi')
         setTimeout(() => setCityToast(''), 2400)
       }

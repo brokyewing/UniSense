@@ -30,28 +30,13 @@ import { useAuth } from '../contexts/AuthContext'
 import {
   addGuestTercih, getGuestTercih, setGuestTercih, removeGuestTercih, clearGuestTercih,
 } from '../lib/guestTercih'
+// IE-046: firestore-prefs ve firestore-core yalnız dinamik import() ile yüklenir; MAX_* sabitleri saf constants'tan.
 import {
-  watchTercihList,
-  addToTercih,
-  removeFromTercih,
-  reorderTercihList,
-  backfillTercihList,
-  updateTercihNote,
-  watchKpssTercih,
-  removeFromKpssTercih,
   MAX_KPSS_TERCIH,
-  watchDgsTercih,
-  removeFromDgsTercih,
   MAX_DGS_TERCIH,
-  watchUzmanlikTercih,
-  removeFromUzmanlikTercih,
   MAX_TUS_TERCIH,
-  watchLgsTercih,
-  removeFromLgsTercih,
   MAX_LGS_TERCIH,
-  reorderSubcollection,
-} from '@/services/firestore-prefs'
-import { getUserProfile } from '@/services/firestore-core'
+} from '@/services/constants'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import { apiFetch } from '../lib/api'
 import { yksLevel, dgsLevel, kpssLevel, YKS_SAFE_RATIO } from '../lib/riskLevels'
@@ -753,11 +738,18 @@ function KpssTercihPanel({ user, profile }: { user: User; profile: UserProfileDa
   )
 
   useEffect(() => {
-    return watchKpssTercih(user.uid, (docs) => setItems(docs as KpssItem[]))
+    // IE-046: firestore-prefs yalnız dinamik import() ile yüklenir.
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('@/services/firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchKpssTercih(user.uid, (docs) => setItems(docs as KpssItem[]))
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   async function remove(code: string) {
-    try { await removeFromKpssTercih(user.uid, code) } catch { /* noop */ }
+    try { await (await import('@/services/firestore-prefs')).removeFromKpssTercih(user.uid, code) } catch { /* noop */ }
   }
 
   function copyAll() {
@@ -784,7 +776,7 @@ function KpssTercihPanel({ user, profile }: { user: User; profile: UserProfileDa
     if (oldI < 0 || newI < 0) return
     const next = arrayMove(items, oldI, newI)
     setItems(next)
-    try { await reorderSubcollection(user.uid, 'kpss_tercih', next.map((x) => x.kadro_kodu)) } catch { /* noop */ }
+    try { await (await import('@/services/firestore-prefs')).reorderSubcollection(user.uid, 'kpss_tercih', next.map((x) => x.kadro_kodu)) } catch { /* noop */ }
   }
 
   return (
@@ -887,7 +879,14 @@ function DgsTercihPanel({ user, profile }: { user: User; profile: UserProfileDat
   )
 
   useEffect(() => {
-    return watchDgsTercih(user.uid, (docs) => setItems(docs as DgsItem[]))
+    // IE-046: firestore-prefs yalnız dinamik import() ile yüklenir.
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('@/services/firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchDgsTercih(user.uid, (docs) => setItems(docs as DgsItem[]))
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   function copyAll() {
@@ -913,7 +912,7 @@ function DgsTercihPanel({ user, profile }: { user: User; profile: UserProfileDat
     if (oldI < 0 || newI < 0) return
     const next = arrayMove(items, oldI, newI)
     setItems(next)
-    try { await reorderSubcollection(user.uid, 'dgs_tercih', next.map((x) => x.department_code)) } catch { /* noop */ }
+    try { await (await import('@/services/firestore-prefs')).reorderSubcollection(user.uid, 'dgs_tercih', next.map((x) => x.department_code)) } catch { /* noop */ }
   }
 
   return (
@@ -975,7 +974,7 @@ function DgsTercihPanel({ user, profile }: { user: User; profile: UserProfileDat
                           <span>Kontenjan: {p.kontenjan ?? '?'}</span>
                         </div>
                       </div>
-                      <button onClick={() => void removeFromDgsTercih(user.uid, p.department_code).catch(() => {})}
+                      <button onClick={() => void import('@/services/firestore-prefs').then((m) => m.removeFromDgsTercih(user.uid, p.department_code)).catch(() => {})}
                         className="text-slate-500 hover:text-rose-400 text-xs shrink-0">
                         Kaldır
                       </button>
@@ -998,7 +997,14 @@ function UzmanlikTercihPanel({ user, sinav }: { user: User; sinav: 'TUS' | 'DUS'
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
   useEffect(() => {
-    return watchUzmanlikTercih(user.uid, sinav, (docs) => setItems(docs as UzmanlikItem[]))
+    // IE-046: firestore-prefs yalnız dinamik import() ile yüklenir.
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('@/services/firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchUzmanlikTercih(user.uid, sinav, (docs) => setItems(docs as UzmanlikItem[]))
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user, sinav])
 
   function copyAll() {
@@ -1024,7 +1030,7 @@ function UzmanlikTercihPanel({ user, sinav }: { user: User; sinav: 'TUS' | 'DUS'
     if (oldI < 0 || newI < 0) return
     const next = arrayMove(items, oldI, newI)
     setItems(next)
-    try { await reorderSubcollection(user.uid, sub, next.map((x) => x.kod)) } catch { /* noop */ }
+    try { await (await import('@/services/firestore-prefs')).reorderSubcollection(user.uid, sub, next.map((x) => x.kod)) } catch { /* noop */ }
   }
 
   return (
@@ -1075,7 +1081,7 @@ function UzmanlikTercihPanel({ user, sinav }: { user: User; sinav: 'TUS' | 'DUS'
                           {p.kontenjan_turu && p.kontenjan_turu !== 'Genel' && <span className="text-fuchsia-300">{p.kontenjan_turu}</span>}
                         </div>
                       </div>
-                      <button onClick={() => void removeFromUzmanlikTercih(user.uid, sinav, p.kod).catch(() => {})}
+                      <button onClick={() => void import('@/services/firestore-prefs').then((m) => m.removeFromUzmanlikTercih(user.uid, sinav, p.kod)).catch(() => {})}
                         className="text-slate-500 hover:text-rose-400 text-xs shrink-0">
                         Kaldır
                       </button>
@@ -1097,7 +1103,14 @@ function LgsTercihPanel({ user }: { user: User }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
   useEffect(() => {
-    return watchLgsTercih(user.uid, (docs) => setItems(docs as LgsItem[]))
+    // IE-046: firestore-prefs yalnız dinamik import() ile yüklenir.
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('@/services/firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchLgsTercih(user.uid, (docs) => setItems(docs as LgsItem[]))
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   function exportText() {
@@ -1118,7 +1131,7 @@ function LgsTercihPanel({ user }: { user: User }) {
     if (oldI < 0 || newI < 0) return
     const next = arrayMove(items, oldI, newI)
     setItems(next)
-    try { await reorderSubcollection(user.uid, 'lgs_tercih', next.map((x) => x.id)) } catch { /* noop */ }
+    try { await (await import('@/services/firestore-prefs')).reorderSubcollection(user.uid, 'lgs_tercih', next.map((x) => x.id)) } catch { /* noop */ }
   }
 
   return (
@@ -1163,7 +1176,7 @@ function LgsTercihPanel({ user }: { user: User }) {
                           <span>{l.dil}</span>
                         </div>
                       </div>
-                      <button onClick={() => void removeFromLgsTercih(user.uid, l.id).catch(() => {})}
+                      <button onClick={() => void import('@/services/firestore-prefs').then((m) => m.removeFromLgsTercih(user.uid, l.id)).catch(() => {})}
                         className="text-slate-500 hover:text-rose-400 text-xs shrink-0">
                         Kaldır
                       </button>
@@ -1210,20 +1223,27 @@ export default function TercihList() {
   useEffect(() => {
     if (!user) return
     let migrated = false
-    return watchTercihList(user.uid, async (docs) => {
-      if (!migrated && docs.length === 0) {
-        const draft = getGuestTercih()
-        if (draft.length > 0) {
-          migrated = true
-          for (let i = 0; i < draft.length; i++) {
-            await addToTercih(user.uid, draft[i], i + 1).catch(() => {})
+    // IE-046: firestore-prefs yalnız dinamik import() ile yüklenir.
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('@/services/firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchTercihList(user.uid, async (docs) => {
+        if (!migrated && docs.length === 0) {
+          const draft = getGuestTercih()
+          if (draft.length > 0) {
+            migrated = true
+            for (let i = 0; i < draft.length; i++) {
+              await m.addToTercih(user.uid, draft[i], i + 1).catch(() => {})
+            }
+            clearGuestTercih()
+            return
           }
-          clearGuestTercih()
-          return
         }
-      }
-      setItems(docs as TercihItem[])
-    })
+        setItems(docs as TercihItem[])
+      })
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   // Silinen öğeleri karşılaştırma seçiminden düşür
@@ -1236,7 +1256,8 @@ export default function TercihList() {
   useEffect(() => {
     if (!user) return
     let cancelled = false
-    getUserProfile(user.uid).then((p) => {
+    // IE-046: firestore-core yalnız dinamik import() ile yüklenir.
+    import('@/services/firestore-core').then((m) => m.getUserProfile(user.uid)).then((p) => {
       if (cancelled) return
       const prof = (p?.profile || null) as UserProfileData | null
       setProfile(prof)
@@ -1273,7 +1294,7 @@ export default function TercihList() {
         if (Object.keys(codeToData).length === 0) return
 
         try {
-          await backfillTercihList(user.uid, codeToData)
+          await (await import('@/services/firestore-prefs')).backfillTercihList(user.uid, codeToData)
         } catch (e) {
           console.warn('Backfill yazılamadı:', e)
         }
@@ -1325,7 +1346,7 @@ export default function TercihList() {
       return
     }
     try {
-      await removeFromTercih(user.uid, code)
+      await (await import('@/services/firestore-prefs')).removeFromTercih(user.uid, code)
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -1339,7 +1360,7 @@ export default function TercihList() {
       return
     }
     try {
-      await updateTercihNote(user.uid, code, note)
+      await (await import('@/services/firestore-prefs')).updateTercihNote(user.uid, code, note)
     } catch (e: unknown) {
       setError('Not kaydedilemedi: ' + (e instanceof Error ? e.message : String(e)))
     }
@@ -1353,7 +1374,7 @@ export default function TercihList() {
     setSaving(true)
     setError('')
     try {
-      await reorderTercihList(user.uid, newItems)
+      await (await import('@/services/firestore-prefs')).reorderTercihList(user.uid, newItems)
     } catch (e: unknown) {
       setError('Sıralama kaydedilemedi: ' + (e instanceof Error ? e.message : String(e)))
     } finally {
@@ -1465,7 +1486,7 @@ export default function TercihList() {
             quota: p.quota ?? null,
           }
           if (user) {
-            await addToTercih(user.uid, itemPayload, nextOrder++)
+            await (await import('@/services/firestore-prefs')).addToTercih(user.uid, itemPayload, nextOrder++)
           } else {
             const added = addGuestTercih(itemPayload)
             if (!added.ok) throw new Error(added.error || 'Liste dolu')

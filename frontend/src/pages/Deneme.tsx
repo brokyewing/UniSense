@@ -7,7 +7,7 @@ import { api } from '@/services/api'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useDenemeler, useSoruKayit, useKonuIlerleme } from '@/services/hooks'
-import { recordActivity } from '@/services/firestore-plan'
+// IE-046: firestore-plan yalnız dinamik import() ile yüklenir.
 import { track } from '../lib/analytics'
 import { konuLocal, eksikKonular, konuBloklari } from '../lib/konu'
 import {
@@ -161,7 +161,7 @@ export default function Deneme({ embedded = false }) {
     try {
       if (user) await import('@/services/firestore-study').then(m => m.addDeneme(user.uid, deneme))
       else { const a = [...denemeler, { ...deneme, id: 'l' + Date.now() }]; saveLocal(sinav, a); setDenemeler(a) }
-      recordActivity(user?.uid ?? null).catch(() => {})
+      import('@/services/firestore-plan').then((m) => m.recordActivity(user?.uid ?? null)).catch(() => {})
       track('deneme_kaydedildi', { sinav })
       setGirdi({}); setAd(''); setShowForm(false)
       flash('✓ Deneme kaydedildi')
@@ -192,7 +192,7 @@ export default function Deneme({ embedded = false }) {
     try {
       if (user) await import('@/services/firestore-study').then(m => m.addSoruKayit(user.uid, kayit))
       else { const a = [{ ...kayit, id: 'l' + Date.now(), createdAt: Date.now() }, ...soruKayit]; saveSoru(sinav, a); setSoruKayit(a) }
-      recordActivity(user?.uid ?? null).catch(() => {})
+      import('@/services/firestore-plan').then((m) => m.recordActivity(user?.uid ?? null)).catch(() => {})
       track('soru_kaydedildi', { sinav })
       setSoruF({ blokIdx: soruF.blokIdx, konu: '', cozulen: '', dogru: '' }); setShowSoru(false)
       flash('✓ Soru kaydı eklendi')

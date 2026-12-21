@@ -4,8 +4,8 @@ import { Trophy, Loader2, Sparkles, LogOut, Check, Pencil } from 'lucide-react'
 import BackgroundScene from '../components/three/LazyBackgroundScene'
 import Seo from '../components/Seo'
 import { useAuth } from '../contexts/AuthContext'
-import { getIstatistik, siralamaBenim, siralamaKaydet, siralamaCik, siralamaListe, siralamaSira } from '@/services/firestore-plan'
 import { hesaplaXP, seviyeBilgi } from '../lib/oyun'
+// IE-046: firestore-plan yalnız dinamik import() ile yüklenir (sayfa parçası firebase'i çekmez).
 
 const nf = (n: any) => (n || 0).toLocaleString('tr-TR')
 const madalya = (sira: any) => (sira === 1 ? '🥇' : sira === 2 ? '🥈' : sira === 3 ? '🥉' : null)
@@ -31,7 +31,8 @@ export default function Siralama() {
   }, [loading, isAuthed, nav])
 
   const yenile = useCallback(async (myXp: any) => {
-    const [top, sira] = await Promise.all([siralamaListe(100), siralamaSira(myXp)])
+    const m = await import('@/services/firestore-plan')
+    const [top, sira] = await Promise.all([m.siralamaListe(100), m.siralamaSira(myXp)])
     setListe(top)
     setSiram(sira)
   }, [])
@@ -41,10 +42,11 @@ export default function Siralama() {
     let iptal = false
     ;(async () => {
       setYukleniyor(true)
-      const stats = await getIstatistik(user.uid)
+      const m = await import('@/services/firestore-plan')
+      const stats = await m.getIstatistik(user.uid)
       const myXp = hesaplaXP(stats)
       const sv = seviyeBilgi(myXp)
-      const benim = await siralamaBenim(user.uid)
+      const benim = await m.siralamaBenim(user.uid)
       if (iptal) return
       setXp(myXp)
       setSeviye(sv.seviye)
@@ -53,7 +55,7 @@ export default function Siralama() {
         setAdInput(benim.ad)
         // Katıldıysa skorunu tazele (yalnız değiştiyse yaz — gereksiz yazımdan kaçın)
         if (benim.xp !== myXp || benim.seviye !== sv.seviye) {
-          siralamaKaydet(user.uid, benim.ad, sv.seviye, myXp).catch(() => {})
+          m.siralamaKaydet(user.uid, benim.ad, sv.seviye, myXp).catch(() => {})
         }
       } else {
         setAdInput((user.displayName || '').slice(0, 24))
@@ -68,7 +70,8 @@ export default function Siralama() {
     setHata('')
     setIslem(true)
     try {
-      const ad = await siralamaKaydet(user!.uid, adInput, seviye, xp)
+      const m = await import('@/services/firestore-plan')
+      const ad = await m.siralamaKaydet(user!.uid, adInput, seviye, xp)
       setBenimAd(ad)
       setDuzenle(false)
       await yenile(xp)
@@ -83,7 +86,7 @@ export default function Siralama() {
     if (!confirm('Sıralamadan ayrılmak istediğine emin misin? Takma adın ve skorun listeden kaldırılır.')) return
     setIslem(true)
     try {
-      await siralamaCik(user!.uid)
+      await (await import('@/services/firestore-plan')).siralamaCik(user!.uid)
       setBenimAd(null)
       setDuzenle(false)
       await yenile(xp)

@@ -6,7 +6,7 @@ import Seo from '../components/Seo'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import { useUserProfile } from '@/services/hooks'
-import { watchUzmanlikTercih, addToUzmanlikTercih, removeFromUzmanlikTercih } from '@/services/firestore-prefs'
+// IE-046: firestore-prefs yalnız dinamik import() ile yüklenir.
 import { MAX_TUS_TERCIH } from '@/services/constants'
 import { TERCIH_YILI } from '../lib/donem'
 
@@ -106,7 +106,14 @@ export function TusRobot() {
   // Aktif sınavın (TUS/DUS) tercih listesini canlı izle → kart butonları senkron
   useEffect(() => {
     if (!user) { setTercihIds(new Set()); return }
-    return watchUzmanlikTercih(user.uid, sinav, (items) => setTercihIds(new Set(items.map((i) => i.id))))
+    // IE-046: firestore-prefs yalnız dinamik import() ile yüklenir.
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('@/services/firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchUzmanlikTercih(user.uid, sinav, (items) => setTercihIds(new Set(items.map((i) => i.id))))
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user, sinav])
 
   function flash(msg: any) { setToast(msg); setTimeout(() => setToast(''), 2500) }
@@ -115,13 +122,14 @@ export function TusRobot() {
     if (!user) { flash('Tercihe eklemek için giriş yap'); return }
     const code = String(p.kod)
     try {
+      const m = await import('@/services/firestore-prefs')
       if (tercihIds.has(code)) {
-        await removeFromUzmanlikTercih(user.uid, sinav, code)
+        await m.removeFromUzmanlikTercih(user.uid, sinav, code)
       } else {
         if (tercihIds.size >= MAX_TUS_TERCIH) { flash(`Liste dolu (en fazla ${MAX_TUS_TERCIH})`); return }
         // order = Date.now(): size+1 silme sonrası çakışıyor (duplicate order →
         // yeni öğe listenin ortasına düşer); reorder zaten 1..n'e normalleştirir.
-        await addToUzmanlikTercih(user.uid, sinav, p, Date.now())
+        await m.addToUzmanlikTercih(user.uid, sinav, p, Date.now())
         flash(`✓ ${sinav} tercihine eklendi — Tercihlerim sayfasında`)
       }
     } catch (e: any) { flash(e.message) }

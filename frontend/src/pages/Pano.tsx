@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useIstatistik, useEmailReminders, useUserProfile } from '@/services/hooks'
 import { track } from '../lib/analytics'
 import { hesaplaXP, seviyeBilgi, ROZETLER, kazanilanRozetler, guestStats } from '../lib/oyun'
-import { sureEkle, recordActivity } from '@/services/firestore-plan'
+// IE-046: firestore-plan yalnız dinamik import() ile yüklenir.
 
 const ODAK = 25 * 60
 const MOLA = 5 * 60
@@ -63,9 +63,9 @@ export default function Pano({ embedded = false }) {
     setCalisiyor(false)
     if (mod === 'odak') {
       const dk = ODAK / 60
-      if (user) sureEkle(user.uid, dk, ders.trim()).catch(() => {})
+      if (user) import('@/services/firestore-plan').then((m) => m.sureEkle(user.uid, dk, ders.trim())).catch(() => {})
       else guestSureEkle(dk, ders.trim())
-      recordActivity(user?.uid ?? null).catch(() => {})
+      import('@/services/firestore-plan').then((m) => m.recordActivity(user?.uid ?? null)).catch(() => {})
       track('pomodoro_tamamlandi', { ders: ders.trim() || null })
       setToast('🎉 25 dk odak tamam! Kısa mola.')
       setTimeout(() => setToast(''), 2500)
