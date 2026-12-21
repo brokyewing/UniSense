@@ -54,6 +54,19 @@ describe('kritik yol: Firebase/auth statik import edilmez (IE-041)', () => {
   })
 })
 
+describe('sayfa parçaları: hooks.ts Firestore statik import etmez (IE-044)', () => {
+  it('hooks.ts: firestore-* ve firebase/* statik importu yok; modüller dinamik import() ile yüklenir', () => {
+    const src = oku('src/services/hooks.ts')
+    const kaynaklar = statikKaynaklar(src)
+    const yasak = (k: string) =>
+      /^(?:\.\/|@\/services\/)firestore-(?:prefs|study|plan|push|core)$/.test(k) || k.startsWith('firebase/')
+    expect(kaynaklar.filter(yasak)).toEqual([])
+    for (const modul of ['prefs', 'study', 'plan', 'push', 'core']) {
+      expect(src).toMatch(dinamikAuth(`./firestore-${modul}`))
+    }
+  })
+})
+
 describe('kritik yol: anasayfa Firebase statik import etmez (IE-043)', () => {
   it('Home.tsx: StreakBadge/firestore-plan/firebase statik importu yok; StreakBadge lazy; kendi Suspense sınırı var', () => {
     const src = oku('src/pages/Home.tsx')

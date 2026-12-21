@@ -4,25 +4,13 @@
  */
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import {
-  watchTercihList, watchDgsTercih, watchKpssTercih, watchLgsTercih, watchUzmanlikTercih,
-} from './firestore-prefs'
-import {
-  watchKonuIlerleme, setKonuIlerleme, watchDenemeler, addDeneme, watchSoruKayit, addSoruKayit, watchYanlislar, watchNotlar, watchKartlar,
-} from './firestore-study'
-import {
-  watchPlanGorevler,
-  getPlanConfig, setPlanConfig, updatePlanGorev, addPlanGorev, addPlanGorevler, removePlanGorev, getKonuChecked, getSoruList,
-} from './firestore-plan'
-import {
-  watchSessions, watchSessionMessages,
-  setEmailReminders,
-} from './firestore-push'
 import { track } from '../lib/analytics'
 import { tasimaGerekli, damgala } from '../lib/bulutTasima'
-import { getIstatistik, sureEkle as sureEklePlan, recordActivity as recordActivityPlan, guestStats, recordActivity } from './firestore-plan'
-import { watchSubcollection } from './firestore-core'
 import { FIRESTORE_COLLECTIONS, TERCIH_LIMITS } from './constants'
+
+// IE-044: Firestore modülleri statik import edilmez; her hook kendi effect/aksiyonu
+// içinde dinamik `import()` ile yükler. Böylece bu hook'ları kullanan sayfa chunk'larına
+// Firebase (firestore+auth+storage+messaging) bulaşmaz; Firebase yalnız girişli çağrıda yüklenir.
 
 function safeReadLS<T>(key: string, fallback: T): T {
   try {
@@ -52,9 +40,15 @@ export function useTercihList() {
 
   useEffect(() => {
     if (!user) { setTercihIds(new Set()); return }
-    return watchTercihList(user.uid, (items) =>
-      setTercihIds(new Set(items.map(i => String(i.department_code || i.id))))
-    )
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchTercihList(user.uid, (items) =>
+        setTercihIds(new Set(items.map(i => String(i.department_code || i.id))))
+      )
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   return { tercihIds, busyCode, setBusyCode }
@@ -67,9 +61,15 @@ export function useDgsTercih() {
 
   useEffect(() => {
     if (!user) { setTercihIds(new Set()); return }
-    return watchDgsTercih(user.uid, (items) =>
-      setTercihIds(new Set(items.map(i => String(i.department_code))))
-    )
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchDgsTercih(user.uid, (items) =>
+        setTercihIds(new Set(items.map(i => String(i.department_code))))
+      )
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   return { tercihIds, busyCode, setBusyCode }
@@ -82,9 +82,15 @@ export function useKpssTercih() {
 
   useEffect(() => {
     if (!user) { setTercihIds(new Set()); return }
-    return watchKpssTercih(user.uid, (items) =>
-      setTercihIds(new Set(items.map(i => String(i.kadro_kodu))))
-    )
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchKpssTercih(user.uid, (items) =>
+        setTercihIds(new Set(items.map(i => String(i.kadro_kodu))))
+      )
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   return { tercihIds, busyCode, setBusyCode }
@@ -96,9 +102,15 @@ export function useLgsTercih() {
 
   useEffect(() => {
     if (!user) { setTercihIds(new Set()); return }
-    return watchLgsTercih(user.uid, (items) =>
-      setTercihIds(new Set(items.map(i => String(i.okul || i.id))))
-    )
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchLgsTercih(user.uid, (items) =>
+        setTercihIds(new Set(items.map(i => String(i.okul || i.id))))
+      )
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   return { tercihIds }
@@ -110,9 +122,15 @@ export function useUzmanlikTercih(sinav: any) {
 
   useEffect(() => {
     if (!user) { setTercihIds(new Set()); return }
-    return watchUzmanlikTercih(user.uid, sinav, (items) =>
-      setTercihIds(new Set(items.map(i => String(i.kod || i.id))))
-    )
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-prefs').then((m) => {
+      if (iptal) return
+      unsub = m.watchUzmanlikTercih(user.uid, sinav, (items) =>
+        setTercihIds(new Set(items.map(i => String(i.kod || i.id))))
+      )
+    }).catch(() => {})
+    return () => { iptal = true; unsub?.() }
   }, [user, sinav])
 
   return { tercihIds }
@@ -164,27 +182,33 @@ export function useKonuIlerleme(sinav: any) {
     }
     if (!sinav) { setChecked({}); setLoading(false); return }
     setLoading(true)
-    return watchKonuIlerleme(user.uid, sinav, (data) => {
-      const cloudObj = data && typeof data === 'object' ? data : {}
-      const localObj = safeReadLS<Record<string, boolean>>(lsKey, {})
-      if (
-        VALID_KONU_EXAMS.has(sinav) &&
-        !migratedRef.current[lsKey] &&
-        tasimaGerekli(lsKey, Object.keys(cloudObj).length === 0, Object.keys(localObj).length > 0)
-      ) {
-        migratedRef.current[lsKey] = true
-        setChecked(localObj)
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-study').then((m) => {
+      if (iptal) return
+      unsub = m.watchKonuIlerleme(user.uid, sinav, (data) => {
+        const cloudObj = data && typeof data === 'object' ? data : {}
+        const localObj = safeReadLS<Record<string, boolean>>(lsKey, {})
+        if (
+          VALID_KONU_EXAMS.has(sinav) &&
+          !migratedRef.current[lsKey] &&
+          tasimaGerekli(lsKey, Object.keys(cloudObj).length === 0, Object.keys(localObj).length > 0)
+        ) {
+          migratedRef.current[lsKey] = true
+          setChecked(localObj)
+          setLoading(false)
+          m.setKonuIlerleme(user.uid, sinav, localObj)
+            .then(() => damgala(lsKey, user.uid))
+            .catch(() => { migratedRef.current[lsKey] = false })
+          return
+        }
+        setChecked(cloudObj)
+        safeWriteLS(lsKey, cloudObj)
+        damgala(lsKey, user.uid)
         setLoading(false)
-        setKonuIlerleme(user.uid, sinav, localObj)
-          .then(() => damgala(lsKey, user.uid))
-          .catch(() => { migratedRef.current[lsKey] = false })
-        return
-      }
-      setChecked(cloudObj)
-      safeWriteLS(lsKey, cloudObj)
-      damgala(lsKey, user.uid)
-      setLoading(false)
-    })
+      })
+    }).catch(() => { if (!iptal) setLoading(false) })
+    return () => { iptal = true; unsub?.() }
   }, [user, sinav])
 
   return { checked, loading, setChecked }
@@ -205,38 +229,44 @@ export function useDenemeler(sinav: any) {
     }
     if (!sinav) { setDenemeler([]); setLoading(false); return }
     setLoading(true)
-    return watchDenemeler(user.uid, sinav, (data) => {
-      const rows = Array.isArray(data) ? data : []
-      if (rows.length === 0 && tasimaGerekli(lsKey, true, safeReadLS<any[]>(lsKey, []).length > 0)) {
-        const localArr = safeReadLS<any[]>(lsKey, [])
-        setDenemeler(localArr)
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-study').then((m) => {
+      if (iptal) return
+      unsub = m.watchDenemeler(user.uid, sinav, (data) => {
+        const rows = Array.isArray(data) ? data : []
+        if (rows.length === 0 && tasimaGerekli(lsKey, true, safeReadLS<any[]>(lsKey, []).length > 0)) {
+          const localArr = safeReadLS<any[]>(lsKey, [])
+          setDenemeler(localArr)
+          setLoading(false)
+          void migrateArrayToCloud(
+            lsKey,
+            user.uid,
+            rows,
+            migratedRef,
+            50,
+            (d) => {
+              const { id: _id, createdAt: _ca, type: rawType, ...rest } = d || {}
+              const clean: Record<string, any> = {
+                ...rest,
+                sinav: String(d?.sinav || sinav).slice(0, 8),
+                tarih: String(d?.tarih || new Date().toISOString().slice(0, 10)).slice(0, 20),
+              }
+              if (rawType && String(rawType).trim()) clean.type = String(rawType).slice(0, 8)
+              if (clean.ad != null) clean.ad = String(clean.ad).slice(0, 120)
+              return clean
+            },
+            (uid, data) => m.addDeneme(uid, data),
+          )
+          return
+        }
+        setDenemeler(rows)
+        safeWriteLS(lsKey, rows)
+        damgala(lsKey, user.uid)
         setLoading(false)
-        void migrateArrayToCloud(
-          lsKey,
-          user.uid,
-          rows,
-          migratedRef,
-          50,
-          (d) => {
-            const { id: _id, createdAt: _ca, type: rawType, ...rest } = d || {}
-            const clean: Record<string, any> = {
-              ...rest,
-              sinav: String(d?.sinav || sinav).slice(0, 8),
-              tarih: String(d?.tarih || new Date().toISOString().slice(0, 10)).slice(0, 20),
-            }
-            if (rawType && String(rawType).trim()) clean.type = String(rawType).slice(0, 8)
-            if (clean.ad != null) clean.ad = String(clean.ad).slice(0, 120)
-            return clean
-          },
-          addDeneme,
-        )
-        return
-      }
-      setDenemeler(rows)
-      safeWriteLS(lsKey, rows)
-      damgala(lsKey, user.uid)
-      setLoading(false)
-    })
+      })
+    }).catch(() => { if (!iptal) setLoading(false) })
+    return () => { iptal = true; unsub?.() }
   }, [user, sinav])
 
   return { denemeler, loading, setDenemeler }
@@ -257,35 +287,41 @@ export function useSoruKayit(sinav: any) {
     }
     if (!sinav) { setKayitlar([]); setLoading(false); return }
     setLoading(true)
-    return watchSoruKayit(user.uid, sinav, (data) => {
-      const rows = Array.isArray(data) ? data : []
-      if (rows.length === 0 && tasimaGerekli(lsKey, true, safeReadLS<any[]>(lsKey, []).length > 0)) {
-        const localArr = safeReadLS<any[]>(lsKey, [])
-        setKayitlar(localArr)
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-study').then((m) => {
+      if (iptal) return
+      unsub = m.watchSoruKayit(user.uid, sinav, (data) => {
+        const rows = Array.isArray(data) ? data : []
+        if (rows.length === 0 && tasimaGerekli(lsKey, true, safeReadLS<any[]>(lsKey, []).length > 0)) {
+          const localArr = safeReadLS<any[]>(lsKey, [])
+          setKayitlar(localArr)
+          setLoading(false)
+          void migrateArrayToCloud(
+            lsKey,
+            user.uid,
+            rows,
+            migratedRef,
+            100,
+            (s) => ({
+              sinav: String(s?.sinav || sinav).slice(0, 8),
+              ders: String(s?.ders || 'Genel').slice(0, 60),
+              konu: String(s?.konu || 'Genel').slice(0, 120),
+              cozulen: Number(s?.cozulen) || 0,
+              dogru: Number(s?.dogru) || 0,
+              tarih: String(s?.tarih || new Date().toISOString().slice(0, 10)).slice(0, 20),
+            }),
+            (uid, data) => m.addSoruKayit(uid, data),
+          )
+          return
+        }
+        setKayitlar(rows)
+        safeWriteLS(lsKey, rows)
+        damgala(lsKey, user.uid)
         setLoading(false)
-        void migrateArrayToCloud(
-          lsKey,
-          user.uid,
-          rows,
-          migratedRef,
-          100,
-          (s) => ({
-            sinav: String(s?.sinav || sinav).slice(0, 8),
-            ders: String(s?.ders || 'Genel').slice(0, 60),
-            konu: String(s?.konu || 'Genel').slice(0, 120),
-            cozulen: Number(s?.cozulen) || 0,
-            dogru: Number(s?.dogru) || 0,
-            tarih: String(s?.tarih || new Date().toISOString().slice(0, 10)).slice(0, 20),
-          }),
-          addSoruKayit,
-        )
-        return
-      }
-      setKayitlar(rows)
-      safeWriteLS(lsKey, rows)
-      damgala(lsKey, user.uid)
-      setLoading(false)
-    })
+      })
+    }).catch(() => { if (!iptal) setLoading(false) })
+    return () => { iptal = true; unsub?.() }
   }, [user, sinav])
 
   return { kayitlar, loading, setKayitlar }
@@ -299,10 +335,16 @@ export function useYanlislar() {
   useEffect(() => {
     if (!user) { setYanlislar([]); setLoading(false); return }
     setLoading(true)
-    return watchYanlislar(user.uid, (data) => {
-      setYanlislar(data || [])
-      setLoading(false)
-    })
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-study').then((m) => {
+      if (iptal) return
+      unsub = m.watchYanlislar(user.uid, (data) => {
+        setYanlislar(data || [])
+        setLoading(false)
+      })
+    }).catch(() => { if (!iptal) setLoading(false) })
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   return { yanlislar, loading }
@@ -316,10 +358,16 @@ export function useNotlar() {
   useEffect(() => {
     if (!user) { setNotlar([]); setLoading(false); return }
     setLoading(true)
-    return watchNotlar(user.uid, (data) => {
-      setNotlar(data || [])
-      setLoading(false)
-    })
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-study').then((m) => {
+      if (iptal) return
+      unsub = m.watchNotlar(user.uid, (data) => {
+        setNotlar(data || [])
+        setLoading(false)
+      })
+    }).catch(() => { if (!iptal) setLoading(false) })
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   return { notlar, loading }
@@ -333,10 +381,16 @@ export function useKartlar() {
   useEffect(() => {
     if (!user) { setKartlar([]); setLoading(false); return }
     setLoading(true)
-    return watchKartlar(user.uid, (data) => {
-      setKartlar(data || [])
-      setLoading(false)
-    })
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-study').then((m) => {
+      if (iptal) return
+      unsub = m.watchKartlar(user.uid, (data) => {
+        setKartlar(data || [])
+        setLoading(false)
+      })
+    }).catch(() => { if (!iptal) setLoading(false) })
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   return { kartlar, loading }
@@ -359,30 +413,36 @@ export function usePlanGorevler(hafta: any) {
     }
     if (!hafta) { setGorevler([]); setLoading(false); return }
     setLoading(true)
-    return watchPlanGorevler(user.uid, hafta, (data) => {
-      if (data === null) {
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-plan').then((m) => {
+      if (iptal) return
+      unsub = m.watchPlanGorevler(user.uid, hafta, (data) => {
+        if (data === null) {
+          setLoading(false)
+          return
+        }
+        const rows = Array.isArray(data) ? data : []
+        const localTasks = safeReadLS<any[]>(lsKey, [])
+        if (
+          !migratedRef.current[lsKey] &&
+          tasimaGerekli(lsKey, rows.length === 0, Array.isArray(localTasks) && localTasks.length > 0)
+        ) {
+          migratedRef.current[lsKey] = true
+          setGorevler(localTasks)
+          setLoading(false)
+          m.addPlanGorevler(user.uid, localTasks.slice(0, 100))
+            .then(() => damgala(lsKey, user.uid))
+            .catch(() => { migratedRef.current[lsKey] = false })
+          return
+        }
+        setGorevler(rows)
+        safeWriteLS(lsKey, rows)
+        damgala(lsKey, user.uid)
         setLoading(false)
-        return
-      }
-      const rows = Array.isArray(data) ? data : []
-      const localTasks = safeReadLS<any[]>(lsKey, [])
-      if (
-        !migratedRef.current[lsKey] &&
-        tasimaGerekli(lsKey, rows.length === 0, Array.isArray(localTasks) && localTasks.length > 0)
-      ) {
-        migratedRef.current[lsKey] = true
-        setGorevler(localTasks)
-        setLoading(false)
-        addPlanGorevler(user.uid, localTasks.slice(0, 100))
-          .then(() => damgala(lsKey, user.uid))
-          .catch(() => { migratedRef.current[lsKey] = false })
-        return
-      }
-      setGorevler(rows)
-      safeWriteLS(lsKey, rows)
-      damgala(lsKey, user.uid)
-      setLoading(false)
-    })
+      })
+    }).catch(() => { if (!iptal) setLoading(false) })
+    return () => { iptal = true; unsub?.() }
   }, [user, hafta])
 
   return { gorevler, loading, setGorevler }
@@ -398,10 +458,16 @@ export function useSessions() {
   useEffect(() => {
     if (!user) { setSessions([]); setLoading(false); return }
     setLoading(true)
-    return watchSessions(user.uid, (data) => {
-      setSessions(data || [])
-      setLoading(false)
-    })
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-push').then((m) => {
+      if (iptal) return
+      unsub = m.watchSessions(user.uid, (data) => {
+        setSessions(data || [])
+        setLoading(false)
+      })
+    }).catch(() => { if (!iptal) setLoading(false) })
+    return () => { iptal = true; unsub?.() }
   }, [user])
 
   return { sessions, loading }
@@ -415,10 +481,16 @@ export function useSessionMessages(sessionId: any) {
   useEffect(() => {
     if (!user || !sessionId) { setMessages([]); setLoading(false); return }
     setLoading(true)
-    return watchSessionMessages(user.uid, sessionId, (data) => {
-      setMessages(data || [])
-      setLoading(false)
-    })
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-push').then((m) => {
+      if (iptal) return
+      unsub = m.watchSessionMessages(user.uid, sessionId, (data) => {
+        setMessages(data || [])
+        setLoading(false)
+      })
+    }).catch(() => { if (!iptal) setLoading(false) })
+    return () => { iptal = true; unsub?.() }
   }, [user, sessionId])
 
   return { messages, loading }
@@ -443,13 +515,18 @@ export function useSubcollection(subcollection: string, options: any = {}) {
     setLoading(true)
     setError(null)
 
-    const unsub = watchSubcollection(user.uid, subcollection, (items) => {
-      if (items === null) { setError(new Error('İzin hatası / offline')); setData(options.where ? [] : {}) }
-      else { setData(items); setError(null) }
-      setLoading(false)
-    }, options)
+    let iptal = false
+    let unsub: (() => void) | undefined
+    import('./firestore-core').then((m) => {
+      if (iptal) return
+      unsub = m.watchSubcollection(user.uid, subcollection, (items) => {
+        if (items === null) { setError(new Error('İzin hatası / offline')); setData(options.where ? [] : {}) }
+        else { setData(items); setError(null) }
+        setLoading(false)
+      }, options)
+    }).catch(() => { if (!iptal) setLoading(false) })
 
-    return () => { unsub(); setLoading(false) }
+    return () => { iptal = true; unsub?.(); setLoading(false) }
   }, [user, subcollection, JSON.stringify(options)])
 
   return { data, loading, error }
@@ -574,11 +651,12 @@ export function usePlanConfig() {
       setLoading(false)
       return
     }
-    let cancelled = false
+    let iptal = false
     setLoading(true)
-    getPlanConfig(user.uid)
-      .then((c) => {
-        if (cancelled) return
+    import('./firestore-plan').then((m) => {
+      if (iptal) return
+      return m.getPlanConfig(user.uid).then((c) => {
+        if (iptal) return
         if (c) {
           setConfig(c)
           safeWriteLS(lsKey, c)
@@ -588,7 +666,7 @@ export function usePlanConfig() {
           if (localCfg && tasimaGerekli(lsKey, true, Boolean(localCfg?.kuruldu))) {
             const { updatedAt: _u, ...cleanCfg } = localCfg
             setConfig(cleanCfg)
-            setPlanConfig(user.uid, cleanCfg)
+            m.setPlanConfig(user.uid, cleanCfg)
               .then(() => damgala(lsKey, user.uid))
               .catch(() => {})
           } else {
@@ -597,13 +675,13 @@ export function usePlanConfig() {
         }
         setLoading(false)
       })
-      .catch(() => {
-        if (!cancelled) {
-          setConfig(null)
-          setLoading(false)
-        }
-      })
-    return () => { cancelled = true }
+    }).catch(() => {
+      if (!iptal) {
+        setConfig(null)
+        setLoading(false)
+      }
+    })
+    return () => { iptal = true }
   }, [user])
 
   const updateConfig = useCallback(async (cfg: any) => {
@@ -614,7 +692,7 @@ export function usePlanConfig() {
       setConfig(next)
       return
     }
-    await setPlanConfig(user.uid, cfg)
+    await (await import('./firestore-plan')).setPlanConfig(user.uid, cfg)
     setConfig((prev: any) => {
       const next = { ...prev, ...cfg }
       safeWriteLS(lsKey, next)
@@ -636,8 +714,9 @@ export function useIstatistik() {
   const yukle = useCallback(async () => {
     setLoading(true)
     try {
-      if (!user) { setStats(await import('@/services/firestore-plan').then(m => m.guestStats())); return }
-      setStats(await getIstatistik(user.uid))
+      const m = await import('./firestore-plan')
+      if (!user) { setStats(m.guestStats()); return }
+      setStats(await m.getIstatistik(user.uid))
     } finally {
       setLoading(false)
     }
@@ -682,11 +761,11 @@ export function usePomodoro() {
     setCalisiyor(false)
     if (mod === 'odak') {
       const dk = 25
-      if (user) sureEklePlan(user.uid, dk, ders.trim()).catch(() => {})
+      if (user) import('./firestore-plan').then((m) => m.sureEkle(user.uid, dk, ders.trim())).catch(() => {})
       else {
         // guest sureEkle - no-op for now
       }
-      recordActivity(user?.uid ?? null).catch(() => {})
+      import('./firestore-plan').then((m) => m.recordActivity(user?.uid ?? null)).catch(() => {})
       setToast('🎉 25 dk odak tamam! Kısa mola.')
       setTimeout(() => setToast(''), 2500)
       setMod('mola'); setKalan(5 * 60)
@@ -717,7 +796,8 @@ export function useEmailReminders() {
     if (!user) return
     const v = !emailOn
     setEmailOn(v)
-    await setEmailReminders(user.uid, v).catch(() => setEmailOn(!v))
+    const m = await import('./firestore-push')
+    await m.setEmailReminders(user.uid, v).catch(() => setEmailOn(!v))
   }, [user, emailOn])
 
   return { emailOn, loading, toggle }
