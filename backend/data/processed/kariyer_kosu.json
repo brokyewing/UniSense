@@ -1,9 +1,9 @@
 {
- "tarih": "2026-12-26",
+ "tarih": "2026-12-27",
  "kaynaklar": {
   "akademiktr": {
-   "cekilen": 42,
-   "yeni": 9,
+   "cekilen": 43,
+   "yeni": 6,
    "hata": ""
   },
   "ats": {
@@ -12,8 +12,8 @@
    "hata": ""
   },
   "jooble": {
-   "cekilen": 869,
-   "yeni": 442,
+   "cekilen": 865,
+   "yeni": 430,
    "hata": ""
   },
   "kamuilan": {
@@ -35,22 +35,15 @@
    "cekilen": 14,
    "yeni": 0,
    "hata": ""
+  },
+  "turksat": {
+   "cekilen": 0,
+   "yeni": 0,
+   "hata": "SSLError: HTTPSConnectionPool(host='kariyer.turksat.com.tr', port=443): Max retries exceeded with url: /jobs (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1018)')))"
   }
  },
- "toplam_kayit": 1506,
+ "toplam_kayit": 1457,
  "gecmis": [
-  {
-   "tarih": "2026-12-17",
-   "cekilen": {
-    "akademiktr": 36,
-    "ats": 27,
-    "jooble": 869,
-    "kamuilan": 0,
-    "kariyerkapisi": 50,
-    "rg": 1,
-    "savunmakariyer": 12
-   }
-  },
   {
    "tarih": "2026-12-18",
    "cekilen": {
@@ -158,9 +151,23 @@
     "rg": 1,
     "savunmakariyer": 14
    }
+  },
+  {
+   "tarih": "2026-12-27",
+   "cekilen": {
+    "akademiktr": 43,
+    "ats": 16,
+    "jooble": 865,
+    "kamuilan": 0,
+    "kariyerkapisi": 40,
+    "rg": 1,
+    "savunmakariyer": 14,
+    "turksat": 0
+   }
   }
  ],
  "alarm": [
-  "kamuilan"
+  "kamuilan",
+  "turksat"
  ]
 }
