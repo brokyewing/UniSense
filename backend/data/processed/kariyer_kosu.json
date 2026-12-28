@@ -1,19 +1,19 @@
 {
- "tarih": "2026-12-27",
+ "tarih": "2026-12-28",
  "kaynaklar": {
   "akademiktr": {
-   "cekilen": 43,
-   "yeni": 6,
+   "cekilen": 46,
+   "yeni": 9,
    "hata": ""
   },
   "ats": {
-   "cekilen": 16,
-   "yeni": 8,
+   "cekilen": 19,
+   "yeni": 9,
    "hata": ""
   },
   "jooble": {
-   "cekilen": 865,
-   "yeni": 430,
+   "cekilen": 869,
+   "yeni": 419,
    "hata": ""
   },
   "kamuilan": {
@@ -22,8 +22,8 @@
    "hata": "HTTPError: 403 Client Error: Forbidden for url: https://kamuilan.sbb.gov.tr/"
   },
   "kariyerkapisi": {
-   "cekilen": 40,
-   "yeni": 0,
+   "cekilen": 41,
+   "yeni": 5,
    "hata": ""
   },
   "rg": {
@@ -32,7 +32,7 @@
    "hata": ""
   },
   "savunmakariyer": {
-   "cekilen": 14,
+   "cekilen": 13,
    "yeni": 0,
    "hata": ""
   },
@@ -42,20 +42,8 @@
    "hata": "SSLError: HTTPSConnectionPool(host='kariyer.turksat.com.tr', port=443): Max retries exceeded with url: /jobs (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1018)')))"
   }
  },
- "toplam_kayit": 1457,
+ "toplam_kayit": 1443,
  "gecmis": [
-  {
-   "tarih": "2026-12-18",
-   "cekilen": {
-    "akademiktr": 38,
-    "ats": 27,
-    "jooble": 867,
-    "kamuilan": 0,
-    "kariyerkapisi": 58,
-    "rg": 1,
-    "savunmakariyer": 11
-   }
-  },
   {
    "tarih": "2026-12-19",
    "cekilen": {
@@ -162,6 +150,19 @@
     "kariyerkapisi": 40,
     "rg": 1,
     "savunmakariyer": 14,
+    "turksat": 0
+   }
+  },
+  {
+   "tarih": "2026-12-28",
+   "cekilen": {
+    "akademiktr": 46,
+    "ats": 19,
+    "jooble": 869,
+    "kamuilan": 0,
+    "kariyerkapisi": 41,
+    "rg": 1,
+    "savunmakariyer": 13,
     "turksat": 0
    }
   }
