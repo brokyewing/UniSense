@@ -1,9 +1,9 @@
 {
- "tarih": "2027-01-01",
+ "tarih": "2027-01-02",
  "kaynaklar": {
   "jooble": {
-   "cekilen": 868,
-   "yeni": 390,
+   "cekilen": 865,
+   "yeni": 380,
    "hata": ""
   },
   "kamuilan": {
@@ -16,6 +16,11 @@
    "yeni": 1,
    "hata": ""
   },
+  "rg": {
+   "cekilen": 0,
+   "yeni": 0,
+   "hata": "ReadTimeout: HTTPSConnectionPool(host='www.resmigazete.gov.tr', port=443): Read timed out. (read timeout=60)"
+  },
   "savunmakariyer": {
    "cekilen": 5,
    "yeni": 0,
@@ -27,20 +32,8 @@
    "hata": "SSLError: HTTPSConnectionPool(host='kariyer.turksat.com.tr', port=443): Max retries exceeded with url: /jobs (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1018)')))"
   }
  },
- "toplam_kayit": 1546,
+ "toplam_kayit": 1506,
  "gecmis": [
-  {
-   "tarih": "2026-12-23",
-   "cekilen": {
-    "akademiktr": 41,
-    "ats": 15,
-    "jooble": 872,
-    "kamuilan": 0,
-    "kariyerkapisi": 55,
-    "rg": 1,
-    "savunmakariyer": 12
-   }
-  },
   {
    "tarih": "2026-12-24",
    "cekilen": {
@@ -144,6 +137,17 @@
     "jooble": 868,
     "kamuilan": 0,
     "kariyerkapisi": 48,
+    "savunmakariyer": 5,
+    "turksat": 0
+   }
+  },
+  {
+   "tarih": "2027-01-02",
+   "cekilen": {
+    "jooble": 865,
+    "kamuilan": 0,
+    "kariyerkapisi": 48,
+    "rg": 0,
     "savunmakariyer": 5,
     "turksat": 0
    }
